@@ -239,6 +239,59 @@ async function handleSession(json) {
   }
 }
 
+async function handleSecret(subArgs, json) {
+  const action = subArgs[0] || 'status';
+  const trPath = resolveTrPath();
+  const keys = ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'SESSION_SECRET'];
+
+  if (action === 'status' || action === 'list') {
+    const list = keys.map((key) => {
+      const val = resolveSecret(key);
+      return {
+        key,
+        present: Boolean(val),
+        preview: val ? `${val.slice(0, 8)}…` : null,
+      };
+    });
+    if (json) {
+      console.log(JSON.stringify({ secrets: list }, null, 2));
+      return;
+    }
+    console.log('Total Recall Auth Secrets:');
+    for (const item of list) {
+      const mark = item.present ? '✅ Configured' : '❌ Missing';
+      console.log(`  • ${item.key.padEnd(22)} : ${mark}`);
+    }
+    return;
+  }
+
+  if (action === 'set') {
+    const key = subArgs[1];
+    if (!key || !keys.includes(key)) {
+      console.error(`Invalid secret key. Choose one of: ${keys.join(', ')}`);
+      process.exitCode = 1;
+      return;
+    }
+    const val = subArgs[2];
+    if (!val) {
+      console.error('Value required. Usage: total-recall auth secret set <key> <val>');
+      process.exitCode = 1;
+      return;
+    }
+    const res = spawnSync('node', [trPath, 'secret', 'set', key, val], { encoding: 'utf8' });
+    if (res.status === 0) {
+      console.log(json ? JSON.stringify({ saved: true, key }) : `Secret ${key} saved to Total Recall store.`);
+    } else {
+      console.error(`Failed to save secret: ${res.stderr || res.stdout}`);
+      process.exitCode = 1;
+    }
+    return;
+  }
+
+  console.error(`Unknown secret action: ${action}`);
+  process.exitCode = 1;
+}
+
 export async function run(argv = []) {
   let args = Array.isArray(argv) ? [...argv] : [];
   if (args[0] && args[0].endsWith('node')) args = args.slice(1);
@@ -266,6 +319,10 @@ export async function run(argv = []) {
     case 'session':
       await handleSession(isJson);
       break;
+    case 'secret':
+    case 'secrets':
+      await handleSecret(rest, isJson);
+      break;
     case 'help':
     case '--help':
     case '-h':
@@ -276,6 +333,7 @@ export async function run(argv = []) {
       console.log('  google   Inspect Google OAuth2 status and authorization link');
       console.log('  probe    Execute HTTP 200 probe across auth endpoints');
       console.log('  session  Inspect session secret and security flags');
+      console.log('  secret   Inspect and manage Total Recall secrets store keys');
       break;
     default:
       console.error(`Unknown subcommand: ${command}. Run 'total-recall auth --help' for guidance.`);

@@ -508,16 +508,28 @@ export class AuthCard extends HTMLElement {
             ? `
           <div class="drawer">
             <div class="drawer-header">
-              <span>Google OAuth2 & Passkey Secrets</span>
+              <span>Total Recall Secrets Integration</span>
               <span>Vault Auto-Rotation</span>
             </div>
-            <div>
-              <div style="color:#9ca3af;margin-bottom:4px;">Configured secret variables:</div>
-              <div class="code-block">• GOOGLE_CLIENT_ID\n• GOOGLE_CLIENT_SECRET\n• SESSION_SECRET</div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <label style="font-size:10px;color:#9ca3af;">Select Secret Variable</label>
+              <select id="auth-secret-key" style="background:#090d16;color:#e5e7eb;border:1px solid #232d40;border-radius:6px;padding:6px;font-size:11px;">
+                <option value="GOOGLE_CLIENT_ID">GOOGLE_CLIENT_ID</option>
+                <option value="GOOGLE_CLIENT_SECRET">GOOGLE_CLIENT_SECRET</option>
+                <option value="SESSION_SECRET">SESSION_SECRET</option>
+              </select>
+              <label style="font-size:10px;color:#9ca3af;">Secret Value</label>
+              <input id="auth-secret-val" type="password" placeholder="Paste credential value" style="background:#090d16;color:#fff;border:1px solid #232d40;border-radius:6px;padding:6px;font-size:11px;">
+              <label style="font-size:10px;color:#9ca3af;">Auto-Rotation Schedule</label>
+              <select id="auth-secret-rotation" style="background:#090d16;color:#e5e7eb;border:1px solid #232d40;border-radius:6px;padding:6px;font-size:11px;">
+                <option value="30">Every 30 Days</option>
+                <option value="60" selected>Every 60 Days</option>
+                <option value="90">Every 90 Days</option>
+              </select>
             </div>
-            <div style="display:flex;gap:6px;">
-              <button class="btn-touch" id="btn-rotate-keys" style="flex:1;min-height:34px;font-size:11px;">
-                Rotate Session Secret
+            <div style="display:flex;gap:6px;margin-top:4px;">
+              <button class="btn-touch btn-primary" id="btn-save-secret" style="flex:1;min-height:36px;font-size:11px;">
+                Save to Secrets Store
               </button>
             </div>
           </div>
@@ -543,8 +555,43 @@ export class AuthCard extends HTMLElement {
     root.getElementById('btn-toggle-curl')?.addEventListener('click', () => this.toggleCurlDrawer());
     root.getElementById('btn-toggle-keys')?.addEventListener('click', () => this.toggleKeyDrawer());
     root.getElementById('btn-exec-probe')?.addEventListener('click', () => this.runCurlProbe());
-    root.getElementById('btn-rotate-keys')?.addEventListener('click', () => {
-      this.output = 'Session secret rotation triggered in vault.';
+    root.getElementById('btn-save-secret')?.addEventListener('click', async () => {
+      const keyEl = root.getElementById('auth-secret-key');
+      const valEl = root.getElementById('auth-secret-val');
+      const rotEl = root.getElementById('auth-secret-rotation');
+      const key = keyEl ? keyEl.value : 'GOOGLE_CLIENT_ID';
+      const val = valEl ? valEl.value.trim() : '';
+      const days = rotEl ? Number(rotEl.value) : 60;
+
+      if (!val) {
+        this.output = 'Please enter a valid secret value.';
+        this.render();
+        return;
+      }
+
+      this.output = `Saving ${key} to Total Recall secrets store with ${days}-day auto-rotation…`;
+      this.render();
+
+      try {
+        const res = await fetch('/api/secrets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            key,
+            value: val,
+            auto_rotate: true,
+            rotate_every_days: days,
+          }),
+        });
+        if (res.ok) {
+          this.output = `✅ ${key} saved to secrets store with ${days}-day auto-rotation schedule.`;
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          this.output = `Save failed: ${errData.error || 'Server error'}`;
+        }
+      } catch (err) {
+        this.output = `Save error: ${err.message}`;
+      }
       this.render();
     });
 

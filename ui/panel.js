@@ -178,6 +178,38 @@ class AuthPanel extends HTMLElement {
       </section>
 
       <section>
+        <h3>Secrets Store & Auto-Rotation</h3>
+        <p style="color:#9ca3af;font-size:12px;margin:8px 0;">
+          Store credentials in the Total Recall encrypted secrets store with configured auto-rotation intervals.
+        </p>
+        <form id="secrets-form">
+          <label>
+            Secret Key Name
+            <select id="panel-secret-key" style="width:100%;padding:10px;border-radius:6px;border:1px solid #374151;background:#0b0e14;color:#fff;">
+              <option value="GOOGLE_CLIENT_ID">GOOGLE_CLIENT_ID</option>
+              <option value="GOOGLE_CLIENT_SECRET">GOOGLE_CLIENT_SECRET</option>
+              <option value="SESSION_SECRET">SESSION_SECRET</option>
+            </select>
+          </label>
+          <label>
+            Secret Value
+            <input id="panel-secret-val" type="password" placeholder="Enter key value" required>
+          </label>
+          <label>
+            Auto-Rotation Interval
+            <select id="panel-secret-days" style="width:100%;padding:10px;border-radius:6px;border:1px solid #374151;background:#0b0e14;color:#fff;">
+              <option value="30">Every 30 Days</option>
+              <option value="60" selected>Every 60 Days</option>
+              <option value="90">Every 90 Days</option>
+            </select>
+          </label>
+          <div style="margin-top:10px;">
+            <button class="primary" type="submit" id="btn-save-secrets">Save to Total Recall Secrets</button>
+          </div>
+        </form>
+      </section>
+
+      <section>
         <h3>Status 200 cURL Verification Probe</h3>
         <p style="color:#9ca3af;font-size:12px;margin:8px 0;">
           Execute an HTTP check against the auth engine endpoints to confirm live server health.
@@ -196,6 +228,38 @@ class AuthPanel extends HTMLElement {
     });
     this.shadowRoot.getElementById('btn-register-passkey')?.addEventListener('click', () => this.registerPasskey());
     this.shadowRoot.getElementById('btn-probe')?.addEventListener('click', () => this.runProbe());
+    this.shadowRoot.getElementById('secrets-form')?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const key = this.shadowRoot.getElementById('panel-secret-key')?.value;
+      const val = this.shadowRoot.getElementById('panel-secret-val')?.value?.trim();
+      const days = Number(this.shadowRoot.getElementById('panel-secret-days')?.value || 60);
+
+      if (!val) return;
+      this.info = `Saving ${key} to Total Recall secrets store…`;
+      this.render();
+
+      try {
+        const res = await fetch('/api/secrets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            key,
+            value: val,
+            auto_rotate: true,
+            rotate_every_days: days,
+          }),
+        });
+        if (res.ok) {
+          this.info = `✅ Credential ${key} saved to encrypted secrets store with ${days}-day auto-rotation schedule.`;
+        } else {
+          const data = await res.json().catch(() => ({}));
+          this.error = `Failed to save credential: ${data.error || 'Request rejected'}`;
+        }
+      } catch (err) {
+        this.error = `Error saving credential: ${err.message}`;
+      }
+      this.render();
+    });
   }
 }
 

@@ -59,7 +59,8 @@
       { "name": "passkey", "description": "Manage FIDO2 WebAuthn passkeys" },
       { "name": "google", "description": "Check Google OAuth2 status and authorization URL" },
       { "name": "probe", "description": "Run HTTP 200 health verification probe" },
-      { "name": "session", "description": "Inspect active session tokens" }
+      { "name": "session", "description": "Inspect active session tokens" },
+      { "name": "secret", "description": "Manage and inspect auth secrets in the Total Recall store" }
     ]
   },
   "ui": {
