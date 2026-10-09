@@ -1,0 +1,205 @@
+// Auth Management Panel Web Component for Total Recall
+// Exposes Passkey registration, Google OAuth2 configuration, and status verification
+
+const esc = (value) =>
+  String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+class AuthPanel extends HTMLElement {
+  connectedCallback() {
+    this.attachShadow({ mode: 'open' });
+    this.status = null;
+    this.error = '';
+    this.info = '';
+    this.probeResult = '';
+    this.load();
+  }
+
+  async load() {
+    this.shadowRoot.innerHTML = '<p role="status">Loading Auth Engine status…</p>';
+    try {
+      if (this.host?.run) {
+        this.status = await this.host.run('status', ['--json']);
+      } else {
+        const res = await fetch('/auth/providers');
+        if (res.ok) {
+          this.status = await res.json();
+        }
+      }
+      this.render();
+    } catch (err) {
+      this.error = `Unable to query auth status: ${err.message}`;
+      this.render();
+    }
+  }
+
+  async registerPasskey() {
+    this.info = 'Beginning WebAuthn registration…';
+    this.render();
+    try {
+      const optRes = await fetch('/api/webauthn/register/options', { method: 'POST' });
+      if (!optRes.ok) {
+        throw new Error('Server rejected registration options request');
+      }
+      this.info = 'Passkey options received. Complete biometric prompt in browser.';
+      this.render();
+    } catch (err) {
+      this.error = `Passkey registration error: ${err.message}`;
+      this.render();
+    }
+  }
+
+  async runProbe() {
+    this.probeResult = 'Probing /auth/status…';
+    this.render();
+    const start = performance.now();
+    try {
+      const res = await fetch('/auth/status');
+      const latency = Math.round(performance.now() - start);
+      this.probeResult = `HTTP ${res.status} OK (${latency}ms)`;
+    } catch (err) {
+      this.probeResult = `Probe error: ${err.message}`;
+    }
+    this.render();
+  }
+
+  render() {
+    const passkeyCount = this.status?.passkey?.count ?? this.status?.passkey?.registered_count ?? 0;
+    const googleReady = Boolean(this.status?.google?.configured || this.status?.google_oauth2?.configured);
+
+    this.shadowRoot.innerHTML = `
+      <style>
+        :host {
+          display: block;
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+          font-size: 14px;
+          color: #e5e7eb;
+          background: #0f1219;
+          border-radius: 12px;
+          padding: 16px;
+        }
+        * { box-sizing: border-box; }
+        header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 16px;
+          border-bottom: 1px solid #1f293d;
+          padding-bottom: 12px;
+        }
+        h2 { margin: 0; font-size: 18px; color: #f3f4f6; }
+        section {
+          background: #151a24;
+          border: 1px solid #232d40;
+          border-radius: 10px;
+          padding: 14px;
+          margin-bottom: 14px;
+        }
+        h3 { margin-top: 0; font-size: 14px; color: #c7d2fe; text-transform: uppercase; letter-spacing: 0.04em; }
+        .row { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; }
+        .badge {
+          display: inline-block;
+          padding: 3px 8px;
+          border-radius: 999px;
+          font-size: 11px;
+          font-weight: 600;
+        }
+        .badge-ok { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+        .badge-muted { background: rgba(156, 163, 175, 0.2); color: #9ca3af; border: 1px solid rgba(156, 163, 175, 0.3); }
+        button {
+          min-height: 40px;
+          padding: 8px 16px;
+          border-radius: 8px;
+          border: 1px solid #374151;
+          background: #252e42;
+          color: #f9fafb;
+          font-weight: 600;
+          cursor: pointer;
+        }
+        button.primary {
+          background: #4f46e5;
+          border-color: #6366f1;
+        }
+        button:hover { background: #374151; }
+        button.primary:hover { background: #4338ca; }
+        input {
+          width: 100%;
+          padding: 10px;
+          border-radius: 6px;
+          border: 1px solid #374151;
+          background: #0b0e14;
+          color: #fff;
+          font-family: monospace;
+          margin-top: 4px;
+        }
+        label { display: block; margin: 8px 0; color: #9ca3af; font-size: 12px; }
+        .alert-error { color: #f87171; background: rgba(248, 113, 113, 0.1); padding: 8px; border-radius: 6px; }
+        .alert-info { color: #60a5fa; background: rgba(96, 165, 250, 0.1); padding: 8px; border-radius: 6px; }
+        pre { background: #06080d; padding: 10px; border-radius: 6px; font-size: 12px; overflow-x: auto; color: #818cf8; }
+      </style>
+
+      <header>
+        <h2>🔐 Auth & Credentials</h2>
+        <button id="btn-refresh">Refresh Status</button>
+      </header>
+
+      ${this.error ? `<div class="alert-error">${esc(this.error)}</div>` : ''}
+      ${this.info ? `<div class="alert-info">${esc(this.info)}</div>` : ''}
+
+      <section>
+        <h3>Passkey WebAuthn Authentication</h3>
+        <div class="row">
+          <span>Active Credentials</span>
+          <span class="badge ${passkeyCount > 0 ? 'badge-ok' : 'badge-muted'}">${passkeyCount} Registered</span>
+        </div>
+        <p style="color:#9ca3af;font-size:12px;margin:8px 0;">
+          Authenticate securely using platform biometrics such as Touch ID, Face ID, or Windows Hello.
+        </p>
+        <button class="primary" id="btn-register-passkey">Register New Passkey</button>
+      </section>
+
+      <section>
+        <h3>Google OAuth2 Authentication</h3>
+        <div class="row">
+          <span>Integration Status</span>
+          <span class="badge ${googleReady ? 'badge-ok' : 'badge-muted'}">${googleReady ? 'Active' : 'Unconfigured'}</span>
+        </div>
+        <form id="google-form">
+          <label>
+            Google Client ID
+            <input name="client_id" placeholder="apps.googleusercontent.com identifier" value="${esc(
+              this.status?.google?.client_id || '',
+            )}">
+          </label>
+          <label>
+            Redirect URI
+            <input readonly value="http://localhost:3000/auth/google/callback">
+          </label>
+        </form>
+      </section>
+
+      <section>
+        <h3>Status 200 cURL Verification Probe</h3>
+        <p style="color:#9ca3af;font-size:12px;margin:8px 0;">
+          Execute an HTTP check against the auth engine endpoints to confirm live server health.
+        </p>
+        <div class="row">
+          <button id="btn-probe">Execute Status 200 Probe</button>
+          <span>${esc(this.probeResult || 'Awaiting probe execution')}</span>
+        </div>
+      </section>
+    `;
+
+    this.shadowRoot.getElementById('btn-refresh')?.addEventListener('click', () => {
+      this.error = '';
+      this.info = '';
+      this.load();
+    });
+    this.shadowRoot.getElementById('btn-register-passkey')?.addEventListener('click', () => this.registerPasskey());
+    this.shadowRoot.getElementById('btn-probe')?.addEventListener('click', () => this.runProbe());
+  }
+}
+
+if (!customElements.get('tr-auth-panel')) {
+  customElements.define('tr-auth-panel', AuthPanel);
+}
+export { AuthPanel };

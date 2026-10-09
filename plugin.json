@@ -1,0 +1,95 @@
+{
+  "$schema": "https://github.com/gregiteen/total-recall/blob/main/metadata.plugin.schema.json",
+  "id": "auth",
+  "name": "Auth",
+  "version": "1.0.0",
+  "description": "White-label Total Recall auth plugin: Passkey biometric FIDO2 and Google OAuth2 authentication, session security, and token verification.",
+  "author": "Total Recall contributors",
+  "license": "MIT",
+  "use_cases": ["security", "developer-tools"],
+  "branding": {
+    "icon": "🔐",
+    "color": "#6366f1",
+    "badge": "Security"
+  },
+  "card_face": {
+    "skin": "winamp-classic",
+    "theme": "vibrant",
+    "headline": "Passkey & Google OAuth2 Authentication Engine",
+    "primary_color": "#6366f1",
+    "secondary_color": "#312e81",
+    "accent_color": "#818cf8",
+    "touch_layout": "comfortable",
+    "interactive": true,
+    "quick_actions": [
+      { "subcommand": "status", "label": "STATUS", "icon": "⚡" },
+      { "subcommand": "passkey", "label": "PASSKEY", "icon": "🔑" },
+      { "subcommand": "google", "label": "GOOGLE", "icon": "🌐" },
+      { "subcommand": "probe", "label": "200 PROBE", "icon": "🟢" }
+    ],
+    "metrics": [
+      { "label": "PASSKEY", "value": "FIDO2" },
+      { "label": "OAUTH2", "value": "GOOGLE" },
+      { "label": "PROBE", "value": "200 OK" },
+      { "label": "STATUS", "value": "ONLINE" }
+    ]
+  },
+  "secrets": [
+    {
+      "key": "GOOGLE_CLIENT_ID",
+      "description": "Google OAuth2 Client ID from Google Cloud Console",
+      "required": false
+    },
+    {
+      "key": "GOOGLE_CLIENT_SECRET",
+      "description": "Google OAuth2 Client Secret",
+      "required": false
+    },
+    {
+      "key": "SESSION_SECRET",
+      "description": "JWT session signing key (auto-generated if omitted)",
+      "required": false
+    }
+  ],
+  "cli": {
+    "command": "auth",
+    "handler": "./cli.mjs",
+    "subcommands": [
+      { "name": "status", "description": "Display auth system status and active providers" },
+      { "name": "passkey", "description": "Manage FIDO2 WebAuthn passkeys" },
+      { "name": "google", "description": "Check Google OAuth2 status and authorization URL" },
+      { "name": "probe", "description": "Run HTTP 200 health verification probe" },
+      { "name": "session", "description": "Inspect active session tokens" }
+    ]
+  },
+  "ui": {
+    "elements": [
+      {
+        "id": "card",
+        "kind": "card",
+        "tag": "tr-auth-card",
+        "module": "ui/card.js",
+        "description": "Auth Card Face"
+      },
+      {
+        "id": "panel",
+        "kind": "panel",
+        "tag": "tr-auth-panel",
+        "module": "ui/panel.js",
+        "description": "Auth Management Panel"
+      }
+    ]
+  },
+  "configuration": {
+    "fields": [
+      { "name": "googleCallbackUrl", "label": "Google Redirect URI", "type": "string", "default": "/auth/google/callback" },
+      { "name": "passkeyRpName", "label": "Relying Party Name", "type": "string", "default": "Total Recall" },
+      { "name": "sessionTtlHours", "label": "Session Duration (Hours)", "type": "number", "default": 168 }
+    ]
+  },
+  "deploy": {
+    "targets": ["ssss-app", "nextjs", "react", "flask"],
+    "required_ssss_version": ">=0.9.3",
+    "access_grants": ["ssss:vault:read", "ssss:vault:write"]
+  }
+}

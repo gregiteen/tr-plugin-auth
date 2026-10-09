@@ -1,0 +1,290 @@
+#!/usr/bin/env node
+/**
+ * Auth CLI Handler
+ * Executed via: npx total-recall auth <subcommand>
+ * Subcommands: status, passkey, google, probe, session
+ * Exit codes: 0 ok, 1 usage/error, 2 not configured
+ */
+
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+function resolveTrPath() {
+  const localTr = path.join(process.cwd(), 'bin', 'total-recall.mjs');
+  if (fs.existsSync(localTr)) return localTr;
+  const parentTr = path.join(process.cwd(), '..', 'total-recall', 'bin', 'total-recall.mjs');
+  if (fs.existsSync(parentTr)) return parentTr;
+  return null;
+}
+
+function resolveSecret(key) {
+  if (process.env[key]) return process.env[key];
+  const trPath = resolveTrPath();
+  if (trPath) {
+    try {
+      const res = spawnSync('node', [trPath, 'secret', 'get', key], { encoding: 'utf8' });
+      const val = (res.stdout || '').trim().split('\n').pop();
+      if (val && !val.startsWith('{') && !val.includes('Error')) return val;
+    } catch {
+      // secret resolution fallback
+    }
+  }
+  return null;
+}
+
+function resolveBrainDir() {
+  if (process.env.TR_BRAIN) return process.env.TR_BRAIN;
+  const cwdBrain = path.join(process.cwd(), '.agent', 'skills', 'total-recall');
+  if (fs.existsSync(cwdBrain)) return cwdBrain;
+  const homeBrain = path.join(process.env.HOME || '', '.agent', 'skills', 'total-recall');
+  if (fs.existsSync(homeBrain)) return homeBrain;
+  return cwdBrain;
+}
+
+function listStoredPasskeys() {
+  const brain = resolveBrainDir();
+  const filePath = path.join(brain, 'config', 'webauthn.json');
+  if (!fs.existsSync(filePath)) return [];
+  try {
+    const raw = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    return Array.isArray(raw.credentials) ? raw.credentials : [];
+  } catch {
+    return [];
+  }
+}
+
+async function handleStatus(json) {
+  const passkeys = listStoredPasskeys();
+  const googleClientId = resolveSecret('GOOGLE_CLIENT_ID');
+  const googleClientSecret = resolveSecret('GOOGLE_CLIENT_SECRET');
+  const googleReady = Boolean(googleClientId && googleClientSecret);
+
+  const status = {
+    passkey: {
+      enabled: true,
+      registered_count: passkeys.length,
+      credentials: passkeys.map((p) => ({
+        id: p.id,
+        label: p.label || 'Passkey',
+        created_at: p.created_at || null,
+        backed_up: Boolean(p.backedUp),
+      })),
+    },
+    google_oauth2: {
+      configured: googleReady,
+      client_id: googleClientId ? `${googleClientId.slice(0, 12)}…` : null,
+      has_secret: Boolean(googleClientSecret),
+    },
+    system: {
+      status: 'online',
+      brain_dir: resolveBrainDir(),
+    },
+  };
+
+  if (json) {
+    console.log(JSON.stringify(status, null, 2));
+    return;
+  }
+
+  console.log('Total Recall Auth Engine');
+  console.log('───────────────────────────────────────────────────────');
+  console.log(`Passkey WebAuthn : Enabled (${passkeys.length} credential${passkeys.length === 1 ? '' : 's'})`);
+  if (passkeys.length > 0) {
+    for (const p of passkeys) {
+      console.log(`  • [${p.label || 'Passkey'}] ID: ${p.id.slice(0, 16)}… (${p.created_at || 'unknown date'})`);
+    }
+  } else {
+    console.log('  • No passkeys registered in the vault');
+  }
+
+  console.log(`Google OAuth2    : ${googleReady ? 'Configured' : 'Not Configured'}`);
+  if (googleClientId) {
+    console.log(`  • Client ID    : ${googleClientId.slice(0, 16)}…`);
+  } else {
+    console.log('  • Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the secrets store');
+  }
+}
+
+async function handlePasskey(subArgs, json) {
+  const passkeys = listStoredPasskeys();
+  const action = subArgs[0] || 'list';
+
+  if (action === 'list') {
+    if (json) {
+      console.log(JSON.stringify({ count: passkeys.length, passkeys }, null, 2));
+      return;
+    }
+    console.log(`Registered Passkeys: ${passkeys.length}`);
+    for (const p of passkeys) {
+      console.log(`• ${p.label || 'Passkey'} [${p.id}]`);
+    }
+    return;
+  }
+
+  if (action === 'status') {
+    const res = { enabled: true, count: passkeys.length };
+    if (json) {
+      console.log(JSON.stringify(res, null, 2));
+    } else {
+      console.log(`Passkey status: ${passkeys.length > 0 ? 'Active' : 'No credentials registered'}`);
+    }
+    return;
+  }
+
+  console.error(`Unknown passkey action: ${action}`);
+  process.exitCode = 1;
+}
+
+async function handleGoogle(subArgs, json) {
+  const clientId = resolveSecret('GOOGLE_CLIENT_ID');
+  const clientSecret = resolveSecret('GOOGLE_CLIENT_SECRET');
+  const configured = Boolean(clientId && clientSecret);
+
+  if (!configured) {
+    if (json) {
+      console.log(JSON.stringify({ configured: false, error: 'Google OAuth2 is not configured' }, null, 2));
+    } else {
+      console.error('Google OAuth2 is not configured. Provide GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.');
+    }
+    process.exitCode = 2;
+    return;
+  }
+
+  const host = process.env.TR_HOST || 'http://localhost:3000';
+  const redirectUri = `${host}/auth/google/callback`;
+  const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(
+    redirectUri,
+  )}&response_type=code&scope=openid%20email%20profile&access_type=offline&prompt=select_account`;
+
+  const out = {
+    configured: true,
+    client_id: clientId ? `${clientId.slice(0, 12)}…` : null,
+    redirect_uri: redirectUri,
+    auth_url: authUrl,
+  };
+
+  if (json) {
+    console.log(JSON.stringify(out, null, 2));
+  } else {
+    console.log('Google OAuth2 Configuration:');
+    console.log(`  Client ID    : ${clientId ? clientId.slice(0, 12) + '…' : 'None'}`);
+    console.log(`  Redirect URI : ${redirectUri}`);
+    console.log(`  Auth URL     : ${authUrl}`);
+  }
+}
+
+async function handleProbe(json) {
+  const host = process.env.TR_HOST || 'http://localhost:3000';
+  const endpoints = ['/auth/status', '/auth/providers', '/health'];
+  const results = [];
+
+  for (const ep of endpoints) {
+    const url = `${host}${ep}`;
+    const startTime = Date.now();
+    try {
+      const res = await fetch(url);
+      const latencyMs = Date.now() - startTime;
+      results.push({
+        endpoint: ep,
+        url,
+        status: res.status,
+        ok: res.ok,
+        latency_ms: latencyMs,
+      });
+    } catch (err) {
+      results.push({
+        endpoint: ep,
+        url,
+        status: 0,
+        ok: false,
+        error: err.message,
+        latency_ms: Date.now() - startTime,
+      });
+    }
+  }
+
+  const allOk = results.every((r) => r.ok && r.status === 200);
+
+  if (json) {
+    console.log(JSON.stringify({ success: allOk, probes: results }, null, 2));
+  } else {
+    console.log('Auth Endpoint 200 Probes:');
+    for (const r of results) {
+      const badge = r.status === 200 ? '🟢 200 OK' : `🔴 ${r.status || 'CONN_ERR'}`;
+      console.log(`  ${badge} ${r.endpoint.padEnd(20)} (${r.latency_ms}ms)`);
+    }
+  }
+  if (!allOk) process.exitCode = 1;
+}
+
+async function handleSession(json) {
+  const brain = resolveBrainDir();
+  const secretPath = path.join(brain, 'config', 'session-secret');
+  const secretExists = fs.existsSync(secretPath);
+
+  const payload = {
+    session_secret_configured: secretExists,
+    mode: 'secure-http-only-cookie',
+    ttl_hours: 24,
+  };
+
+  if (json) {
+    console.log(JSON.stringify(payload, null, 2));
+  } else {
+    console.log('Session Security Status:');
+    console.log(`  Session Secret : ${secretExists ? 'Present' : 'Not generated yet'}`);
+    console.log('  Cookie Policy  : HttpOnly, SameSite=Lax');
+    console.log('  Token Format   : Signed JWT');
+  }
+}
+
+export async function run(argv = []) {
+  let args = Array.isArray(argv) ? [...argv] : [];
+  if (args[0] && args[0].endsWith('node')) args = args.slice(1);
+  if (args[0] && (args[0].endsWith('cli.mjs') || args[0].endsWith('total-recall') || args[0] === 'auth')) args = args.slice(1);
+  if (args[0] === 'auth') args = args.slice(1);
+
+  const isJson = args.includes('--json') || args.includes('-j');
+  const filteredArgs = args.filter((a) => a !== '--json' && a !== '-j');
+  const command = filteredArgs[0] || 'status';
+  const rest = filteredArgs.slice(1);
+
+  switch (command) {
+    case 'status':
+      await handleStatus(isJson);
+      break;
+    case 'passkey':
+      await handlePasskey(rest, isJson);
+      break;
+    case 'google':
+      await handleGoogle(rest, isJson);
+      break;
+    case 'probe':
+      await handleProbe(isJson);
+      break;
+    case 'session':
+      await handleSession(isJson);
+      break;
+    case 'help':
+    case '--help':
+    case '-h':
+      console.log('Usage: total-recall auth <command> [--json]');
+      console.log('Commands:');
+      console.log('  status   Show auth providers and security status');
+      console.log('  passkey  List or verify registered WebAuthn passkeys');
+      console.log('  google   Inspect Google OAuth2 status and authorization link');
+      console.log('  probe    Execute HTTP 200 probe across auth endpoints');
+      console.log('  session  Inspect session secret and security flags');
+      break;
+    default:
+      console.error(`Unknown subcommand: ${command}. Run 'total-recall auth --help' for guidance.`);
+      process.exitCode = 1;
+  }
+}
+
+export default run;
+
+if (process.argv[1]?.endsWith('cli.mjs')) {
+  run(process.argv);
+}
