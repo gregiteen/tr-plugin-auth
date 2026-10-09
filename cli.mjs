@@ -292,6 +292,101 @@ async function handleSecret(subArgs, json) {
   process.exitCode = 1;
 }
 
+async function handleAudit(json) {
+  const brain = resolveBrainDir();
+  const webauthnPath = path.join(brain, 'config', 'webauthn.json');
+  const findings = [];
+
+  // Check 1: WebAuthn file permissions
+  if (fs.existsSync(webauthnPath)) {
+    try {
+      const stats = fs.statSync(webauthnPath);
+      const mode = (stats.mode & 0o777).toString(8);
+      if (mode !== '600' && mode !== '400') {
+        findings.push({
+          target: 'webauthn.json',
+          severity: 'HIGH',
+          message: `Permissions mode is ${mode}, expected 0600 (owner read/write only)`,
+        });
+      }
+    } catch {
+      // stat check fallback
+    }
+  }
+
+  // Check 2: Session secret entropy
+  const sessionSecret = resolveSecret('SESSION_SECRET');
+  if (!sessionSecret) {
+    findings.push({
+      target: 'SESSION_SECRET',
+      severity: 'MEDIUM',
+      message: 'SESSION_SECRET not stored in secrets store; runtime ephemeral fallback active',
+    });
+  } else if (sessionSecret.length < 32) {
+    findings.push({
+      target: 'SESSION_SECRET',
+      severity: 'HIGH',
+      message: 'SESSION_SECRET length is under 32 characters (insufficient entropy)',
+    });
+  }
+
+  // Check 3: Google OAuth2 paired credentials
+  const gId = resolveSecret('GOOGLE_CLIENT_ID');
+  const gSec = resolveSecret('GOOGLE_CLIENT_SECRET');
+  if (gId && !gSec) {
+    findings.push({
+      target: 'GOOGLE_CLIENT_SECRET',
+      severity: 'CRITICAL',
+      message: 'GOOGLE_CLIENT_ID is set but GOOGLE_CLIENT_SECRET is missing',
+    });
+  }
+
+  const passed = findings.filter((f) => f.severity === 'CRITICAL' || f.severity === 'HIGH').length === 0;
+  const report = {
+    audit: 'Total Recall Auth Security Baseline',
+    passed,
+    findings_count: findings.length,
+    findings,
+    timestamp: new Date().toISOString(),
+  };
+
+  if (json) {
+    console.log(JSON.stringify(report, null, 2));
+  } else {
+    console.log('Total Recall Auth Security Audit Report');
+    console.log('───────────────────────────────────────────────────────');
+    console.log(`Status : ${passed ? '✅ PASSED' : '⚠️ ISSUES DETECTED'} (${findings.length} findings)`);
+    if (findings.length === 0) {
+      console.log('All auth credentials, WebAuthn stores, and session configurations pass baseline checks.');
+    } else {
+      for (const f of findings) {
+        console.log(`  [${f.severity}] ${f.target}: ${f.message}`);
+      }
+    }
+  }
+  if (!passed) process.exitCode = 1;
+}
+
+async function handleRotate(subArgs, json) {
+  const crypto = await import('node:crypto');
+  const newSecret = crypto.randomBytes(32).toString('hex');
+  const trPath = resolveTrPath();
+  if (trPath) {
+    const res = spawnSync('node', [trPath, 'secret', 'set', 'SESSION_SECRET', '--stdin'], {
+      input: newSecret,
+      encoding: 'utf8',
+    });
+    if (res.status === 0) {
+      if (json) console.log(JSON.stringify({ rotated: true, key: 'SESSION_SECRET' }));
+      else console.log('✅ SESSION_SECRET successfully rotated in the secrets store.');
+      return;
+    }
+  }
+  if (json) console.log(JSON.stringify({ rotated: false, error: 'Could not store rotated secret' }));
+  else console.error('Failed to rotate secret.');
+  process.exitCode = 1;
+}
+
 export async function run(argv = []) {
   let args = Array.isArray(argv) ? [...argv] : [];
   if (args[0] && args[0].endsWith('node')) args = args.slice(1);
@@ -306,6 +401,12 @@ export async function run(argv = []) {
   switch (command) {
     case 'status':
       await handleStatus(isJson);
+      break;
+    case 'audit':
+      await handleAudit(isJson);
+      break;
+    case 'rotate':
+      await handleRotate(rest, isJson);
       break;
     case 'passkey':
       await handlePasskey(rest, isJson);
@@ -329,6 +430,8 @@ export async function run(argv = []) {
       console.log('Usage: total-recall auth <command> [--json]');
       console.log('Commands:');
       console.log('  status   Show auth providers and security status');
+      console.log('  audit    Audit permissions, session secrets, and credential integrity');
+      console.log('  rotate   Generate and securely rotate SESSION_SECRET in store');
       console.log('  passkey  List or verify registered WebAuthn passkeys');
       console.log('  google   Inspect Google OAuth2 status and authorization link');
       console.log('  probe    Execute HTTP 200 probe across auth endpoints');
