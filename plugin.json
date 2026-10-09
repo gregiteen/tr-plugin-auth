@@ -6,7 +6,10 @@
   "description": "White-label Total Recall auth plugin: Passkey biometric FIDO2 and Google OAuth2 authentication, session security, and token verification.",
   "author": "Total Recall contributors",
   "license": "MIT",
-  "use_cases": ["security", "developer-tools"],
+  "use_cases": [
+    "security",
+    "developer-tools"
+  ],
   "branding": {
     "icon": "🔐",
     "color": "#6366f1",
@@ -22,16 +25,44 @@
     "touch_layout": "comfortable",
     "interactive": true,
     "quick_actions": [
-      { "subcommand": "status", "label": "STATUS", "icon": "⚡" },
-      { "subcommand": "passkey", "label": "PASSKEY", "icon": "🔑" },
-      { "subcommand": "google", "label": "GOOGLE", "icon": "🌐" },
-      { "subcommand": "probe", "label": "200 PROBE", "icon": "🟢" }
+      {
+        "subcommand": "status",
+        "label": "STATUS",
+        "icon": "⚡"
+      },
+      {
+        "subcommand": "passkey",
+        "label": "PASSKEY",
+        "icon": "🔑"
+      },
+      {
+        "subcommand": "google",
+        "label": "GOOGLE",
+        "icon": "🌐"
+      },
+      {
+        "subcommand": "probe",
+        "label": "200 PROBE",
+        "icon": "🟢"
+      }
     ],
     "metrics": [
-      { "label": "PASSKEY", "value": "FIDO2" },
-      { "label": "OAUTH2", "value": "GOOGLE" },
-      { "label": "PROBE", "value": "200 OK" },
-      { "label": "STATUS", "value": "ONLINE" }
+      {
+        "label": "PASSKEY",
+        "value": "FIDO2"
+      },
+      {
+        "label": "OAUTH2",
+        "value": "GOOGLE"
+      },
+      {
+        "label": "PROBE",
+        "value": "200 OK"
+      },
+      {
+        "label": "STATUS",
+        "value": "ONLINE"
+      }
     ]
   },
   "secrets": [
@@ -55,12 +86,30 @@
     "command": "auth",
     "handler": "./cli.mjs",
     "subcommands": [
-      { "name": "status", "description": "Display auth system status and active providers" },
-      { "name": "passkey", "description": "Manage FIDO2 WebAuthn passkeys" },
-      { "name": "google", "description": "Check Google OAuth2 status and authorization URL" },
-      { "name": "probe", "description": "Run HTTP 200 health verification probe" },
-      { "name": "session", "description": "Inspect active session tokens" },
-      { "name": "secret", "description": "Manage and inspect auth secrets in the Total Recall store" }
+      {
+        "name": "status",
+        "description": "Display auth system status and active providers"
+      },
+      {
+        "name": "passkey",
+        "description": "Manage FIDO2 WebAuthn passkeys"
+      },
+      {
+        "name": "google",
+        "description": "Check Google OAuth2 status and authorization URL"
+      },
+      {
+        "name": "probe",
+        "description": "Run HTTP 200 health verification probe"
+      },
+      {
+        "name": "session",
+        "description": "Inspect active session tokens"
+      },
+      {
+        "name": "secret",
+        "description": "Manage and inspect auth secrets in the Total Recall store"
+      }
     ]
   },
   "ui": {
@@ -83,14 +132,52 @@
   },
   "configuration": {
     "fields": [
-      { "name": "googleCallbackUrl", "label": "Google Redirect URI", "type": "string", "default": "/auth/google/callback" },
-      { "name": "passkeyRpName", "label": "Relying Party Name", "type": "string", "default": "Total Recall" },
-      { "name": "sessionTtlHours", "label": "Session Duration (Hours)", "type": "number", "default": 168 }
+      {
+        "name": "googleCallbackUrl",
+        "label": "Google Redirect URI",
+        "type": "string",
+        "default": "/auth/google/callback"
+      },
+      {
+        "name": "passkeyRpName",
+        "label": "Relying Party Name",
+        "type": "string",
+        "default": "Total Recall"
+      },
+      {
+        "name": "sessionTtlHours",
+        "label": "Session Duration (Hours)",
+        "type": "number",
+        "default": 168
+      }
     ]
   },
   "deploy": {
-    "targets": ["ssss-app", "nextjs", "react", "flask"],
+    "targets": [
+      "ssss-app",
+      "nextjs",
+      "react",
+      "flask"
+    ],
     "required_ssss_version": ">=0.9.3",
-    "access_grants": ["ssss:vault:read", "ssss:vault:write"]
+    "access_grants": [
+      "ssss:vault:read",
+      "ssss:vault:write",
+      "ssss:events:append"
+    ]
+  },
+  "ssss_schemas": {
+    "categories": [
+      {
+        "name": "auth-sessions",
+        "description": "Authenticated user sessions and biometric credentials",
+        "node_type": "memory"
+      },
+      {
+        "name": "auth-tokens",
+        "description": "OAuth2 and passkey authentication tokens",
+        "node_type": "memory"
+      }
+    ]
   }
 }
