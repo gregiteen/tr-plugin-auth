@@ -13,9 +13,9 @@
   "branding": {
     "name": "Who Dis?",
     "wordmark": "[WHO.DIS?]",
-    "color": "#a3e635",
-    "background": "#121212",
-    "accent": "#7c3aed",
+    "color": "#7c3aed",
+    "background": "#090314",
+    "accent": "#a3e635",
     "badge": "Biometric Gate"
   },
   "card_face": {
