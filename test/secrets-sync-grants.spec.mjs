@@ -76,8 +76,9 @@ describe('grant-based node sync', () => {
     await expect(syncGrantedSecrets('8.8.8.8', { dir, fetchImpl: leader({}) })).rejects.toThrow('CGNAT');
   });
 
-  it('defaults to the legacy mode until mesh-identity is chosen', () => {
-    expect(secretsSyncMode({})).toBe('legacy');
+  it('uses only mesh identity grants', () => {
+    expect(secretsSyncMode({})).toBe('mesh-identity');
+    expect(() => secretsSyncMode({ TR_SECRETS_SYNC_MODE: 'legacy' })).toThrow(/Only explicit mesh identity/);
     expect(secretsSyncMode({ TR_SECRETS_SYNC_MODE: 'mesh-identity' })).toBe('mesh-identity');
   });
 });

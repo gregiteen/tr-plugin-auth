@@ -3,7 +3,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createSessionCredentials } from '../src/session-credentials.mjs';
 import { loadSecrets, loadSecretsSync, saveSecretsSync, validateSecretsBuffer } from '../src/secrets-gateway.mjs';
-import { migrateLegacyCredentials } from '../src/credential-migration.mjs';
 import { preserveCredentials } from '../src/credential-preservation.mjs';
 describe('auth-owned sessions and passwords', () => {
   it('rejects plaintext stores and synchronization imports instead of falling back', async () => {
@@ -16,7 +15,7 @@ describe('auth-owned sessions and passwords', () => {
     await expect(validateSecretsBuffer(bytes)).rejects.toThrow();
     expect(fs.readFileSync(path.join(brain, 'config/secrets.enc')).equals(bytes)).toBe(true);
   });
-  it('preserves verified ciphertext, refuses conflicts and legacy data before teardown', () => {
+  it('preserves verified native ciphertext and refuses conflicts before teardown', () => {
     const brainDir = path.join(process.env.AGENT_DIR, 'preservation');
     const destination = path.join(process.env.AGENT_DIR, 'retained.enc');
     const old = process.env.TR_SECRETS_PASSWORD; process.env.TR_SECRETS_PASSWORD = 'fixture-preservation';
@@ -29,9 +28,6 @@ describe('auth-owned sessions and passwords', () => {
       fs.writeFileSync(destination, 'conflict');
       expect(() => preserveCredentials({ brainDir, destination })).toThrow('conflict');
       expect(fs.readFileSync(path.join(brainDir, 'config/secrets.enc')).equals(bytes)).toBe(true);
-      fs.writeFileSync(path.join(brainDir, 'config/session-secret'), 'legacy');
-      expect(() => preserveCredentials({ brainDir, destination })).toThrow('Legacy');
-      fs.unlinkSync(path.join(brainDir, 'config/session-secret'));
       process.env.TR_SECRETS_PASSWORD = 'incorrect';
       expect(() => preserveCredentials({ brainDir, destination })).toThrow();
     } finally { if (old === undefined) delete process.env.TR_SECRETS_PASSWORD; else process.env.TR_SECRETS_PASSWORD = old; }
@@ -80,20 +76,6 @@ describe('auth-owned sessions and passwords', () => {
       expect(loadSecretsSync(brain).preserved).toBe('fixture-only');
       expect(fs.existsSync(path.join(brain, 'config/session-secret'))).toBe(false);
       expect(fs.readFileSync(path.join(brain, 'config/secrets.enc')).includes(Buffer.from('fixture-user-password'))).toBe(false);
-    } finally { if (old === undefined) delete process.env.TR_SECRETS_PASSWORD; else process.env.TR_SECRETS_PASSWORD = old; }
-  });
-  it('explicit legacy migration verifies encrypted import before source cleanup and rejects conflicts', () => {
-    const old = process.env.TR_SECRETS_PASSWORD; process.env.TR_SECRETS_PASSWORD = 'fixture-migration-password';
-    try {
-      const root = path.join(process.env.AGENT_DIR, 'legacy'), brain = path.join(process.env.AGENT_DIR, 'migration-target');
-      fs.mkdirSync(path.join(root, 'config'), { recursive: true });
-      fs.writeFileSync(path.join(root, 'config/session-secret'), 'd'.repeat(64));
-      const result = migrateLegacyCredentials({ legacyBrainDir: root, brainDir: brain, removeLegacy: true });
-      expect(result.legacyRemoved).toBe(true); expect(loadSecretsSync(brain).SESSION_SECRET).toBe('d'.repeat(64));
-      expect(fs.existsSync(path.join(root, 'config/session-secret'))).toBe(false);
-      fs.writeFileSync(path.join(root, 'config/session-secret'), 'e'.repeat(64));
-      expect(() => migrateLegacyCredentials({ legacyBrainDir: root, brainDir: brain, removeLegacy: true })).toThrow('conflict');
-      expect(fs.existsSync(path.join(root, 'config/session-secret'))).toBe(true);
     } finally { if (old === undefined) delete process.env.TR_SECRETS_PASSWORD; else process.env.TR_SECRETS_PASSWORD = old; }
   });
 });

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { authState } from '../src/metadata-state.mjs';
 
 let oldAgentDir;
 let agentDir;
@@ -28,12 +29,12 @@ describe('PAT key store', () => {
   it('stores only token hashes and validates issued PATs', async () => {
     const { issueKey, isValidToken, loadKeys, recordKeyUsage } = await loadKeysModule();
 
-    const issued = issueKey('codex');
+    const issued = issueKey('codex', { scopes: ['*'] });
     expect(issued.token).toMatch(/^tr_/);
     expect(isValidToken(issued.token)).toBe(true);
     expect(isValidToken('local')).toBe(false);
 
-    const raw = fs.readFileSync(path.join(agentDir, 'skills', 'total-recall', 'config', 'keys.jsonl'), 'utf8');
+    const raw = fs.readFileSync(authState(path.join(agentDir, 'skills', 'total-recall', 'config', 'keys.jsonl')).documentPath, 'utf8');
     expect(raw).not.toContain(issued.token);
     expect(raw).toContain('token_hash');
 
@@ -70,27 +71,34 @@ describe('PAT key store', () => {
     expect(findValidKeyByToken(issued.token)).toBeNull();
   });
 
-  it('migrates legacy plaintext keys without keeping the plaintext token', async () => {
-    const configDir = path.join(agentDir, 'skills', 'total-recall', 'config');
-    fs.mkdirSync(configDir, { recursive: true });
-    fs.writeFileSync(
-      path.join(configDir, 'keys.jsonl'),
-      JSON.stringify({
-        id: 'legacy-1',
-        name: 'legacy',
-        token: 'tr_legacy-token',
-        created_at: new Date().toISOString(),
-        revoked: false,
-      }) + '\n'
-    );
 
-    const { isValidToken, loadKeys } = await loadKeysModule();
-
-    expect(isValidToken('tr_legacy-token')).toBe(true);
-    expect(loadKeys()[0].token).toBeUndefined();
-    expect(loadKeys()[0].scopes).toEqual(['*']);
-    const raw = fs.readFileSync(path.join(configDir, 'keys.jsonl'), 'utf8');
-    expect(raw).not.toContain('tr_legacy-token');
-    expect(raw).toContain('token_hash');
+  it('denies missing/empty scopes and rejects malformed lists', async () => {
+    const store = await loadKeysModule();
+    expect(store.keyHasScope(store.issueKey('empty'), 'memory:read')).toBe(false);
+    expect(store.keyHasScope(store.issueKey('empty-list', { scopes: [] }), 'memory:read')).toBe(false);
+    expect(() => store.issueKey('invalid', { scopes: ['bad syntax'] })).toThrow(/Invalid scopes/);
+    expect(store.keyHasScope(null, 'memory:read')).toBe(false);
+  });
+  it('enforces role ceilings immediately after policy edits', async () => {
+    const store = await loadKeysModule();
+    const key = store.issueKey('reader', { scopes: ['*'], role: 'reader' });
+    expect(store.keyHasScope(key, 'memory:read')).toBe(true);
+    expect(store.keyHasScope(key, 'memory:write')).toBe(false);
+    store.setRole('reader', []);
+    expect(store.keyHasScope(key, 'memory:read')).toBe(false);
+    expect(() => store.issueKey('unknown', { role: 'made-up' })).toThrow(/Unknown/);
+  });
+  it('prevents issuer privilege and expiry escalation and records token-free usage', async () => {
+    const store = await loadKeysModule();
+    const issuer = store.issueKey('issuer', { scopes: ['keys:write', 'memory:read'], expires_at: '2099-01-01T00:00:00.000Z' });
+    expect(() => store.issueKey('escalation', { issuer, scopes: ['*'], expires_at: '2098-01-01' })).toThrow(/beyond/);
+    expect(() => store.issueKey('forever', { issuer, scopes: ['memory:read'] })).toThrow(/outlive/);
+    const child = store.issueKey('child', { issuer, scopes: ['memory:read'], expires_at: '2098-01-01' });
+    expect(child.issued_by).toBe(issuer.id);
+    store.recordKeyUsage(child.token, { method: 'GET', path: '/memory?secret=hidden', status: 200 });
+    const events = store.listKeyUsage(child.id);
+    expect(events[0]).toMatchObject({ key_id: child.id, method: 'GET', path: '/memory', status: 200 });
+    expect(JSON.stringify(events)).not.toContain(child.token); expect(JSON.stringify(events)).not.toContain('hidden');
+    store.revokeKey(child.id); expect(store.isValidToken(child.token)).toBe(false);
   });
 });

@@ -15,7 +15,7 @@ vi.mock('../src/secrets-store.mjs', () => ({
 
 vi.mock('../src/secrets-sync.mjs', () => ({
   getSecretsChecksum: vi.fn(),
-  pullSecretsFromLeader: vi.fn(),
+  syncGrantedSecrets: vi.fn(),
 }));
 
 vi.mock('../src/mesh.mjs', () => ({
@@ -109,7 +109,7 @@ describe('Secrets Routing API', () => {
   it('POST /api/secrets/sync/trigger-pull handles pull trigger on followers', async () => {
     vi.mocked(leaderElection.isLeader).mockResolvedValue(false);
     vi.mocked(leaderElection.getLeaderInfo).mockResolvedValue({ hostname: 'leader.mesh', ip: '100.64.0.1' });
-    vi.mocked(secretsSync.pullSecretsFromLeader).mockResolvedValue(true);
+    vi.mocked(secretsSync.syncGrantedSecrets).mockResolvedValue({ granted: 1, updated: 1, removed: 0 });
 
     const res = await request(app)
       .post('/api/secrets/sync/trigger-pull')
@@ -117,6 +117,6 @@ describe('Secrets Routing API', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(secretsSync.pullSecretsFromLeader).toHaveBeenCalledWith('100.64.0.1');
+    expect(secretsSync.syncGrantedSecrets).toHaveBeenCalledWith('100.64.0.1');
   });
 });

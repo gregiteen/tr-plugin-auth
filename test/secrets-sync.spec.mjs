@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { getSecretsChecksum, pullSecretsFromLeader, syncLoop } from '../src/secrets-sync.mjs';
+import { getSecretsChecksum, syncLoop } from '../src/secrets-sync.mjs';
 import * as leaderElection from '../src/leader-election.mjs';
 import * as secretsStore from '../src/secrets-store.mjs';
 import * as throttled from '../src/throttled-fetch.mjs';
@@ -25,28 +25,6 @@ describe('secrets-sync', () => {
     vi.mocked(fs.readFileSync).mockReturnValue(Buffer.from('hello'));
     expect(getSecretsChecksum()).toBe(crypto.createHash('sha256').update('hello').digest('hex'));
     expect(secretsStore.resolveSecretsPath).toHaveBeenCalledWith('/mock/brain');
-  });
-
-  it('validates and atomically replaces a downloaded store', async () => {
-    vi.mocked(throttled.throttledFetch).mockResolvedValue({
-      ok: true,
-      headers: { get: () => '7' },
-      arrayBuffer: async () => Buffer.from('secrets'),
-    });
-    vi.mocked(secretsStore.replaceSecretsBufferAtomic).mockResolvedValue({ success: true });
-    expect(await pullSecretsFromLeader('100.64.0.1')).toBe(true);
-    expect(throttled.throttledFetch).toHaveBeenCalledWith(
-      'http://100.64.0.1:3000/api/secrets/sync',
-      { headers: { Authorization: 'Bearer mesh-token' } },
-      10000,
-    );
-    expect(secretsStore.replaceSecretsBufferAtomic).toHaveBeenCalled();
-  });
-
-  it('rejects addresses outside the mesh range', async () => {
-    // RFC 5737 documentation address — any public IP outside 100.64.0.0/10.
-    expect(await pullSecretsFromLeader('203.0.113.10')).toBe(false);
-    expect(throttled.throttledFetch).not.toHaveBeenCalled();
   });
 
   it('does nothing when this node is leader', async () => {
