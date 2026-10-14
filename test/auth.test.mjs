@@ -1,14 +1,20 @@
-import { describe, it } from 'node:test';
+import { describe, it, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = path.resolve(__dirname, '..');
 const CLI_PATH = path.join(PLUGIN_ROOT, 'cli.mjs');
 const PLUGIN_JSON = path.join(PLUGIN_ROOT, 'plugin.json');
+
+const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'auth-cli-owner-'));
+const oldEnv = Object.fromEntries(['AGENT_DIR','TR_BRAIN','TR_SECRETS_BRAIN','TR_SECRETS_PASSWORD','TR_SECRETS_NO_KEYCHAIN','TR_ENV_FILE','TR_PACKAGE_ROOT'].map(key => [key, process.env[key]]));
+Object.assign(process.env, { TR_PACKAGE_ROOT: path.join(PLUGIN_ROOT, 'node_modules/total-recall-brain'), AGENT_DIR: fixtureRoot, TR_BRAIN: path.join(fixtureRoot, 'brain'), TR_SECRETS_BRAIN: path.join(fixtureRoot, 'brain'), TR_SECRETS_PASSWORD: 'owner-fixture-password-only', TR_SECRETS_NO_KEYCHAIN: '1', TR_ENV_FILE: '/nonexistent/auth-owner.env' });
+after(() => { fs.rmSync(fixtureRoot, { recursive: true, force: true }); for (const [key,value] of Object.entries(oldEnv)) if (value === undefined) delete process.env[key]; else process.env[key] = value; });
 
 describe('Auth Plugin Contract & Manifest', () => {
   it('has a valid plugin.json with card_face configuration', () => {
@@ -88,7 +94,7 @@ describe('Auth CLI Operations', () => {
     assert.equal(json.configured, false);
   });
 
-  it('returns auth URL when Google credentials are provided in env', () => {
+  it('refuses ambient Google credentials as an alternate store', () => {
     const res = spawnSync('node', [CLI_PATH, 'google', '--json'], {
       encoding: 'utf8',
       env: {
@@ -98,10 +104,9 @@ describe('Auth CLI Operations', () => {
         TR_HOST: 'http://localhost:3000',
       },
     });
-    assert.equal(res.status, 0);
+    assert.equal(res.status, 2);
     const json = JSON.parse(res.stdout);
-    assert.equal(json.configured, true);
-    assert.ok(json.auth_url.includes('accounts.google.com'));
+    assert.equal(json.configured, false);
   });
 
   it('runs auth audit --json and returns security baseline findings', () => {
@@ -115,5 +120,24 @@ describe('Auth CLI Operations', () => {
     const res = spawnSync('node', [CLI_PATH, 'rotate', '--json'], { encoding: 'utf8' });
     const json = JSON.parse(res.stdout);
     assert.ok(json.rotated !== undefined);
+  });
+});
+
+
+describe('Explicit selected-store CLI reads', () => {
+  it('returns missing without consulting the global store and propagates corruption', async () => {
+    const { saveSecretsSync } = await import('../src/secrets-gateway.mjs');
+    saveSecretsSync(path.join(fixtureRoot, 'skills/total-recall'), { GLOBAL_ONLY_FIXTURE: 'must-not-read-global' });
+    const selected = path.join(fixtureRoot, 'selected-cli');
+    const env = { ...process.env, TR_SECRETS_BRAIN: selected };
+    const run = (...args) => spawnSync(process.execPath, [CLI_PATH, 'secret', ...args], { env, encoding: 'utf8' });
+    const missing = run('get', 'GLOBAL_ONLY_FIXTURE', '--json');
+    assert.equal(missing.status, 0, missing.stderr);
+    assert.deepEqual(JSON.parse(missing.stdout), { found: false });
+    fs.mkdirSync(path.join(selected, 'config'), { recursive: true });
+    fs.writeFileSync(path.join(selected, 'config/secrets.enc'), 'corrupt-fixture');
+    const corrupt = run('get', 'GLOBAL_ONLY_FIXTURE', '--json');
+    assert.notEqual(corrupt.status, 0);
+    assert.equal(corrupt.stdout.trim(), '');
   });
 });

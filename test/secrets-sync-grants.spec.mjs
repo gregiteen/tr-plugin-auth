@@ -1,0 +1,83 @@
+import { describe, expect, it, beforeEach, vi } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-grant-sync-'));
+
+// Host-bound modules are replaced; this spec exercises the real store.
+vi.mock('../src/leader-election.mjs', () => ({ getLeaderInfo: async () => ({ ip: '100.64.0.1' }), isLeader: async () => false }));
+vi.mock('../src/mesh-auth.mjs', () => ({ getMeshSyncAuthorization: async () => 'Bearer x' }));
+vi.mock('../src/config.mjs', () => ({ brainDir: dir }));
+vi.mock('../src/throttled-fetch.mjs', () => ({ throttledFetch: async () => ({ ok: false, status: 500 }) }));
+
+process.env.TR_SECRETS_PASSWORD = 'test-master-password';
+const { syncGrantedSecrets, secretsSyncMode } = await import('../src/secrets-sync.mjs');
+const { loadSecrets, saveSecrets } = await import('../src/secrets-store.mjs');
+
+function leader(grants) {
+  return async (url) => {
+    const u = String(url);
+    if (u.endsWith('/api/secrets/mesh')) return { ok: true, status: 200, json: async () => ({ keys: Object.keys(grants) }) };
+    const key = decodeURIComponent(u.split('/api/secrets/mesh/')[1]);
+    return key in grants ? { ok: true, status: 200, json: async () => ({ value: grants[key] }) } : { ok: false, status: 404, json: async () => ({}) };
+  };
+}
+
+describe('grant-based node sync', () => {
+  beforeEach(async () => {
+    await saveSecrets(dir, { LOCAL_ONLY: 'mine' });
+  });
+
+  it('merges granted keys and leaves the node\'s own secrets alone', async () => {
+    const result = await syncGrantedSecrets('100.64.0.1', { dir, fetchImpl: leader({ A: '1', B: '2' }) });
+    expect(result).toEqual({ granted: 2, updated: 2, removed: 0 });
+    const secrets = await loadSecrets(dir);
+    expect(secrets).toMatchObject({ A: '1', B: '2', LOCAL_ONLY: 'mine' });
+  });
+
+  it('removes a key whose grant was revoked, but never a local-only key', async () => {
+    await syncGrantedSecrets('100.64.0.1', { dir, fetchImpl: leader({ A: '1', B: '2' }) });
+    const result = await syncGrantedSecrets('100.64.0.1', { dir, fetchImpl: leader({ A: '1' }) });
+    expect(result.removed).toBe(1);
+    const secrets = await loadSecrets(dir);
+    expect(secrets.B).toBeUndefined();
+    expect(secrets).toMatchObject({ A: '1', LOCAL_ONLY: 'mine' });
+  });
+
+  it('updates a rotated value', async () => {
+    await syncGrantedSecrets('100.64.0.1', { dir, fetchImpl: leader({ A: '1' }) });
+    const result = await syncGrantedSecrets('100.64.0.1', { dir, fetchImpl: leader({ A: 'rotated' }) });
+    expect(result.updated).toBe(1);
+    expect((await loadSecrets(dir)).A).toBe('rotated');
+  });
+
+  it('changes nothing when the leader is unreachable', async () => {
+    await syncGrantedSecrets('100.64.0.1', { dir, fetchImpl: leader({ A: '1' }) });
+    const down = async () => {
+      throw new Error('ECONNREFUSED');
+    };
+    await expect(syncGrantedSecrets('100.64.0.1', { dir, fetchImpl: down })).rejects.toThrow('ECONNREFUSED');
+    expect((await loadSecrets(dir)).A).toBe('1');
+  });
+
+  it('changes nothing when the leader fails partway through the fetch', async () => {
+    await syncGrantedSecrets('100.64.0.1', { dir, fetchImpl: leader({ A: '1', B: '2' }) });
+    const flaky = async (url) => {
+      const u = String(url);
+      if (u.endsWith('/api/secrets/mesh')) return { ok: true, status: 200, json: async () => ({ keys: ['A'] }) };
+      return { ok: false, status: 500, json: async () => ({}) };
+    };
+    await expect(syncGrantedSecrets('100.64.0.1', { dir, fetchImpl: flaky })).rejects.toThrow('500');
+    expect(await loadSecrets(dir)).toMatchObject({ A: '1', B: '2' });
+  });
+
+  it('refuses a leader address outside the mesh range', async () => {
+    await expect(syncGrantedSecrets('8.8.8.8', { dir, fetchImpl: leader({}) })).rejects.toThrow('CGNAT');
+  });
+
+  it('defaults to the legacy mode until mesh-identity is chosen', () => {
+    expect(secretsSyncMode({})).toBe('legacy');
+    expect(secretsSyncMode({ TR_SECRETS_SYNC_MODE: 'mesh-identity' })).toBe('mesh-identity');
+  });
+});

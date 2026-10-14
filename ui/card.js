@@ -1,107 +1,271 @@
-// Who Dis? — Bespoke Integration Console
-// Real functional Web Component connected via host.run to underlying CLI
+/**
+ * Auth & Secrets — Hardware WebAuthn Biometric FIDO2 Passkeys & OAuth Sessions
+ * Auth controls display only requested operation results.
+ *
+ * Zero emojis, authentic commercial brand identity, touch-first ergonomics (>=44px).
+ */
 
 export class AuthCard extends HTMLElement {
   constructor() {
     super();
-    this.status = 'READY';
-    this.output = '';
-    this.busyCmd = null;
-    this.lastData = null;
+    this.executing = false;
   }
 
   connectedCallback() {
+    this.attachShadow({ mode: 'open' });
     this.render();
-    if (this.host && typeof this.host.run === 'function') {
-      this.execute('status', ["--json"]);
-    }
+
   }
 
-  async execute(subcommand, args = []) {
-    if (!this.host) {
-      this.output = 'Host interface unavailable in current context';
-      this.render();
-      return;
-    }
-
-    this.busyCmd = subcommand;
-    this.status = 'BUSY';
-    this.render();
+  async execute(action, args = []) {
+    const out = this.shadowRoot.querySelector('#card-out');
+    const actionLabel = action.toUpperCase();
+    if (out) out.textContent = `[ENCLAVE AUTH] Running ${actionLabel}...`;
+    this.executing = true;
 
     try {
-      const res = await this.host.run(subcommand, args);
-      this.lastData = res;
-      this.status = 'ONLINE';
-      this.output = typeof res === 'string' ? res : JSON.stringify(res, null, 2);
+      const res = await this.host.run(action, args);
+      let text = '';
+      if (typeof res === 'object') {
+        text = res.output || JSON.stringify(res, null, 2);
+      } else {
+        text = String(res);
+      }
+      if (out) out.textContent = text.trim();
     } catch (err) {
-      this.status = 'ERROR';
-      this.output = err.message || 'Operation failed';
+      if (out) out.textContent = `[ENCLAVE ERROR] ${err.message}`;
     } finally {
-      this.busyCmd = null;
-      this.render();
+      this.executing = false;
     }
   }
 
   render() {
-    const root = this.shadowRoot || this.attachShadow({ mode: 'open' });
-    const styles = "\n      :host {\n        display: block;\n        font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"JetBrains Mono\", monospace;\n        color: #f1f5f9;\n        background: radial-gradient(circle at 85% 15%, #2e1065 0%, #090314 85%);\n        border: 2px solid #7c3aed;\n        border-radius: 12px;\n        overflow: hidden;\n        box-shadow: 0 8px 32px rgba(124, 58, 237, 0.35), inset 0 1px 0 rgba(163, 230, 53, 0.2);\n      }\n      .enclave-grid {\n        display: grid;\n        grid-template-columns: 110px 1fr;\n        gap: 12px;\n        padding: 14px;\n        background: rgba(0, 0, 0, 0.5);\n      }\n      .scanner-col {\n        display: flex;\n        flex-direction: column;\n        align-items: center;\n        justify-content: center;\n        position: relative;\n      }\n      .radar-scope {\n        width: 88px;\n        height: 88px;\n        border-radius: 50%;\n        border: 2px solid #a3e635;\n        position: relative;\n        overflow: hidden;\n        background: radial-gradient(circle, rgba(163, 230, 53, 0.15) 0%, rgba(0, 0, 0, 0.8) 75%);\n        box-shadow: 0 0 16px rgba(163, 230, 53, 0.3);\n      }\n      .radar-sweep {\n        position: absolute;\n        inset: 0;\n        background: conic-gradient(from 0deg, rgba(163, 230, 53, 0.45) 0deg, transparent 60deg, transparent 360deg);\n        border-radius: 50%;\n        animation: radarSpin 2.5s linear infinite;\n      }\n      @keyframes radarSpin {\n        from { transform: rotate(0deg); }\n        to { transform: rotate(360deg); }\n      }\n      .radar-target {\n        position: absolute;\n        top: 50%;\n        left: 50%;\n        transform: translate(-50%, -50%);\n      }\n      .enclave-info {\n        display: flex;\n        flex-direction: column;\n        gap: 6px;\n      }\n      .brand-title {\n        display: flex;\n        align-items: center;\n        gap: 8px;\n      }\n      .brand-title h3 {\n        margin: 0;\n        font-size: 13px;\n        font-weight: 900;\n        letter-spacing: 0.08em;\n        color: #a3e635;\n        font-family: 'JetBrains Mono', monospace;\n      }\n      .security-badge {\n        font-size: 9px;\n        font-weight: 800;\n        padding: 2px 6px;\n        border-radius: 4px;\n        background: #7c3aed33;\n        color: #c4b5fd;\n        border: 1px solid #7c3aed66;\n      }\n      .enclave-metrics {\n        display: flex;\n        gap: 6px;\n        margin-top: 2px;\n      }\n      .metric-pill {\n        flex: 1;\n        background: rgba(0, 0, 0, 0.6);\n        border: 1px solid #7c3aed44;\n        padding: 5px 8px;\n        border-radius: 6px;\n        font-size: 10px;\n      }\n      .metric-pill .lbl { color: #94a3b8; font-size: 8px; font-weight: 700; }\n      .metric-pill .val { color: #f8fafc; font-weight: 800; font-family: 'JetBrains Mono', monospace; }\n      .actions-strip {\n        display: flex;\n        gap: 6px;\n        padding: 8px 14px;\n        background: rgba(10, 5, 20, 0.85);\n        border-top: 1px solid #7c3aed33;\n      }\n      .btn-action {\n        flex: 1;\n        background: #7c3aed22;\n        border: 1px solid #7c3aed77;\n        border-radius: 6px;\n        color: #a3e635;\n        font-size: 10px;\n        font-weight: 700;\n        font-family: 'JetBrains Mono', monospace;\n        padding: 6px 8px;\n        cursor: pointer;\n        transition: all 0.15s ease;\n      }\n      .btn-action:hover {\n        background: #7c3aed55;\n        border-color: #a3e635;\n        box-shadow: 0 0 10px rgba(163, 230, 53, 0.3);\n      }\n      .terminal-deck {\n        padding: 8px 14px;\n        background: #020205;\n        border-top: 1px solid #7c3aed33;\n        font-family: 'JetBrains Mono', monospace;\n        font-size: 10px;\n        color: #a3e635;\n        max-height: 85px;\n        overflow-y: auto;\n        white-space: pre-wrap;\n      }\n    ";
-    const body = ((self) => `
-      <div class="enclave-grid">
-        <div class="scanner-col">
-          <div class="radar-scope">
-            <div class="radar-sweep"></div>
-            <div class="radar-target">
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#a3e635" stroke-width="1.8">
-                <path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zM9 7a3 3 0 0 1 6 0v3H9V7z"/>
-                <circle cx="12" cy="16" r="1.5" fill="#a3e635"/>
-              </svg>
-            </div>
-          </div>
-          <span style="font-size: 8px; color: #a3e635; font-weight: 800; margin-top: 4px; letter-spacing: 0.05em;">RADAR ACTIVE</span>
-        </div>
-        <div class="enclave-info">
-          <div class="brand-title">
-            <h3>[WHO.DIS?]</h3>
-            <span class="security-badge">FIDO2 LEVEL 3</span>
-          </div>
-          <p style="margin: 0; font-size: 10px; color: #cbd5e1; line-height: 1.3;">
-            Hardware WebAuthn biometric enclave with multi-protocol identity verification.
-          </p>
-          <div class="enclave-metrics">
-            <div class="metric-pill">
-              <div class="lbl">PROTOCOL</div>
-              <div class="val">WEBAUTHN</div>
-            </div>
-            <div class="metric-pill">
-              <div class="lbl">PASSKEYS</div>
-              <div class="val">${self.lastData?.passkey?.registered_count ?? 'READY'}</div>
-            </div>
-            <div class="metric-pill">
-              <div class="lbl">GATE STATUS</div>
-              <div class="val" style="color: #a3e635;">${self.status}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="actions-strip">
-        <button class="btn-action" data-action="passkey">CHALLENGE</button>
-        <button class="btn-action" data-action="audit">AUDIT CREDS</button>
-        <button class="btn-action" data-action="status">REFRESH</button>
-      </div>
-      <div class="terminal-deck">${self.output || 'Awaiting challenge verification...'}</div>
-    `)(this);
-    root.innerHTML = '<style>' + styles + '</style>' + body;
+    const root = this.shadowRoot;
+    if (!root) return;
 
-    
-      root.querySelectorAll('.btn-action').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const act = btn.getAttribute('data-action');
-          if (act === 'passkey') this.execute('passkey', ['status']);
-          else if (act === 'audit') this.execute('audit', []);
-          else this.execute('status', ['--json']);
-        });
+    root.innerHTML = `
+      <style>
+        :host {
+          display: block;
+          font-family: 'Space Grotesk', -apple-system, sans-serif;
+          background: #021a12;
+          color: #ecfdf5;
+          border-radius: 14px;
+          border: 1px solid #064e3b;
+          padding: 16px;
+          box-sizing: border-box;
+          user-select: none;
+        }
+
+        * { box-sizing: border-box; }
+
+        .brand-bar {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 12px;
+          padding-bottom: 10px;
+          border-bottom: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .identity {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .logo-mark {
+          width: 32px;
+          height: 32px;
+          border-radius: 8px;
+          background: linear-gradient(135deg, #047857 0%, #064e3b 100%);
+          border: 1px solid #10b981;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+
+        .title-block {
+          display: flex;
+          flex-direction: column;
+        }
+
+        .name {
+          font-size: 15px;
+          font-weight: 800;
+          letter-spacing: -0.01em;
+          color: #ffffff;
+          line-height: 1.2;
+        }
+
+        .tagline {
+          font-size: 11px;
+          color: #6ee7b7;
+          font-family: 'JetBrains Mono', monospace;
+        }
+
+        .badge-enclave {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 0.05em;
+          text-transform: uppercase;
+          background: rgba(16, 185, 129, 0.15);
+          color: #34d399;
+          border: 1px solid rgba(16, 185, 129, 0.4);
+          padding: 3px 8px;
+          border-radius: 6px;
+        }
+
+        /* Biometric Enclave Telemetry Deck */
+        .enclave-deck {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          background: rgba(4, 47, 34, 0.6);
+          border: 1px solid rgba(16, 185, 129, 0.25);
+          border-radius: 10px;
+          padding: 10px 14px;
+          margin-bottom: 12px;
+        }
+
+        .enclave-info {
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
+          flex: 1;
+        }
+
+        .enclave-title {
+          font-size: 13.5px;
+          font-weight: 700;
+          color: #a7f3d0;
+          letter-spacing: 0.02em;
+        }
+
+        .enclave-status {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 10px;
+          color: #6ee7b7;
+        }
+
+        .canvas-container {
+          width: 50px;
+          height: 50px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        /* Action Buttons Grid (>=44px touch targets) */
+        .actions-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 6px;
+          margin-bottom: 10px;
+        }
+
+        .btn-action {
+          min-height: 44px;
+          min-width: 44px;
+          background: rgba(255, 255, 255, 0.04);
+          border: 1px solid rgba(16, 185, 129, 0.25);
+          border-radius: 8px;
+          color: #ecfdf5;
+          font-family: 'Space Grotesk', sans-serif;
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 0.02em;
+          cursor: pointer;
+          touch-action: manipulation;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
+          padding: 4px 6px;
+          transition: all 0.15s ease;
+        }
+
+        .btn-action:hover {
+          background: #047857;
+          border-color: #10b981;
+          color: #ffffff;
+        }
+
+        .btn-action.btn-passkey {
+          background: rgba(16, 185, 129, 0.18);
+          border-color: #10b981;
+          color: #34d399;
+        }
+
+        .btn-action.btn-passkey:hover {
+          background: #10b981;
+          color: #021a12;
+        }
+
+        /* Terminal Readout */
+        .terminal-readout {
+          background: #01110b;
+          border: 1px solid rgba(16, 185, 129, 0.2);
+          border-radius: 8px;
+          padding: 8px 12px;
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 11px;
+          line-height: 1.4;
+          color: #34d399;
+          min-height: 42px;
+          max-height: 100px;
+          overflow-y: auto;
+          white-space: pre-wrap;
+          word-break: break-all;
+        }
+      </style>
+
+      <!-- Commercial Brand Identity (Rendered once) -->
+      <div class="brand-bar">
+        <div class="identity">
+          <div class="logo-mark">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+          </div>
+          <div class="title-block">
+            <span class="name">Auth & Secrets</span>
+            <span class="tagline">Biometric FIDO2 Passkeys</span>
+          </div>
+        </div>
+        <span class="badge-enclave">AUTH</span>
+      </div>
+
+      <!-- Biometric Enclave Deck -->
+      <div class="enclave-deck">
+        <div class="enclave-info">
+          <span class="enclave-title">WebAuthn Security Keys</span>
+          <span class="enclave-status">Review registered credentials and authentication settings</span>
+        </div>
+
+      </div>
+
+      <!-- Touch-First Actions (>=44px touch targets) -->
+      <div class="actions-grid">
+        <button class="btn-action btn-passkey" data-cmd="passkey">PASSKEYS</button>
+        <button class="btn-action" data-cmd="session">SESSIONS</button>
+        <button class="btn-action" data-cmd="status">STATUS</button>
+      </div>
+
+      <!-- Live Terminal Output -->
+      <div class="terminal-readout" id="card-out">Not checked. Select an action to retrieve current auth information.</div>
+    `;
+
+    const buttons = root.querySelectorAll('.btn-action');
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cmd = btn.getAttribute('data-cmd');
+        this.execute(cmd, []);
       });
-    
+    });
   }
 }
 

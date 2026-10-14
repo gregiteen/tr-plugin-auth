@@ -18,28 +18,14 @@ function resolveTrPath() {
   return null;
 }
 
-function resolveSecret(key) {
-  if (process.env[key]) return process.env[key];
-  const trPath = resolveTrPath();
-  if (trPath) {
-    try {
-      const res = spawnSync('node', [trPath, 'secret', 'get', key], { encoding: 'utf8' });
-      const val = (res.stdout || '').trim().split('\n').pop();
-      if (val && !val.startsWith('{') && !val.includes('Error')) return val;
-    } catch {
-      // secret resolution fallback
-    }
-  }
-  return null;
+async function resolveSecret(key) {
+  const { getSecret, defaultBrainDir } = await import('./src/secrets-store.mjs');
+  const result = await getSecret(process.env.TR_SECRETS_BRAIN || defaultBrainDir(), key, { actor: 'auth-cli', action: 'use' });
+  return result.found ? result.value : null;
 }
 
 function resolveBrainDir() {
-  if (process.env.TR_BRAIN) return process.env.TR_BRAIN;
-  const cwdBrain = path.join(process.cwd(), '.agent', 'skills', 'total-recall');
-  if (fs.existsSync(cwdBrain)) return cwdBrain;
-  const homeBrain = path.join(process.env.HOME || '', '.agent', 'skills', 'total-recall');
-  if (fs.existsSync(homeBrain)) return homeBrain;
-  return cwdBrain;
+  return process.env.TR_SECRETS_BRAIN || process.env.TR_BRAIN || path.join(process.env.HOME || '', '.agent', 'skills', 'total-recall');
 }
 
 function listStoredPasskeys() {
@@ -48,16 +34,17 @@ function listStoredPasskeys() {
   if (!fs.existsSync(filePath)) return [];
   try {
     const raw = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-    return Array.isArray(raw.credentials) ? raw.credentials : [];
+    if (!Array.isArray(raw.credentials)) throw new Error('Invalid passkey registry');
+    return raw.credentials;
   } catch {
-    return [];
+    throw new Error('Passkey registry is unreadable or invalid');
   }
 }
 
 async function handleStatus(json) {
   const passkeys = listStoredPasskeys();
-  const googleClientId = resolveSecret('GOOGLE_CLIENT_ID');
-  const googleClientSecret = resolveSecret('GOOGLE_CLIENT_SECRET');
+  const googleClientId = await resolveSecret('GOOGLE_CLIENT_ID');
+  const googleClientSecret = await resolveSecret('GOOGLE_CLIENT_SECRET');
   const googleReady = Boolean(googleClientId && googleClientSecret);
 
   const status = {
@@ -77,7 +64,8 @@ async function handleStatus(json) {
       has_secret: Boolean(googleClientSecret),
     },
     system: {
-      status: 'online',
+      status: 'local-configuration-read',
+      providerVerified: false,
       brain_dir: resolveBrainDir(),
     },
   };
@@ -137,8 +125,8 @@ async function handlePasskey(subArgs, json) {
 }
 
 async function handleGoogle(subArgs, json) {
-  const clientId = resolveSecret('GOOGLE_CLIENT_ID');
-  const clientSecret = resolveSecret('GOOGLE_CLIENT_SECRET');
+  const clientId = await resolveSecret('GOOGLE_CLIENT_ID');
+  const clientSecret = await resolveSecret('GOOGLE_CLIENT_SECRET');
   const configured = Boolean(clientId && clientSecret);
 
   if (!configured) {
@@ -211,7 +199,7 @@ async function handleProbe(json) {
   } else {
     console.log('Auth Endpoint 200 Probes:');
     for (const r of results) {
-      const badge = r.status === 200 ? '🟢 200 OK' : `🔴 ${r.status || 'CONN_ERR'}`;
+      const badge = r.status === 200 ? ' 200 OK' : ` ${r.status || 'CONN_ERR'}`;
       console.log(`  ${badge} ${r.endpoint.padEnd(20)} (${r.latency_ms}ms)`);
     }
   }
@@ -240,56 +228,9 @@ async function handleSession(json) {
 }
 
 async function handleSecret(subArgs, json) {
-  const action = subArgs[0] || 'status';
-  const trPath = resolveTrPath();
-  const keys = ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'SESSION_SECRET'];
-
-  if (action === 'status' || action === 'list') {
-    const list = keys.map((key) => {
-      const val = resolveSecret(key);
-      return {
-        key,
-        present: Boolean(val),
-        preview: val ? `${val.slice(0, 8)}…` : null,
-      };
-    });
-    if (json) {
-      console.log(JSON.stringify({ secrets: list }, null, 2));
-      return;
-    }
-    console.log('Total Recall Auth Secrets:');
-    for (const item of list) {
-      const mark = item.present ? '✅ Configured' : '❌ Missing';
-      console.log(`  • ${item.key.padEnd(22)} : ${mark}`);
-    }
-    return;
-  }
-
-  if (action === 'set') {
-    const key = subArgs[1];
-    if (!key || !keys.includes(key)) {
-      console.error(`Invalid secret key. Choose one of: ${keys.join(', ')}`);
-      process.exitCode = 1;
-      return;
-    }
-    const val = subArgs[2];
-    if (!val) {
-      console.error('Value required. Usage: total-recall auth secret set <key> <val>');
-      process.exitCode = 1;
-      return;
-    }
-    const res = spawnSync('node', [trPath, 'secret', 'set', key, val], { encoding: 'utf8' });
-    if (res.status === 0) {
-      console.log(json ? JSON.stringify({ saved: true, key }) : `Secret ${key} saved to Total Recall store.`);
-    } else {
-      console.error(`Failed to save secret: ${res.stderr || res.stdout}`);
-      process.exitCode = 1;
-    }
-    return;
-  }
-
-  console.error(`Unknown secret action: ${action}`);
-  process.exitCode = 1;
+  const { default: secretCli } = await import('./src/cli-secret.mjs');
+  const forwarded = json && !subArgs.includes('--json') ? [...subArgs, '--json'] : subArgs;
+  await secretCli(forwarded);
 }
 
 async function handleAudit(json) {
@@ -315,12 +256,12 @@ async function handleAudit(json) {
   }
 
   // Check 2: Session secret entropy
-  const sessionSecret = resolveSecret('SESSION_SECRET');
+  const sessionSecret = await resolveSecret('SESSION_SECRET');
   if (!sessionSecret) {
     findings.push({
       target: 'SESSION_SECRET',
       severity: 'MEDIUM',
-      message: 'SESSION_SECRET not stored in secrets store; runtime ephemeral fallback active',
+      message: 'SESSION_SECRET not stored in secrets store; session signing unavailable; initialize through auth',
     });
   } else if (sessionSecret.length < 32) {
     findings.push({
@@ -331,8 +272,8 @@ async function handleAudit(json) {
   }
 
   // Check 3: Google OAuth2 paired credentials
-  const gId = resolveSecret('GOOGLE_CLIENT_ID');
-  const gSec = resolveSecret('GOOGLE_CLIENT_SECRET');
+  const gId = await resolveSecret('GOOGLE_CLIENT_ID');
+  const gSec = await resolveSecret('GOOGLE_CLIENT_SECRET');
   if (gId && !gSec) {
     findings.push({
       target: 'GOOGLE_CLIENT_SECRET',
@@ -355,7 +296,7 @@ async function handleAudit(json) {
   } else {
     console.log('Total Recall Auth Security Audit Report');
     console.log('───────────────────────────────────────────────────────');
-    console.log(`Status : ${passed ? '✅ PASSED' : '⚠️ ISSUES DETECTED'} (${findings.length} findings)`);
+    console.log(`Status : ${passed ? ' PASSED' : ' ISSUES DETECTED'} (${findings.length} findings)`);
     if (findings.length === 0) {
       console.log('All auth credentials, WebAuthn stores, and session configurations pass baseline checks.');
     } else {
@@ -368,23 +309,20 @@ async function handleAudit(json) {
 }
 
 async function handleRotate(subArgs, json) {
-  const crypto = await import('node:crypto');
-  const newSecret = crypto.randomBytes(32).toString('hex');
-  const trPath = resolveTrPath();
-  if (trPath) {
-    const res = spawnSync('node', [trPath, 'secret', 'set', 'SESSION_SECRET', '--stdin'], {
-      input: newSecret,
-      encoding: 'utf8',
-    });
-    if (res.status === 0) {
-      if (json) console.log(JSON.stringify({ rotated: true, key: 'SESSION_SECRET' }));
-      else console.log('✅ SESSION_SECRET successfully rotated in the secrets store.');
-      return;
-    }
-  }
-  if (json) console.log(JSON.stringify({ rotated: false, error: 'Could not store rotated secret' }));
-  else console.error('Failed to rotate secret.');
-  process.exitCode = 1;
+  const { createSessionCredentials } = await import('./src/session-credentials.mjs');
+  const { defaultBrainDir } = await import('./src/secrets-store.mjs');
+  const purpose = subArgs.includes('--collaboration') ? 'collaboration' : 'dashboard';
+  const result = createSessionCredentials({ brainDir: process.env.TR_SECRETS_BRAIN || defaultBrainDir() }).rotateSession(purpose);
+  console.log(json ? JSON.stringify(result) : 'Auth signing credential rotated; existing sessions are invalidated.');
+}
+async function handlePassword(args, json) {
+  if (args[0] !== 'set' || !args.includes('--stdin') || args.slice(1).some(value => !['--stdin', '--force-reset'].includes(value))) throw new Error('Use auth password set --stdin');
+  const chunks = []; let size = 0;
+  for await (const chunk of process.stdin) { size += chunk.length; if (size > 8192) throw new Error('Password input exceeds limit'); chunks.push(chunk); }
+  const password = Buffer.concat(chunks).toString('utf8').replace(/\r?\n$/, '');
+  const { createSessionCredentials } = await import('./src/session-credentials.mjs');
+  const result = await createSessionCredentials({ brainDir: resolveBrainDir() }).setDashboardPassword(password, { forcePasswordReset: args.includes('--force-reset') });
+  console.log(json ? JSON.stringify(result) : 'Dashboard credential saved through auth; existing sessions invalidated.');
 }
 
 export async function run(argv = []) {
@@ -407,6 +345,17 @@ export async function run(argv = []) {
       break;
     case 'rotate':
       await handleRotate(rest, isJson);
+      break;
+    case 'migrate-credentials': {
+      const at = rest.indexOf('--legacy-brain');
+      if (at < 0 || !rest[at + 1] || rest[at + 1].startsWith('--')) throw new Error('Explicit legacy source required');
+      const { migrateLegacyCredentials } = await import('./src/credential-migration.mjs');
+      const result = migrateLegacyCredentials({ legacyBrainDir: rest[at + 1], brainDir: resolveBrainDir(), removeLegacy: rest.includes('--remove-legacy') });
+      console.log(JSON.stringify(result));
+      break;
+    }
+    case 'password':
+      await handlePassword(rest, isJson);
       break;
     case 'passkey':
       await handlePasskey(rest, isJson);
@@ -437,6 +386,8 @@ export async function run(argv = []) {
       console.log('  probe    Execute HTTP 200 probe across auth endpoints');
       console.log('  session  Inspect session secret and security flags');
       console.log('  secret   Inspect and manage Total Recall secrets store keys');
+      console.log('  password set --stdin [--force-reset]   Set encrypted dashboard credential');
+      console.log('  migrate-credentials --legacy-brain <path> [--remove-legacy]   Explicit verified import');
       break;
     default:
       console.error(`Unknown subcommand: ${command}. Run 'total-recall auth --help' for guidance.`);
@@ -447,5 +398,5 @@ export async function run(argv = []) {
 export default run;
 
 if (process.argv[1]?.endsWith('cli.mjs')) {
-  run(process.argv);
+  run(process.argv).catch(() => { console.error(JSON.stringify({ error: 'Auth operation failed; verify store access and arguments. No success established.' })); process.exitCode = 1; });
 }

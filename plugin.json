@@ -1,9 +1,9 @@
 {
   "$schema": "https://github.com/gregiteen/total-recall/blob/main/metadata.plugin.schema.json",
   "id": "auth",
-  "name": "Who Dis?",
+  "name": "Auth & Secrets",
   "version": "1.0.0",
-  "description": "White-label Total Recall auth plugin: Passkey biometric FIDO2 and Google OAuth2 authentication, session security, and token verification.",
+  "description": "Hardware WebAuthn biometric FIDO2 passkeys, OAuth session security, and access control.",
   "author": "Total Recall contributors",
   "license": "MIT",
   "use_cases": [
@@ -11,12 +11,10 @@
     "developer-tools"
   ],
   "branding": {
-    "name": "Who Dis?",
-    "wordmark": "[WHO.DIS?]",
-    "color": "#7c3aed",
-    "background": "#090314",
-    "accent": "#a3e635",
-    "badge": "Biometric Gate"
+    "name": "Auth & Secrets",
+    "color": "#10b981",
+    "badge": "FIDO2 Vault",
+    "font": "chivo-mono"
   },
   "card_face": {
     "skin": "winamp-classic",
@@ -30,55 +28,27 @@
     "quick_actions": [
       {
         "subcommand": "status",
-        "label": "STATUS",
-        "icon": "⚡"
+        "label": "STATUS"
       },
       {
         "subcommand": "audit",
-        "label": "AUDIT",
-        "icon": "🛡️"
+        "label": "AUDIT"
       },
       {
         "subcommand": "passkey",
-        "label": "PASSKEY",
-        "icon": "🔑"
+        "label": "PASSKEY"
       },
       {
         "subcommand": "google",
-        "label": "GOOGLE",
-        "icon": "🌐"
+        "label": "GOOGLE"
       },
       {
         "subcommand": "rotate",
-        "label": "ROTATE",
-        "icon": "🔄"
+        "label": "ROTATE"
       },
       {
         "subcommand": "probe",
-        "label": "200 PROBE",
-        "icon": "🟢"
-      }
-    ],
-    "metrics": [
-      {
-        "label": "PASSKEY",
-        "value": "FIDO2"
-      },
-      {
-        "label": "OAUTH2",
-        "value": "GOOGLE"
-      },
-      {
-        "label": "AUDIT",
-        "value": "CLEAN"
-      },
-      {
-        "label": "PROBE",
-        "value": "200 OK"
-      },
-      {
-        "label": "STATUS",
-        "value": "ONLINE"
+        "label": "CHECK ENDPOINT"
       }
     ]
   },
@@ -95,8 +65,13 @@
     },
     {
       "key": "SESSION_SECRET",
-      "description": "JWT session signing key (auto-generated if omitted)",
+      "description": "Auth-owned encrypted session signing key; explicit auth rotation or password setup required",
       "required": false
+    },
+    {
+      "key": "COLLAB_SESSION_SECRET",
+      "required": false,
+      "description": "Auth-owned isolated collaboration token signing key"
     }
   ],
   "cli": {
@@ -105,35 +80,53 @@
     "subcommands": [
       {
         "name": "status",
-        "description": "Display auth system status and active providers"
+        "description": "Display auth system status and active providers",
+        "effect": "read"
       },
       {
         "name": "audit",
-        "description": "Audit permissions, session secrets, and credential integrity"
+        "description": "Audit permissions, session secrets, and credential integrity",
+        "effect": "read"
       },
       {
         "name": "rotate",
-        "description": "Generate and securely rotate SESSION_SECRET in store"
+        "description": "Generate and securely rotate SESSION_SECRET in store",
+        "effect": "destructive"
       },
       {
         "name": "passkey",
-        "description": "Manage FIDO2 WebAuthn passkeys"
+        "description": "Manage FIDO2 WebAuthn passkeys",
+        "effect": "write"
       },
       {
         "name": "google",
-        "description": "Check Google OAuth2 status and authorization URL"
+        "description": "Check Google OAuth2 status and authorization URL",
+        "effect": "read"
       },
       {
         "name": "probe",
-        "description": "Run HTTP 200 health verification probe"
+        "description": "Run HTTP 200 health verification probe",
+        "effect": "read"
       },
       {
         "name": "session",
-        "description": "Inspect active session tokens"
+        "description": "Inspect active session tokens",
+        "effect": "read"
       },
       {
         "name": "secret",
-        "description": "Manage and inspect auth secrets in the Total Recall store"
+        "description": "Manage and inspect auth secrets in the Total Recall store",
+        "effect": "write"
+      },
+      {
+        "name": "password",
+        "description": "Set dashboard password through encrypted auth store: set --stdin [--force-reset]",
+        "effect": "write"
+      },
+      {
+        "name": "migrate-credentials",
+        "description": "Explicit verified legacy import: --legacy-brain path [--remove-legacy]; never a runtime fallback",
+        "effect": "write"
       }
     ]
   },
@@ -144,7 +137,7 @@
         "kind": "card",
         "tag": "tr-auth-card",
         "module": "ui/card.js",
-        "description": "Auth Card Face"
+        "description": "Gatepass Card Face"
       },
       {
         "id": "panel",
@@ -213,5 +206,46 @@
       "google-oauth2"
     ],
     "session_verification": true
+  },
+  "runtime": {
+    "modules": {
+      "secrets-store": "src/secrets-store.mjs",
+      "secrets-gateway": "src/secrets-gateway.mjs",
+      "secrets-keychain": "src/secrets-keychain.mjs",
+      "secrets-env-diff": "src/secrets-env-diff.mjs",
+      "secrets-env-export": "src/secrets-env-export.mjs",
+      "secrets-rotate": "src/secrets-rotate.mjs",
+      "secrets-rekey": "src/secrets-rekey.mjs",
+      "secrets-remote-deploy": "src/secrets-remote-deploy.mjs",
+      "secrets-sync": "src/secrets-sync.mjs",
+      "env-import": "src/env-import.mjs",
+      "crypto": "src/crypto.mjs",
+      "provider-catalog": "src/provider-catalog.mjs",
+      "provider-account-sync": "src/provider-account-sync.mjs",
+      "provider-rotation-recipes": "src/provider-rotation-recipes.mjs",
+      "rotation-capability": "src/rotation-capability.mjs",
+      "browser-session": "src/browser-session.mjs",
+      "secret-integration-research": "src/secret-integration-research.mjs",
+      "legacy-init-secrets": "src/legacy-init-secrets.mjs",
+      "configuration": "src/configuration.mjs",
+      "server-auth": "src/server-auth.mjs",
+      "session-credentials": "src/session-credentials.mjs",
+      "credential-migration": "src/credential-migration.mjs",
+      "commands": "cli.mjs",
+      "credential-preservation": "src/credential-preservation.mjs",
+      "access-keys": "src/access-keys.mjs",
+      "webauthn-store": "src/webauthn-store.mjs",
+      "auth-router": "src/routes/auth.mjs",
+      "webauthn-router": "src/routes/webauthn.mjs",
+      "secrets-router": "src/routes/secrets.mjs",
+      "runtime-credentials": "src/runtime-credentials.mjs"
+    },
+    "routers": [
+      "src/routes/secrets-runtime.mjs"
+    ]
+  },
+  "status": {
+    "command": "status",
+    "refresh_seconds": 60
   }
 }

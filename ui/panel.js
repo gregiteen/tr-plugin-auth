@@ -18,12 +18,13 @@ class AuthPanel extends HTMLElement {
     this.shadowRoot.innerHTML = '<p role="status">Loading Auth Engine status…</p>';
     try {
       if (this.host?.run) {
-        this.status = await this.host.run('status', ['--json']);
+        const result = await this.host.run('status', ['--json']);
+        if (result?.code && result.code !== 0) throw new Error('Auth status request failed');
+        this.status = typeof result?.output === 'string' ? JSON.parse(result.output) : result;
       } else {
         const res = await fetch('/auth/providers');
-        if (res.ok) {
-          this.status = await res.json();
-        }
+        if (!res.ok) throw new Error(`Auth status returned HTTP ${res.status}`);
+        this.status = await res.json();
       }
       this.render();
     } catch (err) {
@@ -40,8 +41,18 @@ class AuthPanel extends HTMLElement {
       if (!optRes.ok) {
         throw new Error('Server rejected registration options request');
       }
-      this.info = 'Passkey options received. Complete biometric prompt in browser.';
-      this.render();
+      if (!globalThis.PublicKeyCredential?.parseCreationOptionsFromJSON || !navigator.credentials?.create) throw new Error('Passkey registration requires a supported secure browser');
+      const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(await optRes.json());
+      const credential = await navigator.credentials.create({ publicKey });
+      if (!credential?.toJSON) throw new Error('Passkey registration was not completed');
+      const verified = await fetch('/api/webauthn/register/verify', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ response: credential.toJSON() }),
+      });
+      const result = await verified.json();
+      if (!verified.ok || result.verified !== true) throw new Error('Passkey verification failed');
+      this.info = 'Passkey registered and verified.';
+      await this.load();
     } catch (err) {
       this.error = `Passkey registration error: ${err.message}`;
       this.render();
@@ -55,7 +66,7 @@ class AuthPanel extends HTMLElement {
     try {
       const res = await fetch('/auth/status');
       const latency = Math.round(performance.now() - start);
-      this.probeResult = `HTTP ${res.status} OK (${latency}ms)`;
+      this.probeResult = `HTTP ${res.status} ${res.ok ? 'reachable' : 'request failed'} (${latency}ms)`;
     } catch (err) {
       this.probeResult = `Probe error: ${err.message}`;
     }
@@ -63,7 +74,7 @@ class AuthPanel extends HTMLElement {
   }
 
   render() {
-    const passkeyCount = this.status?.passkey?.count ?? this.status?.passkey?.registered_count ?? 0;
+    const passkeyCount = this.status?.passkey?.count ?? this.status?.passkey?.registered_count ?? null;
     const googleReady = Boolean(this.status?.google?.configured || this.status?.google_oauth2?.configured);
 
     this.shadowRoot.innerHTML = `
@@ -138,7 +149,7 @@ class AuthPanel extends HTMLElement {
       </style>
 
       <header>
-        <h2>🔐 Auth & Credentials</h2>
+        <h2> Auth & Credentials</h2>
         <button id="btn-refresh">Refresh Status</button>
       </header>
 
@@ -149,7 +160,7 @@ class AuthPanel extends HTMLElement {
         <h3>Passkey WebAuthn Authentication</h3>
         <div class="row">
           <span>Active Credentials</span>
-          <span class="badge ${passkeyCount > 0 ? 'badge-ok' : 'badge-muted'}">${passkeyCount} Registered</span>
+          <span class="badge ${passkeyCount > 0 ? 'badge-ok' : 'badge-muted'}">${passkeyCount === null ? 'Not checked' : `${passkeyCount} Registered`}</span>
         </div>
         <p style="color:#9ca3af;font-size:12px;margin:8px 0;">
           Authenticate securely using platform biometrics such as Touch ID, Face ID, or Windows Hello.
@@ -161,26 +172,26 @@ class AuthPanel extends HTMLElement {
         <h3>Google OAuth2 Authentication</h3>
         <div class="row">
           <span>Integration Status</span>
-          <span class="badge ${googleReady ? 'badge-ok' : 'badge-muted'}">${googleReady ? 'Active' : 'Unconfigured'}</span>
+          <span class="badge ${googleReady ? 'badge-ok' : 'badge-muted'}">${this.status ? (googleReady ? 'Configured · not verified' : 'Unconfigured') : 'Not checked'}</span>
         </div>
         <form id="google-form">
           <label>
             Google Client ID
-            <input name="client_id" placeholder="apps.googleusercontent.com identifier" value="${esc(
+            <input readonly name="client_id" placeholder="apps.googleusercontent.com identifier" value="${esc(
               this.status?.google?.client_id || '',
             )}">
           </label>
           <label>
             Redirect URI
-            <input readonly value="http://localhost:3000/auth/google/callback">
+            <input readonly value="${esc(new URL('/auth/google/callback', location.origin).href)}">
           </label>
         </form>
       </section>
 
       <section>
-        <h3>Secrets Store & Auto-Rotation</h3>
+        <h3>Encrypted credentials</h3>
         <p style="color:#9ca3af;font-size:12px;margin:8px 0;">
-          Store credentials in the Total Recall encrypted secrets store with configured auto-rotation intervals.
+          Save credentials through auth. Provider verification results appear in the response.
         </p>
         <form id="secrets-form">
           <label>
@@ -195,14 +206,6 @@ class AuthPanel extends HTMLElement {
             Secret Value
             <input id="panel-secret-val" type="password" placeholder="Enter key value" required>
           </label>
-          <label>
-            Auto-Rotation Interval
-            <select id="panel-secret-days" style="width:100%;padding:10px;border-radius:6px;border:1px solid #374151;background:#0b0e14;color:#fff;">
-              <option value="30">Every 30 Days</option>
-              <option value="60" selected>Every 60 Days</option>
-              <option value="90">Every 90 Days</option>
-            </select>
-          </label>
           <div style="margin-top:10px;">
             <button class="primary" type="submit" id="btn-save-secrets">Save to Total Recall Secrets</button>
           </div>
@@ -210,12 +213,12 @@ class AuthPanel extends HTMLElement {
       </section>
 
       <section>
-        <h3>Status 200 cURL Verification Probe</h3>
+        <h3>Auth endpoint check</h3>
         <p style="color:#9ca3af;font-size:12px;margin:8px 0;">
           Execute an HTTP check against the auth engine endpoints to confirm live server health.
         </p>
         <div class="row">
-          <button id="btn-probe">Execute Status 200 Probe</button>
+          <button id="btn-probe">Check endpoint</button>
           <span>${esc(this.probeResult || 'Awaiting probe execution')}</span>
         </div>
       </section>
@@ -232,25 +235,22 @@ class AuthPanel extends HTMLElement {
       event.preventDefault();
       const key = this.shadowRoot.getElementById('panel-secret-key')?.value;
       const val = this.shadowRoot.getElementById('panel-secret-val')?.value?.trim();
-      const days = Number(this.shadowRoot.getElementById('panel-secret-days')?.value || 60);
 
       if (!val) return;
       this.info = `Saving ${key} to Total Recall secrets store…`;
       this.render();
 
       try {
-        const res = await fetch('/api/secrets', {
+        const res = await fetch('/api/plugins/auth/secrets', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             key,
             value: val,
-            auto_rotate: true,
-            rotate_every_days: days,
           }),
         });
         if (res.ok) {
-          this.info = `✅ Credential ${key} saved to encrypted secrets store with ${days}-day auto-rotation schedule.`;
+          this.info = `Credential ${key} saved through auth.`;
         } else {
           const data = await res.json().catch(() => ({}));
           this.error = `Failed to save credential: ${data.error || 'Request rejected'}`;
