@@ -1,0 +1,41 @@
+{
+  "nodes": [
+    {
+      "id": "cli-help-reference",
+      "x": 0,
+      "y": 0,
+      "width": 240,
+      "height": 60,
+      "type": "text",
+      "text": "**Total Recall Command & Architecture Help Reference**\n_concepts_"
+    },
+    {
+      "id": "operating-instructions",
+      "x": 300,
+      "y": 0,
+      "width": 240,
+      "height": 60,
+      "type": "text",
+      "text": "**Total Recall Core Operating Protocol**\n_invariants_"
+    },
+    {
+      "id": "always-websearch-gap",
+      "x": 0,
+      "y": 90,
+      "width": 240,
+      "height": 60,
+      "type": "text",
+      "text": "**Always Perform Web Search for Cutoff Gap**\n_preferences_"
+    },
+    {
+      "id": "topic-research-sop",
+      "x": 300,
+      "y": 90,
+      "width": 240,
+      "height": 60,
+      "type": "text",
+      "text": "**Standard Operating Procedure for Topic Research**\n_preferences_"
+    }
+  ],
+  "edges": []
+}
