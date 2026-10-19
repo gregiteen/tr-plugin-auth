@@ -1,0 +1,28 @@
+{
+  "type": "projection-manifest",
+  "generated_at": "2026-10-18T23:58:58.546Z",
+  "vault_hash": "sha256:c2a87a90a8ececeaaf7598a91f074a52165b333852bdfe22596860526633fd45",
+  "projections": [
+    {
+      "file": "graph-index.jsonl",
+      "disposable": true
+    },
+    {
+      "file": "memory-layers.jsonl",
+      "disposable": true
+    },
+    {
+      "file": "local-search.json",
+      "disposable": true
+    },
+    {
+      "file": "embeddings.jsonl",
+      "disposable": true
+    },
+    {
+      "file": "vault-hash.txt",
+      "disposable": true
+    }
+  ],
+  "rebuild_command": "npx total-recall compile"
+}

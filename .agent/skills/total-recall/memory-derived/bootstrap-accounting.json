@@ -1,0 +1,126 @@
+{
+  "ready": true,
+  "token_measurement": "estimated_chars_divided_by_four",
+  "total_tokens": 3218,
+  "budget_used": 3218,
+  "budget_remaining": 6782,
+  "required_tokens": 3002,
+  "overflow_tokens": 0,
+  "required_ids": [
+    "routing",
+    "global:always-push-everything",
+    "global:email-needs-both-outbound-sender-and-inbound-mx-mailbox",
+    "global:never-ask-for-a-secret-before-searching-all-tr-stores",
+    "global:never-use-github-actions",
+    "global:report-breakage-then-fix-at-the-source",
+    "global:rule-total-recall-for-everything-always",
+    "global:verify-crm-email-at-the-provider-never-trust-the-ui",
+    "global:domains-plugin-token-brain-and-align-stub",
+    "global:invariants-0c4d4899",
+    "global:mailcow-api-key-lives-in-its-own-db-table",
+    "global:dsh-default-model-must-not-be-hardcoded-to-deepseek-chat",
+    "global:dsh-full-access-is-the-permission-mode-env-var",
+    "global:every-release-propagates-everywhere",
+    "installed-plugins"
+  ],
+  "excluded_ids": [],
+  "contributions": [
+    {
+      "id": "routing",
+      "required": true,
+      "chars": 1100,
+      "estimated_tokens": 275
+    },
+    {
+      "id": "global:always-push-everything",
+      "required": true,
+      "chars": 544,
+      "estimated_tokens": 136
+    },
+    {
+      "id": "global:email-needs-both-outbound-sender-and-inbound-mx-mailbox",
+      "required": true,
+      "chars": 661,
+      "estimated_tokens": 166
+    },
+    {
+      "id": "global:never-ask-for-a-secret-before-searching-all-tr-stores",
+      "required": true,
+      "chars": 930,
+      "estimated_tokens": 233
+    },
+    {
+      "id": "global:never-use-github-actions",
+      "required": true,
+      "chars": 571,
+      "estimated_tokens": 143
+    },
+    {
+      "id": "global:report-breakage-then-fix-at-the-source",
+      "required": true,
+      "chars": 509,
+      "estimated_tokens": 128
+    },
+    {
+      "id": "global:rule-total-recall-for-everything-always",
+      "required": true,
+      "chars": 550,
+      "estimated_tokens": 138
+    },
+    {
+      "id": "global:verify-crm-email-at-the-provider-never-trust-the-ui",
+      "required": true,
+      "chars": 756,
+      "estimated_tokens": 189
+    },
+    {
+      "id": "global:domains-plugin-token-brain-and-align-stub",
+      "required": true,
+      "chars": 751,
+      "estimated_tokens": 188
+    },
+    {
+      "id": "global:invariants-0c4d4899",
+      "required": true,
+      "chars": 235,
+      "estimated_tokens": 59
+    },
+    {
+      "id": "global:mailcow-api-key-lives-in-its-own-db-table",
+      "required": true,
+      "chars": 599,
+      "estimated_tokens": 150
+    },
+    {
+      "id": "global:dsh-default-model-must-not-be-hardcoded-to-deepseek-chat",
+      "required": true,
+      "chars": 399,
+      "estimated_tokens": 100
+    },
+    {
+      "id": "global:dsh-full-access-is-the-permission-mode-env-var",
+      "required": true,
+      "chars": 388,
+      "estimated_tokens": 97
+    },
+    {
+      "id": "global:every-release-propagates-everywhere",
+      "required": true,
+      "chars": 575,
+      "estimated_tokens": 144
+    },
+    {
+      "id": "installed-plugins",
+      "required": true,
+      "chars": 3343,
+      "estimated_tokens": 836
+    },
+    {
+      "id": "commands",
+      "required": false,
+      "chars": 860,
+      "estimated_tokens": 215
+    }
+  ],
+  "version": "c6d7cf0cd533d1e15d863527e110167da937caff53cb97728d8336edca6c2ca9"
+}
