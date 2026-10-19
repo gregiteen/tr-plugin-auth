@@ -1,10 +1,10 @@
 {
   "ready": true,
   "token_measurement": "estimated_chars_divided_by_four",
-  "total_tokens": 3218,
-  "budget_used": 3218,
-  "budget_remaining": 6782,
-  "required_tokens": 3002,
+  "total_tokens": 3348,
+  "budget_used": 3348,
+  "budget_remaining": 6652,
+  "required_tokens": 3132,
   "overflow_tokens": 0,
   "required_ids": [
     "routing",
@@ -21,6 +21,7 @@
     "global:dsh-default-model-must-not-be-hardcoded-to-deepseek-chat",
     "global:dsh-full-access-is-the-permission-mode-env-var",
     "global:every-release-propagates-everywhere",
+    "global:invariants-27427531",
     "installed-plugins"
   ],
   "excluded_ids": [],
@@ -110,10 +111,16 @@
       "estimated_tokens": 144
     },
     {
+      "id": "global:invariants-27427531",
+      "required": true,
+      "chars": 333,
+      "estimated_tokens": 84
+    },
+    {
       "id": "installed-plugins",
       "required": true,
-      "chars": 3343,
-      "estimated_tokens": 836
+      "chars": 3523,
+      "estimated_tokens": 881
     },
     {
       "id": "commands",
@@ -122,5 +129,5 @@
       "estimated_tokens": 215
     }
   ],
-  "version": "c6d7cf0cd533d1e15d863527e110167da937caff53cb97728d8336edca6c2ca9"
+  "version": "d7842fcbbc2004cf023c05a68ab1203ec87612eb911d7edf51ade4b051af3bbb"
 }

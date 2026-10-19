@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "fingerprint": "f918d825dfa9544930e614c26185e34b3ae93ddd05b2e8d792200ff88bdbf0e9",
+  "fingerprint": "869d940aa7152b37ec0d0b40df3e1572dba3ea59dcb4ede0cc22b3d171f9f0db",
   "plugins": [
     {
       "id": "auth",
@@ -99,6 +99,90 @@
           "output": null,
           "args": null,
           "timeoutMs": null
+        },
+        {
+          "name": "on",
+          "description": "Enable host execution and compile surfaces",
+          "effect": "write",
+          "output": "json",
+          "args": [],
+          "timeoutMs": null
+        },
+        {
+          "name": "off",
+          "description": "Disable host execution and compile surfaces",
+          "effect": "write",
+          "output": "json",
+          "args": [],
+          "timeoutMs": null
+        }
+      ],
+      "composedCommands": []
+    },
+    {
+      "id": "cli-agents",
+      "name": "Command Fleet",
+      "version": "0.1.1",
+      "scope": "global",
+      "valid": true,
+      "errors": [],
+      "activation": {
+        "state": "active",
+        "enabled": true,
+        "hasRuntime": true,
+        "evidence": "Host activation policy, not external process or provider health",
+        "externalRuntime": false
+      },
+      "description": "Discover installed CLI agents and execute selected plugin commands on explicit mesh nodes.",
+      "namespace": "cli-agents",
+      "callable": true,
+      "operations": [
+        {
+          "name": "status",
+          "description": "Inspect local agent binaries and authentication metadata",
+          "effect": "read",
+          "output": "json",
+          "args": [],
+          "timeoutMs": null
+        },
+        {
+          "name": "catalog",
+          "description": "List documented adapter contracts and source references",
+          "effect": "read",
+          "output": "json",
+          "args": [],
+          "timeoutMs": null
+        },
+        {
+          "name": "nodes",
+          "description": "List recorded mesh targets without probing or changing them",
+          "effect": "read",
+          "output": "json",
+          "args": [],
+          "timeoutMs": null
+        },
+        {
+          "name": "inspect",
+          "description": "Inspect installed harnesses on a selected node",
+          "effect": "read",
+          "output": "json",
+          "args": [
+            {
+              "name": "node",
+              "flag": "--node",
+              "type": "string",
+              "label": "Mesh node"
+            }
+          ],
+          "timeoutMs": 120000
+        },
+        {
+          "name": "run-command",
+          "description": "Run an explicit plugin command through the selected agent and node using a JSON request on stdin",
+          "effect": "write",
+          "output": "json",
+          "args": [],
+          "timeoutMs": 600000
         },
         {
           "name": "on",
@@ -1511,6 +1595,51 @@
       "namespace": null,
       "callable": false,
       "operations": [
+        {
+          "name": "on",
+          "description": "Enable host execution and compile surfaces",
+          "effect": "write",
+          "output": "json",
+          "args": [],
+          "timeoutMs": null
+        },
+        {
+          "name": "off",
+          "description": "Disable host execution and compile surfaces",
+          "effect": "write",
+          "output": "json",
+          "args": [],
+          "timeoutMs": null
+        }
+      ],
+      "composedCommands": []
+    },
+    {
+      "id": "hermes",
+      "name": "Hermes Agent",
+      "version": "0.1.0",
+      "scope": "global",
+      "valid": true,
+      "errors": [],
+      "activation": {
+        "state": "active",
+        "enabled": true,
+        "hasRuntime": true,
+        "evidence": "Host activation policy, not external process or provider health",
+        "externalRuntime": false
+      },
+      "description": "Hermes Agent runtime: monitor status, supervise messaging gateway, and bridge skills.",
+      "namespace": "hermes",
+      "callable": true,
+      "operations": [
+        {
+          "name": "status",
+          "description": "Show which Hermes Agent subcommands are implemented",
+          "effect": "read",
+          "output": "json",
+          "args": null,
+          "timeoutMs": null
+        },
         {
           "name": "on",
           "description": "Enable host execution and compile surfaces",
