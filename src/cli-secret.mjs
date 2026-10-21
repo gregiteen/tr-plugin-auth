@@ -220,7 +220,7 @@ function printHelp() {
       --no-global         Only keys bound to this repo (skip unbound)
       --replace-all       Overwrite entire .env (default: merge TR block only)
       --remote <name>     Also push the SSOT projection to a configured remote
-                           target over SSH (see 'secret remote') instead of
+                           target over SSH (see 'auth secret remote') instead of
                            (or in addition to) a local file
       --dry-run           Show keys that would be written
     remote <cmd>          Manage remote (production) deploy targets — generic,
@@ -282,7 +282,7 @@ function printHelp() {
     --export-env          After rotate, write .env to bound repos (and cwd if unbound)
     --export-all          After rotate, export-env to all project-registry paths
     --remote <name>       After rotate, also push to a configured remote target
-                           (production, etc.) over SSH — see 'secret remote'
+                           (production, etc.) over SSH — see 'auth secret remote'
 
   set / rotate options:
     --provider <name>     Optional provider tag (e.g. openai, anthropic)
@@ -831,7 +831,7 @@ export default async function secretCli(argv) {
       if (multiError.length) {
         console.log(
           `  ❌ ${multiError.length} key(s) bound to multiple repos — fix with:\n` +
-            `     secret meta <KEY> --repo <one-repo>\n` +
+            `     auth secret meta <KEY> --repo <one-repo>\n` +
             `     or clear repos for Developer secrets\n`,
         );
       }
@@ -975,10 +975,10 @@ export default async function secretCli(argv) {
           }
           if (g.error) console.log(`      → ${g.error}`);
           console.log(
-            `      fix: rotate each key to a unique value, then: secret rotate <key> <new> --export-env`,
+            `      fix: rotate each key to a unique value, then: auth secret rotate <key> <new> --export-env`,
           );
           console.log(
-            `      waive (rare): secret meta <key> --shared-ok   # only if intentional mirror`,
+            `      waive (rare): auth secret meta <key> --shared-ok   # only if intentional mirror`,
           );
           console.log('');
         }
