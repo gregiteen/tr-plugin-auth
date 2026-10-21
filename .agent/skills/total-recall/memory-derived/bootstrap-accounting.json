@@ -1,10 +1,10 @@
 {
   "ready": true,
   "token_measurement": "estimated_chars_divided_by_four",
-  "total_tokens": 3348,
-  "budget_used": 3348,
-  "budget_remaining": 6652,
-  "required_tokens": 3132,
+  "total_tokens": 4501,
+  "budget_used": 4501,
+  "budget_remaining": 15499,
+  "required_tokens": 4501,
   "overflow_tokens": 0,
   "required_ids": [
     "routing",
@@ -22,15 +22,15 @@
     "global:dsh-full-access-is-the-permission-mode-env-var",
     "global:every-release-propagates-everywhere",
     "global:invariants-27427531",
-    "installed-plugins"
+    "global:no-hand-rolled-credential-ops-total-recall-only"
   ],
   "excluded_ids": [],
   "contributions": [
     {
       "id": "routing",
       "required": true,
-      "chars": 1100,
-      "estimated_tokens": 275
+      "chars": 9761,
+      "estimated_tokens": 2441
     },
     {
       "id": "global:always-push-everything",
@@ -47,8 +47,8 @@
     {
       "id": "global:never-ask-for-a-secret-before-searching-all-tr-stores",
       "required": true,
-      "chars": 930,
-      "estimated_tokens": 233
+      "chars": 945,
+      "estimated_tokens": 237
     },
     {
       "id": "global:never-use-github-actions",
@@ -65,8 +65,8 @@
     {
       "id": "global:rule-total-recall-for-everything-always",
       "required": true,
-      "chars": 550,
-      "estimated_tokens": 138
+      "chars": 555,
+      "estimated_tokens": 139
     },
     {
       "id": "global:verify-crm-email-at-the-provider-never-trust-the-ui",
@@ -117,17 +117,11 @@
       "estimated_tokens": 84
     },
     {
-      "id": "installed-plugins",
+      "id": "global:no-hand-rolled-credential-ops-total-recall-only",
       "required": true,
-      "chars": 3523,
-      "estimated_tokens": 881
-    },
-    {
-      "id": "commands",
-      "required": false,
-      "chars": 860,
-      "estimated_tokens": 215
+      "chars": 316,
+      "estimated_tokens": 79
     }
   ],
-  "version": "d7842fcbbc2004cf023c05a68ab1203ec87612eb911d7edf51ade4b051af3bbb"
+  "version": "68adf681b4b13bbfc22a41bd5684909c5335e75ba290e9ec763dba3c6f3021ee"
 }

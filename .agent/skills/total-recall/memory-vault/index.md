@@ -8,6 +8,10 @@
 
 * [Total Recall Core Operating Protocol](./invariants/operating-instructions.md) - The absolute operating protocol for agents using Total Recall: SSSS-governed memory, CLI-first mutations, no external database.
 
+# Plugins
+
+* [Auth & Secrets](./plugins/plugin-auth.md) - Hardware WebAuthn biometric FIDO2 passkeys, OAuth session security, and access control.
+
 # Preference
 
 * [Always Perform Web Search for Cutoff Gap](./preferences/always-websearch-gap.md) - Web-search to confirm any fact that falls in or past the training-cutoff gap, rather than answering from weights.

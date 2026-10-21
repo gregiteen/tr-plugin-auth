@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "fingerprint": "869d940aa7152b37ec0d0b40df3e1572dba3ea59dcb4ede0cc22b3d171f9f0db",
+  "fingerprint": "ff111b8b3349bea5afcec99403dd075edfe063ee9b7749f0fc942314930909fa",
   "plugins": [
     {
       "id": "auth",
       "name": "Auth & Secrets",
       "version": "1.0.1",
-      "scope": "global",
+      "scope": "project",
       "valid": true,
       "errors": [],
       "activation": {
@@ -1578,43 +1578,6 @@
       "composedCommands": []
     },
     {
-      "id": "helptest",
-      "name": "Helptest",
-      "version": "0.1.0",
-      "scope": "global",
-      "valid": true,
-      "errors": [],
-      "activation": {
-        "state": "active",
-        "enabled": true,
-        "hasRuntime": false,
-        "evidence": "Host activation policy, not external process or provider health",
-        "externalRuntime": false
-      },
-      "description": "Helptest extension for Total Recall",
-      "namespace": null,
-      "callable": false,
-      "operations": [
-        {
-          "name": "on",
-          "description": "Enable host execution and compile surfaces",
-          "effect": "write",
-          "output": "json",
-          "args": [],
-          "timeoutMs": null
-        },
-        {
-          "name": "off",
-          "description": "Disable host execution and compile surfaces",
-          "effect": "write",
-          "output": "json",
-          "args": [],
-          "timeoutMs": null
-        }
-      ],
-      "composedCommands": []
-    },
-    {
       "id": "hermes",
       "name": "Hermes Agent",
       "version": "0.1.0",
@@ -1634,10 +1597,50 @@
       "operations": [
         {
           "name": "status",
-          "description": "Show which Hermes Agent subcommands are implemented",
+          "description": "Hermes runtime, gateway status, and config summary",
           "effect": "read",
           "output": "json",
-          "args": null,
+          "args": [],
+          "timeoutMs": null
+        },
+        {
+          "name": "dispatch",
+          "description": "Headlessly run a task through Hermes (-z oneshot mode)",
+          "effect": "write",
+          "output": null,
+          "args": [],
+          "timeoutMs": null
+        },
+        {
+          "name": "gateway",
+          "description": "Manage Hermes messaging gateway service",
+          "effect": "write",
+          "output": null,
+          "args": [],
+          "timeoutMs": null
+        },
+        {
+          "name": "skills",
+          "description": "List Hermes skills and trust states",
+          "effect": "read",
+          "output": null,
+          "args": [],
+          "timeoutMs": null
+        },
+        {
+          "name": "plugins",
+          "description": "List Hermes native plugins",
+          "effect": "read",
+          "output": null,
+          "args": [],
+          "timeoutMs": null
+        },
+        {
+          "name": "auth",
+          "description": "Synchronize and audit Total Recall auth credentials for Hermes",
+          "effect": "write",
+          "output": null,
+          "args": [],
           "timeoutMs": null
         },
         {
@@ -3184,43 +3187,6 @@
           "args": null,
           "timeoutMs": null
         },
-        {
-          "name": "on",
-          "description": "Enable host execution and compile surfaces",
-          "effect": "write",
-          "output": "json",
-          "args": [],
-          "timeoutMs": null
-        },
-        {
-          "name": "off",
-          "description": "Disable host execution and compile surfaces",
-          "effect": "write",
-          "output": "json",
-          "args": [],
-          "timeoutMs": null
-        }
-      ],
-      "composedCommands": []
-    },
-    {
-      "id": "tmplcheck",
-      "name": "Tmplcheck",
-      "version": "0.1.0",
-      "scope": "global",
-      "valid": true,
-      "errors": [],
-      "activation": {
-        "state": "active",
-        "enabled": true,
-        "hasRuntime": false,
-        "evidence": "Host activation policy, not external process or provider health",
-        "externalRuntime": false
-      },
-      "description": "Tmplcheck extension for Total Recall",
-      "namespace": null,
-      "callable": false,
-      "operations": [
         {
           "name": "on",
           "description": "Enable host execution and compile surfaces",

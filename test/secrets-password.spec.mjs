@@ -2,9 +2,33 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { secretsPassword, readTrEnvFilePassword } from '../src/secrets-store.mjs';
+import { secretsPassword, readTrEnvFilePassword, readTrLaunchAgentPassword } from '../src/secrets-store.mjs';
 
 const noFile = () => null;
+
+describe('private launchd carrier for noninteractive agents',()=>{
+  it('reads only an existing private owned regular file and never puts the value in argv',()=>{
+    const dir=fs.mkdtempSync(path.join(os.tmpdir(),'auth-launch-carrier-'));
+    const file=path.join(dir,'brain.plist');fs.writeFileSync(file,'fixture',{mode:0o600});
+    const exec=vi.fn(()=>({status:0,stdout:'private-fixture\n'}));
+    const options={platform:'darwin',exec},env={TR_SECRETS_LAUNCH_AGENT:file};
+    try{
+      expect(readTrLaunchAgentPassword(env,options)).toBe('private-fixture');
+      expect(JSON.stringify(exec.mock.calls)).not.toContain('private-fixture');
+      fs.chmodSync(file,0o644);expect(readTrLaunchAgentPassword(env,options)).toBeNull();fs.chmodSync(file,0o600);
+      fs.chmodSync(dir,0o777);expect(readTrLaunchAgentPassword(env,options)).toBeNull();fs.chmodSync(dir,0o700);
+      const link=path.join(dir,'link');fs.symlinkSync(file,link);expect(readTrLaunchAgentPassword({TR_SECRETS_LAUNCH_AGENT:link},options)).toBeNull();
+      expect(readTrLaunchAgentPassword({...env,TR_SECRETS_NO_HOST_CARRIER:'1'},options)).toBeNull();
+      expect(readTrLaunchAgentPassword(env,{...options,platform:'linux'})).toBeNull();
+    }finally{fs.rmSync(dir,{recursive:true,force:true});}
+  });
+  it('uses the launchd carrier only after existing carriers and propagates unlock absence',()=>{
+    const readLaunchAgent=vi.fn(()=> 'private-fixture');
+    expect(secretsPassword({env:{},readKeychain:noFile,readEnvFile:noFile,readLaunchAgent})).toBe('private-fixture');
+    expect(secretsPassword({env:{TR_SECRETS_PASSWORD:'preferred'},readLaunchAgent})).toBe('preferred');
+    expect(readLaunchAgent).toHaveBeenCalledTimes(1);
+  });
+});
 
 // The store opens with the environment's password when there is one, and only
 // falls back to the Keychain entry `secret rekey` maintains when there is not.

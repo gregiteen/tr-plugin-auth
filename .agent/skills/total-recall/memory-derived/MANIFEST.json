@@ -1,7 +1,7 @@
 {
   "type": "projection-manifest",
-  "generated_at": "2026-10-19T20:24:50.128Z",
-  "vault_hash": "sha256:c2a87a90a8ececeaaf7598a91f074a52165b333852bdfe22596860526633fd45",
+  "generated_at": "2026-10-21T20:42:59.961Z",
+  "vault_hash": "sha256:67f5834015fe12837752ab319cd4d74b322ad06428ab4c72c1134f111bc13b4e",
   "projections": [
     {
       "file": "graph-index.jsonl",
