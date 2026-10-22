@@ -1,15 +1,16 @@
 {
   "ready": true,
   "token_measurement": "estimated_chars_divided_by_four",
-  "total_tokens": 4501,
-  "budget_used": 4501,
-  "budget_remaining": 15499,
-  "required_tokens": 4501,
+  "total_tokens": 5569,
+  "budget_used": 5569,
+  "budget_remaining": 14431,
+  "required_tokens": 5569,
   "overflow_tokens": 0,
   "required_ids": [
     "routing",
     "global:always-push-everything",
     "global:email-needs-both-outbound-sender-and-inbound-mx-mailbox",
+    "global:invariants-c6a55341",
     "global:never-ask-for-a-secret-before-searching-all-tr-stores",
     "global:never-use-github-actions",
     "global:report-breakage-then-fix-at-the-source",
@@ -18,10 +19,19 @@
     "global:domains-plugin-token-brain-and-align-stub",
     "global:invariants-0c4d4899",
     "global:mailcow-api-key-lives-in-its-own-db-table",
+    "global:all-plugins-every-repo-default",
+    "global:automatic-tr-ssss-updates-everywhere",
+    "global:cli-agents-automatic-maintenance",
+    "global:cli-agents-maintenance-tr-daemon",
+    "global:cli-agents-official-docs-current",
+    "global:cli-agents-total-recall-bootstrap",
+    "global:default-agent-access-across-machines",
     "global:dsh-default-model-must-not-be-hardcoded-to-deepseek-chat",
     "global:dsh-full-access-is-the-permission-mode-env-var",
+    "global:every-cli-addition-auto-compiles",
     "global:every-release-propagates-everywhere",
     "global:invariants-27427531",
+    "global:missing-capabilities-belong-in-cli",
     "global:no-hand-rolled-credential-ops-total-recall-only"
   ],
   "excluded_ids": [],
@@ -29,8 +39,8 @@
     {
       "id": "routing",
       "required": true,
-      "chars": 9761,
-      "estimated_tokens": 2441
+      "chars": 10568,
+      "estimated_tokens": 2642
     },
     {
       "id": "global:always-push-everything",
@@ -43,6 +53,12 @@
       "required": true,
       "chars": 661,
       "estimated_tokens": 166
+    },
+    {
+      "id": "global:invariants-c6a55341",
+      "required": true,
+      "chars": 336,
+      "estimated_tokens": 84
     },
     {
       "id": "global:never-ask-for-a-secret-before-searching-all-tr-stores",
@@ -65,8 +81,8 @@
     {
       "id": "global:rule-total-recall-for-everything-always",
       "required": true,
-      "chars": 555,
-      "estimated_tokens": 139
+      "chars": 564,
+      "estimated_tokens": 141
     },
     {
       "id": "global:verify-crm-email-at-the-provider-never-trust-the-ui",
@@ -93,6 +109,48 @@
       "estimated_tokens": 150
     },
     {
+      "id": "global:all-plugins-every-repo-default",
+      "required": true,
+      "chars": 338,
+      "estimated_tokens": 85
+    },
+    {
+      "id": "global:automatic-tr-ssss-updates-everywhere",
+      "required": true,
+      "chars": 376,
+      "estimated_tokens": 94
+    },
+    {
+      "id": "global:cli-agents-automatic-maintenance",
+      "required": true,
+      "chars": 408,
+      "estimated_tokens": 102
+    },
+    {
+      "id": "global:cli-agents-maintenance-tr-daemon",
+      "required": true,
+      "chars": 289,
+      "estimated_tokens": 73
+    },
+    {
+      "id": "global:cli-agents-official-docs-current",
+      "required": true,
+      "chars": 350,
+      "estimated_tokens": 88
+    },
+    {
+      "id": "global:cli-agents-total-recall-bootstrap",
+      "required": true,
+      "chars": 399,
+      "estimated_tokens": 100
+    },
+    {
+      "id": "global:default-agent-access-across-machines",
+      "required": true,
+      "chars": 314,
+      "estimated_tokens": 79
+    },
+    {
       "id": "global:dsh-default-model-must-not-be-hardcoded-to-deepseek-chat",
       "required": true,
       "chars": 399,
@@ -103,6 +161,12 @@
       "required": true,
       "chars": 388,
       "estimated_tokens": 97
+    },
+    {
+      "id": "global:every-cli-addition-auto-compiles",
+      "required": true,
+      "chars": 313,
+      "estimated_tokens": 79
     },
     {
       "id": "global:every-release-propagates-everywhere",
@@ -117,11 +181,17 @@
       "estimated_tokens": 84
     },
     {
+      "id": "global:missing-capabilities-belong-in-cli",
+      "required": true,
+      "chars": 264,
+      "estimated_tokens": 66
+    },
+    {
       "id": "global:no-hand-rolled-credential-ops-total-recall-only",
       "required": true,
       "chars": 316,
       "estimated_tokens": 79
     }
   ],
-  "version": "68adf681b4b13bbfc22a41bd5684909c5335e75ba290e9ec763dba3c6f3021ee"
+  "version": "116ca9289107dbbf543aaf55a9f71c623923f1fcf8779c6936e76c282de88d34"
 }

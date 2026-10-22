@@ -17,7 +17,7 @@ Namespaces below run as `total-recall <namespace> [command]`; declarations do no
 Composed commands: `total-recall composable-cli library --json`.
 
 - **auth** v1.0.1 · active · `total-recall auth` [status | audit | rotate | passkey | google | probe | session | secret | password | key]: Hardware WebAuthn biometric FI
-- **cli-agents** v0.1.1 · active · `total-recall cli-agents` [status | catalog | nodes | inspect | run-command]: Discover installed CLI agents
+- **cli-agents** v0.2.0 · active · `total-recall cli-agents` [status | catalog | nodes | inspect | run-command | runtime | dispatch | docs-status | docs-refresh | docs-ensure | maintenance | setup | docs-sources | docs-read | docs-search]: Discover, configure, document
 - **code-quality** v0.2.1 · active · `total-recall code-quality` [report | snapshot | gate | config | detect | init]: Fail-closed deterministic code
 - **composable-cli** v0.2.1 · active · `total-recall composable-cli` [status | create | read | update | remove | list | show | history | rollback | test | promote | library]: Dynamic agent command composit
 - **creative-search** v2.1.1 · active · `total-recall csearch` [config | query | health | engines | categories | deep | remember | stats]: SearXNG-powered creative metas
@@ -31,8 +31,10 @@ Composed commands: `total-recall composable-cli library --json`.
 - **hermes** v0.1.0 · active · `total-recall hermes` [status | dispatch | gateway | skills | plugins | auth]: Hermes Agent runtime: monitor
 - **image-generator** v0.2.1 · active · `total-recall image-generator` [generate | models]: Visual asset studio for brandi
 - **maps** v0.1.1 · active · `total-recall maps` [status | geocode | reverse | places | route | probe | token]: Location and mapping tools for
+- **marketing** v0.1.0 · active · `total-recall marketing` [status | brand | lint | seo-audit | links | campaigns]: Brand vision, copy compliance
 - **mesh** v0.2.1 · active · `total-recall mesh` [status | view | nodes | doctor | ssh | exec | access | ping | leader | enroll | preauthkey | policy | probe | token | presence | dispatch | server | grants]: Control-server mesh administra
 - **okf** v0.1.1 · active · `total-recall okf` [status | validate | schemas | probe]: Open Knowledge Framework schem
+- **openclaw** v0.1.0 · active · `total-recall openclaw` [status | sync | channels | skills | gateway]: OpenClaw agent runtime: gatewa
 - **openwiki** v0.1.1 · active · `total-recall openwiki` [status | hubs | ingest | probe]: Multi-repo knowledge graph and
 - **operator-alerts** v1.1.1 · active · `total-recall alerts` [send | test | config | log]: Operator alert dispatcher acro
 - **phone** v0.1.1 · active · `total-recall phone` [session | numbers | status | jobs | health | run | call | message | contact | voicemail | agent | settings | compliance]: Telephony, direct line invento
@@ -55,9 +57,12 @@ Composed commands: `total-recall composable-cli library --json`.
 
 Verbs built on this CLI with `command create`. Use them instead of re-doing their steps by hand; run `npx total-recall <name> --help` first. Add a new one when you repeat a sequence (`command create <name> "<js>" --description "…" [--global]`); this list is rebuilt from the command files on every compile.
 
+- `npx total-recall brand-lint` (global) — Audit documentation and marketing copy for compliance and prohibited terms
 - `npx total-recall code-quality-check` (global) — Run this repo's gates once and write reports/latest.json (--tier fast|full|remote, --only <id>).
 - `npx total-recall code-quality-report` (global) — Read the latest gate report and whether it is still current.
 - `npx total-recall m4-image-prune` (global) — Prune or clear all generated M4 ComfyUI images (--status, --weekly, --all, --dry-run)
+- `npx total-recall openclaw-sync` (global) — Synchronize Total Recall memory vault, instruction surfaces and tools into OpenClaw workspace
+- `npx total-recall platform-fleet` (global) — Inspect the Platform of Platforms across all 9 connected agent runtimes, quotas, and versions
 - `npx total-recall tr-first` (global) — MANDATORY FIRST STEP for every task: recall before deciding, then emit the context capsule.
 # 🔴 MANDATORY FIRST STEP: TOTAL RECALL CLI & TASK ROUTING
 
@@ -88,6 +93,12 @@ Email only ARRIVES if BOTH directions exist: OUTBOUND = a SMTP2GO-VERIFIED sende
 
 ---
 
+### Production applications must have isolated dedicated credentials, phone numbers, and telephony... [invariants-c6a55341]
+
+Production applications must have isolated dedicated credentials, phone numbers, and telephony resources; never share credentials or numbers across production applications such as Festech, UltraChat, or Gro CRM.
+
+---
+
 ### NEVER ask the user for a credential before searching EVERY Total Recall secrets store. [never-ask-for-a-secret-before-searching-all-tr-stores]
 
 NEVER ask the user for a credential before searching EVERY Total Recall secrets store. The store is chosen by brain/cwd and DIFFERS per repo: global = ~/.agent/skills/total-recall/config/secrets.enc (list it with: TR_SECRETS_BRAIN=/Users/gregoryiteen/.agent/skills/total-recall total-recall auth secret list), workspace = /Users/gregoryiteen/github/.agent/skills/total-recall/config/secrets.enc, and per-repo <repo>/.agent/skills/total-recall/config/secrets.enc. Known provider keys: VERCEL_API_TOKEN, VERCEL_TEAM_ID, SMTP2GO_API_KEY, DEVELOPER_SMTP2GO_API_KEY, MAILCOW_API_KEY, DEVELOPER_MAILCOW_API_KEY, MAILCOW_URL. Keys carry a repos= binding. A key missing from one store is NOT missing everywhere - search them ALL (auth secret list + auth secret catalog) before telling the user it is gone.
@@ -106,7 +117,7 @@ When something is broken, say so immediately and fix it at the source in the sam
 
 ---
 
-### Use Total Recall for everything, always [rule-total-recall-for-everything-always]
+### Rule #1: Use Total Recall for everything, always [rule-total-recall-for-everything-always]
 
 Use Total Recall for everything, always: recall before every decision, and use its CLI (mesh, auth secret, plugin, agent, task, research, skill, remember) to do the work instead of hand-rolled grep/find/sed or ad-hoc scripts. If a TR plugin or subcommand owns a capability, that is the required path - a shell equivalent is a protocol violation. Run 'total-recall recall "<topic>" --local' before each decision and refresh 'total-recall context' when the task changes.
 
@@ -136,6 +147,48 @@ Mailcow (mail.ultrachat.app) API auth comes ONLY from its own DB api table. If t
 
 ---
 
+### Nine default runtime and development plugins [all-plugins-every-repo-default]
+
+Default bundle: auth, mesh, openwiki, composable-cli, cli-agents, code-quality, security, embeddings and git-sentinel. Include the runtime foundation and routine agent development tools in new and existing repository brains; other plugins remain optional.
+
+---
+
+### Automatic TR and SSSS updates everywhere [automatic-tr-ssss-updates-everywhere]
+
+The Total Recall daemon must automatically propagate published Total Recall and SSSS updates to all registered consumers and configured mesh nodes, including plugin and nested installs, then rebuild inventories/surfaces and verify actual versions. Failed or stale consumers must be reported.
+
+---
+
+### Automatic CLI-agent integration and documentation maintenance [cli-agents-automatic-maintenance]
+
+CLI-agent integration must run automatically: installation/update configures integrations, every dispatch refreshes Total Recall context and complete command inventories, and verified scheduled maintenance fetches official documentation and reports failures. Links and timestamps alone do not satisfy this.
+
+---
+
+### CLI agent maintenance runs in Total Recall daemon [cli-agents-maintenance-tr-daemon]
+
+Run automatic CLI-agent documentation refresh and integration maintenance through the existing Total Recall daemon on the cloud node as CLI-agents plugin tasks. Do not introduce a separate scheduler.
+
+---
+
+### Keep every CLI agent documentation complete and current [cli-agents-official-docs-current]
+
+CLI-agents must maintain official documentation for every supported agent, including agent-specific features, with source URLs, retrieval dates, freshness checks and verified recurring updates. Report missing or failed documentation refreshes explicitly.
+
+---
+
+### Comprehensive Total Recall bootstrap for every CLI agent [cli-agents-total-recall-bootstrap]
+
+Every CLI-agents dispatch must require ready Total Recall task context and supply the complete CLI, installed-plugin and composed-command inventories. Verify each supported agent instruction setup, documentation freshness and actual execution/auth state; never claim unavailable agents are integrated.
+
+---
+
+### Default agent access across enrolled machines [default-agent-access-across-machines]
+
+Agents must access every enrolled machine from any enrolled machine through Total Recall auth and mesh by default, unless an explicit operator limit restricts access. Enforce limits consistently across CLI, API and dispatch.
+
+---
+
 ### DSH default model must never be hardcoded to deepseek-chat [dsh-default-model-must-not-be-hardcoded-to-deepseek-chat]
 
 Never hardcode a model id in ~/.dsh/refresh-openrouter-models.mjs. The DSH default model is a persisted preference read from ~/.dsh/default-model.txt; hardcoding deepseek/deepseek-chat let the daily refresh revert Greg's model to V3. His model is deepseek/deepseek-v4.1-flash.
@@ -148,6 +201,12 @@ DSH full access is the DSH_PERMISSION_MODE env var: danger-full-access gives san
 
 ---
 
+### Every CLI addition auto-compiles surfaces [every-cli-addition-auto-compiles]
+
+Every CLI addition must automatically refresh command inventories and affected instruction surfaces, including plugin manifest/source changes. Compilation failures must be explicit; no manual compile step may be required from Greg.
+
+---
+
 ### Every release propagates everywhere [every-release-propagates-everywhere]
 
 Every Total Recall release must be propagated everywhere before it counts as done: publish to npm, then run 'total-recall update --all-brains --apply' to pin total-recall-brain AND @gregiteen/ssss-cli across every registered consumer (project-registry.json plus TR_SYNC_REPOS), then update the cloud droplet's global install and each cloud repo install, then verify every resolved version independently rather than trusting the command's own report. A release that is only on npm is not released.
@@ -157,6 +216,12 @@ Every Total Recall release must be propagated everywhere before it counts as don
 ### Hermes must only be used through Total Recall: invoke and orchestrate Hermes through Total... [invariants-27427531]
 
 Hermes must only be used through Total Recall: invoke and orchestrate Hermes through Total Recall's harness layer (total-recall harness dispatch hermes) or cli-agents, never as an unmanaged standalone entrypoint.
+
+---
+
+### Rule #2: Add missing capabilities to Total Recall CLI [missing-capabilities-belong-in-cli]
+
+If a task needs a missing capability, add it to the owning Total Recall CLI or plugin CLI and test it. Do not bypass Total Recall with an ad-hoc operational workaround.
 
 ---
 

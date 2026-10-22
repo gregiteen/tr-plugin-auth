@@ -121,7 +121,7 @@
     {
       "id": "cli-agents",
       "name": "Command Fleet",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "scope": "global",
       "valid": true,
       "errors": [],
@@ -132,7 +132,7 @@
         "evidence": "Host activation policy, not external process or provider health",
         "externalRuntime": false
       },
-      "description": "Discover installed CLI agents and execute selected plugin commands on explicit mesh nodes.",
+      "description": "Discover, configure, document and run CLI agents through Total Recall on selected mesh nodes.",
       "namespace": "cli-agents",
       "callable": true,
       "operations": [
@@ -182,6 +182,156 @@
           "output": "json",
           "args": [],
           "timeoutMs": 600000
+        },
+        {
+          "name": "runtime",
+          "description": "Manage any agent runtime; includes Hermes gateway/auth/skills/plugins and DSH observations",
+          "effect": "write",
+          "output": "json",
+          "args": [
+            {
+              "name": "agent",
+              "type": "string",
+              "label": "Agent adapter",
+              "required": true,
+              "positional": true
+            },
+            {
+              "name": "operation",
+              "type": "string",
+              "label": "Native operation",
+              "required": true,
+              "positional": true
+            }
+          ],
+          "timeoutMs": 120000
+        },
+        {
+          "name": "dispatch",
+          "description": "Run a task from stdin after automatic Total Recall bootstrap",
+          "effect": "write",
+          "output": "json",
+          "args": [],
+          "timeoutMs": 120000
+        },
+        {
+          "name": "docs-status",
+          "description": "Verify cached official documentation coverage freshness and hashes",
+          "effect": "read",
+          "output": "json",
+          "args": [
+            {
+              "name": "agent",
+              "flag": "--agent",
+              "type": "string",
+              "label": "Agent adapter"
+            }
+          ],
+          "timeoutMs": 120000
+        },
+        {
+          "name": "docs-refresh",
+          "description": "Download complete official agent documentation and retain last-good content on failure",
+          "effect": "write",
+          "output": "json",
+          "args": [
+            {
+              "name": "agent",
+              "flag": "--agent",
+              "type": "string",
+              "label": "Agent adapter"
+            }
+          ],
+          "timeoutMs": 600000
+        },
+        {
+          "name": "docs-ensure",
+          "description": "Refresh missing or stale documentation automatically",
+          "effect": "write",
+          "output": "json",
+          "args": [
+            {
+              "name": "agent",
+              "flag": "--agent",
+              "type": "string",
+              "label": "Agent adapter"
+            }
+          ],
+          "timeoutMs": 600000
+        },
+        {
+          "name": "maintenance",
+          "description": "Total Recall daemon maintenance: current official documentation and integration surfaces",
+          "effect": "write",
+          "output": "json",
+          "args": [],
+          "timeoutMs": 600000
+        },
+        {
+          "name": "setup",
+          "description": "Configure supported agent instruction surfaces and daemon task placement",
+          "effect": "write",
+          "output": "json",
+          "args": [
+            {
+              "name": "node",
+              "flag": "--node",
+              "type": "string",
+              "label": "Maintenance mesh node"
+            }
+          ],
+          "timeoutMs": 120000
+        },
+        {
+          "name": "docs-sources",
+          "description": "List approved official documentation sources",
+          "effect": "read",
+          "output": "json",
+          "args": [],
+          "timeoutMs": null
+        },
+        {
+          "name": "docs-read",
+          "description": "Read integrity-checked cached official documentation",
+          "effect": "read",
+          "output": "json",
+          "args": [
+            {
+              "name": "agent",
+              "flag": "--agent",
+              "type": "string",
+              "label": "Agent"
+            },
+            {
+              "name": "url",
+              "flag": "--url",
+              "type": "string",
+              "label": "Url"
+            }
+          ],
+          "timeoutMs": null
+        },
+        {
+          "name": "docs-search",
+          "description": "Search downloaded official documentation",
+          "effect": "read",
+          "output": "json",
+          "args": [
+            {
+              "name": "agent",
+              "flag": "--agent",
+              "type": "string",
+              "label": "Agent"
+            },
+            {
+              "name": "query",
+              "flag": "--query",
+              "type": "string",
+              "required": true,
+              "label": "Query"
+            }
+          ],
+          "timeoutMs": null
         },
         {
           "name": "on",
@@ -1808,6 +1958,91 @@
       "composedCommands": []
     },
     {
+      "id": "marketing",
+      "name": "Marketing Engine",
+      "version": "0.1.0",
+      "scope": "global",
+      "valid": true,
+      "errors": [],
+      "activation": {
+        "state": "active",
+        "enabled": true,
+        "hasRuntime": false,
+        "evidence": "Host activation policy, not external process or provider health",
+        "externalRuntime": false
+      },
+      "description": "Brand vision, copy compliance linter, SEO/OG auditor, and UTM campaign analytics.",
+      "namespace": "marketing",
+      "callable": true,
+      "operations": [
+        {
+          "name": "status",
+          "description": "Inspect marketing engine health, active brand profile, and compliance status.",
+          "effect": "read",
+          "output": null,
+          "args": null,
+          "timeoutMs": null
+        },
+        {
+          "name": "brand",
+          "description": "View or configure SSSS brand vision, positioning, promises, and trust pillars.",
+          "effect": "read",
+          "output": null,
+          "args": null,
+          "timeoutMs": null
+        },
+        {
+          "name": "lint",
+          "description": "Fail-closed copy compliance linter enforcing brand invariants, banned competitor terms, and grammar.",
+          "effect": "read",
+          "output": null,
+          "args": null,
+          "timeoutMs": null
+        },
+        {
+          "name": "seo-audit",
+          "description": "Audit HTML or Markdown files for SEO meta tags, OpenGraph cards, and preview metadata.",
+          "effect": "read",
+          "output": null,
+          "args": null,
+          "timeoutMs": null
+        },
+        {
+          "name": "links",
+          "description": "Generate and validate tracked campaign UTM links with click attribution parameters.",
+          "effect": "write",
+          "output": null,
+          "args": null,
+          "timeoutMs": null
+        },
+        {
+          "name": "campaigns",
+          "description": "List or inspect marketing launch campaigns and distribution channels.",
+          "effect": "read",
+          "output": null,
+          "args": null,
+          "timeoutMs": null
+        },
+        {
+          "name": "on",
+          "description": "Enable host execution and compile surfaces",
+          "effect": "write",
+          "output": "json",
+          "args": [],
+          "timeoutMs": null
+        },
+        {
+          "name": "off",
+          "description": "Disable host execution and compile surfaces",
+          "effect": "write",
+          "output": "json",
+          "args": [],
+          "timeoutMs": null
+        }
+      ],
+      "composedCommands": []
+    },
+    {
       "id": "mesh",
       "name": "Headscale",
       "version": "0.2.1",
@@ -2033,6 +2268,83 @@
         {
           "name": "probe",
           "description": "Run HTTP 200 health verification probe",
+          "effect": "read",
+          "output": null,
+          "args": null,
+          "timeoutMs": null
+        },
+        {
+          "name": "on",
+          "description": "Enable host execution and compile surfaces",
+          "effect": "write",
+          "output": "json",
+          "args": [],
+          "timeoutMs": null
+        },
+        {
+          "name": "off",
+          "description": "Disable host execution and compile surfaces",
+          "effect": "write",
+          "output": "json",
+          "args": [],
+          "timeoutMs": null
+        }
+      ],
+      "composedCommands": []
+    },
+    {
+      "id": "openclaw",
+      "name": "OpenClaw Bridge",
+      "version": "0.1.0",
+      "scope": "global",
+      "valid": true,
+      "errors": [],
+      "activation": {
+        "state": "active",
+        "enabled": true,
+        "hasRuntime": false,
+        "evidence": "Host activation policy, not external process or provider health",
+        "externalRuntime": false
+      },
+      "description": "OpenClaw agent runtime: gateway status, multi-channel messaging bridge, and memory synchronization.",
+      "namespace": "openclaw",
+      "callable": true,
+      "operations": [
+        {
+          "name": "status",
+          "description": "Inspect OpenClaw gateway connection, active model, and configured channels",
+          "effect": "read",
+          "output": null,
+          "args": null,
+          "timeoutMs": null
+        },
+        {
+          "name": "sync",
+          "description": "Synchronize Total Recall memory vault and instructions into OpenClaw workspace",
+          "effect": "write",
+          "output": null,
+          "args": null,
+          "timeoutMs": null
+        },
+        {
+          "name": "channels",
+          "description": "Inspect configured OpenClaw messaging channels (WhatsApp, Telegram, Discord, Slack)",
+          "effect": "read",
+          "output": null,
+          "args": null,
+          "timeoutMs": null
+        },
+        {
+          "name": "skills",
+          "description": "List and bridge Total Recall plugin capabilities into OpenClaw skills",
+          "effect": "read",
+          "output": null,
+          "args": null,
+          "timeoutMs": null
+        },
+        {
+          "name": "gateway",
+          "description": "Probe or supervise OpenClaw WebSocket gateway daemon on port 18789",
           "effect": "read",
           "output": null,
           "args": null,
@@ -3599,6 +3911,196 @@
       "output": "json",
       "args": [],
       "timeoutMs": 600000,
+      "declarationComplete": true
+    },
+    {
+      "plugin": "cli-agents",
+      "namespace": "cli-agents",
+      "command": "total-recall cli-agents runtime",
+      "name": "runtime",
+      "description": "Manage any agent runtime; includes Hermes gateway/auth/skills/plugins and DSH observations",
+      "effect": "write",
+      "output": "json",
+      "args": [
+        {
+          "name": "agent",
+          "type": "string",
+          "label": "Agent adapter",
+          "required": true,
+          "positional": true
+        },
+        {
+          "name": "operation",
+          "type": "string",
+          "label": "Native operation",
+          "required": true,
+          "positional": true
+        }
+      ],
+      "timeoutMs": 120000,
+      "declarationComplete": true
+    },
+    {
+      "plugin": "cli-agents",
+      "namespace": "cli-agents",
+      "command": "total-recall cli-agents dispatch",
+      "name": "dispatch",
+      "description": "Run a task from stdin after automatic Total Recall bootstrap",
+      "effect": "write",
+      "output": "json",
+      "args": [],
+      "timeoutMs": 120000,
+      "declarationComplete": true
+    },
+    {
+      "plugin": "cli-agents",
+      "namespace": "cli-agents",
+      "command": "total-recall cli-agents docs-status",
+      "name": "docs-status",
+      "description": "Verify cached official documentation coverage freshness and hashes",
+      "effect": "read",
+      "output": "json",
+      "args": [
+        {
+          "name": "agent",
+          "flag": "--agent",
+          "type": "string",
+          "label": "Agent adapter"
+        }
+      ],
+      "timeoutMs": 120000,
+      "declarationComplete": true
+    },
+    {
+      "plugin": "cli-agents",
+      "namespace": "cli-agents",
+      "command": "total-recall cli-agents docs-refresh",
+      "name": "docs-refresh",
+      "description": "Download complete official agent documentation and retain last-good content on failure",
+      "effect": "write",
+      "output": "json",
+      "args": [
+        {
+          "name": "agent",
+          "flag": "--agent",
+          "type": "string",
+          "label": "Agent adapter"
+        }
+      ],
+      "timeoutMs": 600000,
+      "declarationComplete": true
+    },
+    {
+      "plugin": "cli-agents",
+      "namespace": "cli-agents",
+      "command": "total-recall cli-agents docs-ensure",
+      "name": "docs-ensure",
+      "description": "Refresh missing or stale documentation automatically",
+      "effect": "write",
+      "output": "json",
+      "args": [
+        {
+          "name": "agent",
+          "flag": "--agent",
+          "type": "string",
+          "label": "Agent adapter"
+        }
+      ],
+      "timeoutMs": 600000,
+      "declarationComplete": true
+    },
+    {
+      "plugin": "cli-agents",
+      "namespace": "cli-agents",
+      "command": "total-recall cli-agents maintenance",
+      "name": "maintenance",
+      "description": "Total Recall daemon maintenance: current official documentation and integration surfaces",
+      "effect": "write",
+      "output": "json",
+      "args": [],
+      "timeoutMs": 600000,
+      "declarationComplete": true
+    },
+    {
+      "plugin": "cli-agents",
+      "namespace": "cli-agents",
+      "command": "total-recall cli-agents setup",
+      "name": "setup",
+      "description": "Configure supported agent instruction surfaces and daemon task placement",
+      "effect": "write",
+      "output": "json",
+      "args": [
+        {
+          "name": "node",
+          "flag": "--node",
+          "type": "string",
+          "label": "Maintenance mesh node"
+        }
+      ],
+      "timeoutMs": 120000,
+      "declarationComplete": true
+    },
+    {
+      "plugin": "cli-agents",
+      "namespace": "cli-agents",
+      "command": "total-recall cli-agents docs-sources",
+      "name": "docs-sources",
+      "description": "List approved official documentation sources",
+      "effect": "read",
+      "output": "json",
+      "args": [],
+      "timeoutMs": null,
+      "declarationComplete": true
+    },
+    {
+      "plugin": "cli-agents",
+      "namespace": "cli-agents",
+      "command": "total-recall cli-agents docs-read",
+      "name": "docs-read",
+      "description": "Read integrity-checked cached official documentation",
+      "effect": "read",
+      "output": "json",
+      "args": [
+        {
+          "name": "agent",
+          "flag": "--agent",
+          "type": "string",
+          "label": "Agent"
+        },
+        {
+          "name": "url",
+          "flag": "--url",
+          "type": "string",
+          "label": "Url"
+        }
+      ],
+      "timeoutMs": null,
+      "declarationComplete": true
+    },
+    {
+      "plugin": "cli-agents",
+      "namespace": "cli-agents",
+      "command": "total-recall cli-agents docs-search",
+      "name": "docs-search",
+      "description": "Search downloaded official documentation",
+      "effect": "read",
+      "output": "json",
+      "args": [
+        {
+          "name": "agent",
+          "flag": "--agent",
+          "type": "string",
+          "label": "Agent"
+        },
+        {
+          "name": "query",
+          "flag": "--query",
+          "type": "string",
+          "required": true,
+          "label": "Query"
+        }
+      ],
+      "timeoutMs": null,
       "declarationComplete": true
     },
     {
@@ -5553,6 +6055,102 @@
       "declarationComplete": true
     },
     {
+      "plugin": "marketing",
+      "namespace": "marketing",
+      "command": "total-recall marketing status",
+      "name": "status",
+      "description": "Inspect marketing engine health, active brand profile, and compliance status.",
+      "effect": "read",
+      "output": null,
+      "args": null,
+      "timeoutMs": null,
+      "declarationComplete": false
+    },
+    {
+      "plugin": "marketing",
+      "namespace": "marketing",
+      "command": "total-recall marketing brand",
+      "name": "brand",
+      "description": "View or configure SSSS brand vision, positioning, promises, and trust pillars.",
+      "effect": "read",
+      "output": null,
+      "args": null,
+      "timeoutMs": null,
+      "declarationComplete": false
+    },
+    {
+      "plugin": "marketing",
+      "namespace": "marketing",
+      "command": "total-recall marketing lint",
+      "name": "lint",
+      "description": "Fail-closed copy compliance linter enforcing brand invariants, banned competitor terms, and grammar.",
+      "effect": "read",
+      "output": null,
+      "args": null,
+      "timeoutMs": null,
+      "declarationComplete": false
+    },
+    {
+      "plugin": "marketing",
+      "namespace": "marketing",
+      "command": "total-recall marketing seo-audit",
+      "name": "seo-audit",
+      "description": "Audit HTML or Markdown files for SEO meta tags, OpenGraph cards, and preview metadata.",
+      "effect": "read",
+      "output": null,
+      "args": null,
+      "timeoutMs": null,
+      "declarationComplete": false
+    },
+    {
+      "plugin": "marketing",
+      "namespace": "marketing",
+      "command": "total-recall marketing links",
+      "name": "links",
+      "description": "Generate and validate tracked campaign UTM links with click attribution parameters.",
+      "effect": "write",
+      "output": null,
+      "args": null,
+      "timeoutMs": null,
+      "declarationComplete": false
+    },
+    {
+      "plugin": "marketing",
+      "namespace": "marketing",
+      "command": "total-recall marketing campaigns",
+      "name": "campaigns",
+      "description": "List or inspect marketing launch campaigns and distribution channels.",
+      "effect": "read",
+      "output": null,
+      "args": null,
+      "timeoutMs": null,
+      "declarationComplete": false
+    },
+    {
+      "plugin": "marketing",
+      "namespace": "marketing",
+      "command": "total-recall marketing on",
+      "name": "on",
+      "description": "Enable host execution and compile surfaces",
+      "effect": "write",
+      "output": "json",
+      "args": [],
+      "timeoutMs": null,
+      "declarationComplete": true
+    },
+    {
+      "plugin": "marketing",
+      "namespace": "marketing",
+      "command": "total-recall marketing off",
+      "name": "off",
+      "description": "Disable host execution and compile surfaces",
+      "effect": "write",
+      "output": "json",
+      "args": [],
+      "timeoutMs": null,
+      "declarationComplete": true
+    },
+    {
       "plugin": "mesh",
       "namespace": "mesh",
       "command": "total-recall mesh status",
@@ -5856,6 +6454,90 @@
       "plugin": "okf",
       "namespace": "okf",
       "command": "total-recall okf off",
+      "name": "off",
+      "description": "Disable host execution and compile surfaces",
+      "effect": "write",
+      "output": "json",
+      "args": [],
+      "timeoutMs": null,
+      "declarationComplete": true
+    },
+    {
+      "plugin": "openclaw",
+      "namespace": "openclaw",
+      "command": "total-recall openclaw status",
+      "name": "status",
+      "description": "Inspect OpenClaw gateway connection, active model, and configured channels",
+      "effect": "read",
+      "output": null,
+      "args": null,
+      "timeoutMs": null,
+      "declarationComplete": false
+    },
+    {
+      "plugin": "openclaw",
+      "namespace": "openclaw",
+      "command": "total-recall openclaw sync",
+      "name": "sync",
+      "description": "Synchronize Total Recall memory vault and instructions into OpenClaw workspace",
+      "effect": "write",
+      "output": null,
+      "args": null,
+      "timeoutMs": null,
+      "declarationComplete": false
+    },
+    {
+      "plugin": "openclaw",
+      "namespace": "openclaw",
+      "command": "total-recall openclaw channels",
+      "name": "channels",
+      "description": "Inspect configured OpenClaw messaging channels (WhatsApp, Telegram, Discord, Slack)",
+      "effect": "read",
+      "output": null,
+      "args": null,
+      "timeoutMs": null,
+      "declarationComplete": false
+    },
+    {
+      "plugin": "openclaw",
+      "namespace": "openclaw",
+      "command": "total-recall openclaw skills",
+      "name": "skills",
+      "description": "List and bridge Total Recall plugin capabilities into OpenClaw skills",
+      "effect": "read",
+      "output": null,
+      "args": null,
+      "timeoutMs": null,
+      "declarationComplete": false
+    },
+    {
+      "plugin": "openclaw",
+      "namespace": "openclaw",
+      "command": "total-recall openclaw gateway",
+      "name": "gateway",
+      "description": "Probe or supervise OpenClaw WebSocket gateway daemon on port 18789",
+      "effect": "read",
+      "output": null,
+      "args": null,
+      "timeoutMs": null,
+      "declarationComplete": false
+    },
+    {
+      "plugin": "openclaw",
+      "namespace": "openclaw",
+      "command": "total-recall openclaw on",
+      "name": "on",
+      "description": "Enable host execution and compile surfaces",
+      "effect": "write",
+      "output": "json",
+      "args": [],
+      "timeoutMs": null,
+      "declarationComplete": true
+    },
+    {
+      "plugin": "openclaw",
+      "namespace": "openclaw",
+      "command": "total-recall openclaw off",
       "name": "off",
       "description": "Disable host execution and compile surfaces",
       "effect": "write",
@@ -7391,6 +8073,14 @@
   ],
   "composedCommands": [
     {
+      "name": "brand-lint",
+      "scope": "global",
+      "description": "Audit documentation and marketing copy for compliance and prohibited terms",
+      "risk": null,
+      "shadows": [],
+      "command": "total-recall brand-lint"
+    },
+    {
       "name": "code-quality-check",
       "scope": "global",
       "description": "Run this repo's gates once and write reports/latest.json (--tier fast|full|remote, --only <id>).",
@@ -7415,6 +8105,22 @@
       "command": "total-recall m4-image-prune"
     },
     {
+      "name": "openclaw-sync",
+      "scope": "global",
+      "description": "Synchronize Total Recall memory vault, instruction surfaces and tools into OpenClaw workspace",
+      "risk": null,
+      "shadows": [],
+      "command": "total-recall openclaw-sync"
+    },
+    {
+      "name": "platform-fleet",
+      "scope": "global",
+      "description": "Inspect the Platform of Platforms across all 9 connected agent runtimes, quotas, and versions",
+      "risk": null,
+      "shadows": [],
+      "command": "total-recall platform-fleet"
+    },
+    {
       "name": "tr-first",
       "scope": "global",
       "description": "MANDATORY FIRST STEP for every task: recall before deciding, then emit the context capsule.",
@@ -7423,5 +8129,5 @@
       "command": "total-recall tr-first"
     }
   ],
-  "fingerprint": "ff111b8b3349bea5afcec99403dd075edfe063ee9b7749f0fc942314930909fa"
+  "fingerprint": "6a8db9534860c2ce3a19107a2f6e7404fc840fd801e4b4be904d6c4755fcd9c1"
 }

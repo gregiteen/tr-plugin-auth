@@ -1,6 +1,6 @@
 {
   "type": "projection-manifest",
-  "generated_at": "2026-10-21T20:42:59.961Z",
+  "generated_at": "2026-10-22T04:58:03.699Z",
   "vault_hash": "sha256:67f5834015fe12837752ab319cd4d74b322ad06428ab4c72c1134f111bc13b4e",
   "projections": [
     {
@@ -17,6 +17,10 @@
     },
     {
       "file": "embeddings.jsonl",
+      "disposable": true
+    },
+    {
+      "file": "cli-semantic-index.json",
       "disposable": true
     },
     {
