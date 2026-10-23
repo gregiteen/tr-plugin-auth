@@ -20,7 +20,7 @@
     "supertest": "^7.2.2"
   },
   "dependencies": {
-    "total-recall-brain": "3.40.4",
+    "total-recall-brain": "3.40.6",
     "yaml": "^2.9.0",
     "bcrypt": "^6.0.0",
     "jsonwebtoken": "^9.0.3",
