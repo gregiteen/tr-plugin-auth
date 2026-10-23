@@ -22,7 +22,10 @@ describe('Auth Plugin Contract & Manifest', () => {
     const manifest = JSON.parse(fs.readFileSync(PLUGIN_JSON, 'utf8'));
     assert.equal(manifest.id, 'auth');
     assert.ok(manifest.card_face);
-    assert.equal(manifest.card_face.skin, 'winamp-classic');
+    // The winamp-classic skin was deliberately purged from every manifest
+    // (8f8dc57): card faces are themed by design tokens, not a retro skin.
+    assert.equal(manifest.card_face.skin, undefined);
+    assert.ok(manifest.card_face.theme);
     assert.ok(manifest.card_face.quick_actions.length >= 4);
     const subNames = manifest.cli.subcommands.map((s) => s.name);
     assert.ok(subNames.includes('status'));
