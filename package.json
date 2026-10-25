@@ -38,7 +38,7 @@
   },
   "devDependencies": {
     "supertest": "^7.3.1",
-    "total-recall-brain": "3.40.7",
+    "total-recall-brain": "3.41.0",
     "vitest": "^4.1.12"
   }
 }

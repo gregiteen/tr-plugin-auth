@@ -190,7 +190,7 @@ Mailcow (mail.ultrachat.app) API auth comes ONLY from its own DB api table. If t
 
 ### One shared plugin folder, per-repository on/off [all-plugins-every-repo-default]
 
-One shared plugin folder per machine. The nine defaults (auth, mesh, openwiki, composable-cli, cli-agents, code-quality, security, embeddings, git-sentinel) are installed once, in the global brain, and every repository resolves them from there. A repository never receives its own copy: it switches a shared plugin on or off with its own `plugin_record` overlay (`total-recall plugin on|off <id>` in that repository, `--all-repos` for the whole machine, `--clear` to follow the shared setting again). Copies left inside repositories by earlier releases are audited and removed with `total-recall plugin copies [--apply]`. Other plugins remain optional and may still be installed per repository.
+One shared plugin folder per machine. The nine defaults (auth, mesh, openwiki, composable-cli, cli-agents, code-quality, security, embeddings, git-sentinel) are installed once, in the global brain, and every repository resolves them from there. A repository never receives its own copy: it switches a shared plugin on or off with its own `plugin_record` overlay (`total-recall plugin on|off <id>` in that repository, `--all-repos` for the whole machine, `--clear` to follow the shared setting again). Copies left inside repositories by earlier releases are audited and removed with `total-recall plugin copies [--apply]` -- that command removes only copies that are byte-identical to the bundled source. This is about CAPABILITY copies only and never licenses touching a repository's own brain: every repository, including every tr-plugin-* owner repo, keeps its own registered project brain, its own memory and its own compiled instructions, and its own memory is never merged into the global vault (see invariants-6382d135). Recursion is fixed at its source in detectProjectBrain, never by unregistering a repo or deleting its brain. Other plugins remain optional and may still be installed per repository.
 
 ---
 
@@ -257,6 +257,12 @@ Every Total Recall release must be propagated everywhere before it counts as don
 ### Hermes must only be used through Total Recall: invoke and orchestrate Hermes through Total... [invariants-27427531]
 
 Hermes must only be used through Total Recall: invoke and orchestrate Hermes through Total Recall's harness layer (total-recall harness dispatch hermes) or cli-agents, never as an unmanaged standalone entrypoint.
+
+---
+
+### Every repository, including every tr-plugin-* owner repo, is a separate project with its own... [invariants-6382d135]
+
+Every repository, including every tr-plugin-* owner repo, is a separate project with its own brain, its own compiled instructions and skills, and its own plugins. Never unregister plugin repos or delete their brains to stop nested-brain recursion; fix recursion at its source (detectProjectBrain guard) and keep brain private state gitignored. Never merge a repo's memory into the global vault. Greg, 2026-10-25.
 
 ---
 

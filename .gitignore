@@ -26,3 +26,8 @@ coverage
 .agent/skills/total-recall/sessions/
 .agent/skills/total-recall/scheduler/
 .agent/skills/total-recall/plugin-state/
+
+# Total Recall generated skill projections (symlinks into this repo brain)
+.agents/skills/
+.claude/skills/
+.hermes/skills/
