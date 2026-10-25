@@ -116,3 +116,16 @@ test('list --json carries bindings and tags but never a value', () => {
     fs.rmSync(f.root, { recursive: true, force: true });
   }
 });
+
+test('a tags-only meta change keeps the value date', () => {
+  const f = fixture();
+  try {
+    assert.equal(run(f, ['set', 'DATED_KEY', 'dated-value-8888']).status, 0);
+    const date = () => JSON.parse(run(f, ['list', '--json']).stdout).keys.find((k) => k.key === 'DATED_KEY').updated_at;
+    const first = date();
+    assert.equal(run(f, ['meta', 'DATED_KEY', '--tags', 'developer']).status, 0);
+    assert.equal(date(), first);
+  } finally {
+    fs.rmSync(f.root, { recursive: true, force: true });
+  }
+});

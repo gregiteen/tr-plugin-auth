@@ -38,7 +38,7 @@ function summary(meta = {}, value) {
 /**
  * @param {string} targetDir  brain dir of the single store
  * @param {string} sourceDir  brain dir of the stray store
- * @param {{ apply?: boolean, bindSame?: boolean, repo?: string, tags?: string[]|string, rename?: Record<string,string>,
+ * @param {{ apply?: boolean, bindSame?: boolean, datesFromSource?: boolean, repo?: string, tags?: string[]|string, rename?: Record<string,string>,
  *   take?: string[], actor?: string }} [opts]
  * @returns {Promise<{ applied: boolean, imported: object[], same: object[], conflicts: object[], renamed: object[], taken: object[] }>}
  */
@@ -96,6 +96,14 @@ export async function mergeStore(targetDir, sourceDir, opts = {}) {
         repos: [...new Set([...(tMeta.repos || []), ...(sMeta.repos || []), ...bindRepo])],
         tags: [...new Set([...(tMeta.tags || []), ...(sMeta.tags || []), ...extraTags])],
       });
+      // The value dates belong to the value: when it is identical, an older
+      // source date is the true one (repairs a date a label edit bumped).
+      if (opts.datesFromSource) {
+        const cur = target[META_KEY].keys[name] || {};
+        const fix = {};
+        for (const f of ['updated_at', 'rotated_at']) if (sMeta[f] && (!cur[f] || sMeta[f] < cur[f])) fix[f] = sMeta[f];
+        if (Object.keys(fix).length) { target[META_KEY].keys[name] = { ...cur, ...fix }; report.redated = (report.redated || 0) + 1; }
+      }
       report.same.push({ key: name });
       continue;
     }

@@ -239,6 +239,7 @@ function printHelp() {
                            keys are conflicts: settle with --take K or --rename SRC=DEST
       --repo <name>       Bind imported keys to this repo
       --bind-same         Also bind keys whose value already matches (only for an app's own store)
+      --dates-from-source Restore an older value date for keys whose value is identical
     diff-env              Compare repo .env files against the store (no values printed)
       --path <dir>        Single repo (default: every project-registry path)
       --filename .env     File to compare (default .env; server/<name> also checked)
@@ -469,6 +470,9 @@ function parseArgs(args) {
         break;
       case '--bind-same':
         out.bindSame = true;
+        break;
+      case '--dates-from-source':
+        out.datesFromSource = true;
         break;
       case '--unbind':
         out.unbind = (out.unbind || []).concat(String(args[++i] || '').split(',').map((v) => v.trim()).filter(Boolean));
@@ -1095,7 +1099,7 @@ export default async function secretCli(argv) {
           if (patch.monthly_cap_usd == null) patch.monthly_cap_usd = p.default_monthly_cap_usd;
         }
       }
-      const bindingOnly = Object.keys(patch).every((k) => ['repos', 'tags', 'provides'].includes(k));
+      const bindingOnly = Object.keys(patch).every((k) => ['repos', 'tags', 'provides', 'scope'].includes(k));
       const row = await updateSecretMeta(brainDir, opts.key, patch, { actor: 'cli', keepUpdatedAt: bindingOnly });
       console.log(`\n  ✅ Meta updated: ${opts.key}`);
       console.log(`     provider=${row.provider} tier=${row.subscription_tier} repos=${(row.repos || []).join(',') || '-'}`);
@@ -1584,6 +1588,7 @@ export default async function secretCli(argv) {
       const report = await mergeStore(brainDir, path.resolve(opts.key), {
         apply: opts.apply === true,
         bindSame: opts.bindSame === true,
+        datesFromSource: opts.datesFromSource === true,
         repo: opts.repos.length ? opts.repos : undefined,
         tags: opts.tags,
         rename: opts.rename,
@@ -1594,7 +1599,7 @@ export default async function secretCli(argv) {
         console.log(JSON.stringify(report, null, 2));
       } else {
         console.log(`\n  merge-store ${report.applied ? 'applied' : 'dry run (add --apply to write)'} → ${resolveSecretsPath(brainDir)}`);
-        console.log(`  imported ${report.imported.length} · renamed ${report.renamed.length} · taken ${report.taken.length} · same ${report.same.length} · conflicts ${report.conflicts.length}`);
+        console.log(`  imported ${report.imported.length} · renamed ${report.renamed.length} · taken ${report.taken.length} · same ${report.same.length}${report.redated ? ` (${report.redated} redated)` : ''} · conflicts ${report.conflicts.length}`);
         for (const c of report.conflicts) {
           console.log(`  ⚠️  ${c.key}: target ${c.target.fingerprint} (updated ${c.target.updated_at || '?'}, ${c.target.tracking_status || 'unverified'}) vs source ${c.source.fingerprint} (updated ${c.source.updated_at || '?'}, ${c.source.tracking_status || 'unverified'})`);
         }
