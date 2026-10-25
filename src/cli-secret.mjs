@@ -1095,7 +1095,7 @@ export default async function secretCli(argv) {
           if (patch.monthly_cap_usd == null) patch.monthly_cap_usd = p.default_monthly_cap_usd;
         }
       }
-      const bindingOnly = Object.keys(patch).every((k) => k === 'repos');
+      const bindingOnly = Object.keys(patch).every((k) => ['repos', 'tags', 'provides'].includes(k));
       const row = await updateSecretMeta(brainDir, opts.key, patch, { actor: 'cli', keepUpdatedAt: bindingOnly });
       console.log(`\n  ✅ Meta updated: ${opts.key}`);
       console.log(`     provider=${row.provider} tier=${row.subscription_tier} repos=${(row.repos || []).join(',') || '-'}`);
@@ -1150,6 +1150,13 @@ export default async function secretCli(argv) {
 
     if (opts.command === 'list') {
       const rows = await listSecretsMeta(brainDir);
+      if (opts.json) {
+        // Metadata for monitoring: bindings, tags, provides, provider and
+        // verification. Never the value, its full hash or a masked preview.
+        const safe = rows.map(({ masked, fingerprint_full, value, ...row }) => row);
+        console.log(JSON.stringify({ store: resolveSecretsPath(brainDir), keys: safe }, null, 2));
+        return;
+      }
       if (!rows.length) {
         console.log(`\n  No secrets in ${resolveSecretsPath(brainDir)}\n`);
         return;

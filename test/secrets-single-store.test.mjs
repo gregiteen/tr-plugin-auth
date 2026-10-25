@@ -100,3 +100,19 @@ test('meta --unbind removes one binding and leaves the value date alone', () => 
     fs.rmSync(f.root, { recursive: true, force: true });
   }
 });
+
+test('list --json carries bindings and tags but never a value', () => {
+  const f = fixture();
+  try {
+    assert.equal(run(f, ['set', 'TAGGED_KEY', 'tagged-secret-value-7777', '--repo', 'app', '--tags', 'production,billing']).status, 0);
+    const out = run(f, ['list', '--json']);
+    assert.equal(out.status, 0, out.stderr);
+    const row = JSON.parse(out.stdout).keys.find((k) => k.key === 'TAGGED_KEY');
+    assert.deepEqual(row.repos, ['app']);
+    assert.deepEqual([...row.tags].sort(), ['billing', 'production']);
+    assert.doesNotMatch(out.stdout, /tagged-secret-value|7777/);
+    assert.equal(row.masked, undefined);
+  } finally {
+    fs.rmSync(f.root, { recursive: true, force: true });
+  }
+});
