@@ -237,6 +237,8 @@ ${exampleLines.join('\n')}${exampleLines.length ? '\n' : ''}`;
     keys: selected.map((s) => s.key),
     count: selected.length,
     store: resolveSecretsPath(brainDir),
+    // [outKey, value] pairs for in-process comparison (remote verify). Never log them.
+    entries: selected.map(({ outKey, value }) => [outKey, value]),
   };
 }
 

@@ -15,6 +15,7 @@
 import {
   setSecret,
   getSecret,
+  secretValueFingerprint,
   resolveSecretKey,
   listSecretsMeta,
   rotateSecret,
@@ -56,6 +57,8 @@ import {
   removeRemoteTarget,
   deployEnvToRemote,
   deployKeyToRemotes,
+  verifyRemote,
+  importFromPm2,
 } from './secrets-remote-deploy.mjs';
 import { listProviders, getProvider } from './provider-catalog.mjs';
 import { parseLayerFlag, detectProjectBrain } from './agent-dir.mjs';
@@ -234,7 +237,11 @@ function printHelp() {
       list                 Show configured targets (no secret values)
       remove <name>        Delete a target
       deploy <name>        Push the SSOT projection to that target now
-                            [--dry-run] [--keys k1,k2]
+                            [--dry-run] [--keys k1,k2] [--path <repo>]
+      verify <name>        Compare the deployed file with the store by fingerprint
+                            (match/differs/missing/duplicate; no values) [--keys] [--path]
+      import-pm2 <name>    Move named keys from a pm2 app's captured env into the store
+                            --app <pm2 name> --keys k1,k2 [--apply] [--overwrite] [--repo r]
     merge-store <dir>     Fold a stray per-repo store into this one (dry run unless --apply).
                            Missing keys are imported, equal keys gain the binding, differing
                            keys are conflicts: settle with --take K or --rename SRC=DEST
@@ -279,6 +286,10 @@ function printHelp() {
     --headscale-url <https-url>
     rotation-due          List keys overdue for rotation
       --enqueue           Create daemon tasks + browser-use prompts for each due key
+    fingerprint           Identify a credential without printing it: length, type
+                           prefix, fingerprint and the store keys holding the same
+                           value. --from-clipboard | --stdin; --expect-prefix <p>
+                           and --not <KEY> fail (exit 1) on a wrong value.
     rotate-browser <key>  Drive the provider console in TR's browser and rotate
       --print-only        Only print instructions
       --headless          Allow headless for verified recipes
@@ -386,7 +397,7 @@ function parseArgs(args) {
   let i = 1;
   if (out.command === 'remote') {
     if (args[i] && !args[i].startsWith('--')) out.subcommand = args[i++];
-    if (['add', 'remove', 'rm', 'deploy'].includes(out.subcommand) && args[i] && !args[i].startsWith('--')) {
+    if (['add', 'remove', 'rm', 'deploy', 'verify', 'import-pm2'].includes(out.subcommand) && args[i] && !args[i].startsWith('--')) {
       out.key = args[i++]; // reused as the remote target name
     }
   }
@@ -632,6 +643,15 @@ function parseArgs(args) {
       case '--stdin':
         out.stdin = true;
         break;
+      case '--app':
+        out.app = args[++i];
+        break;
+      case '--expect-prefix':
+        out.expectPrefix = args[++i];
+        break;
+      case '--not':
+        out.notKey = args[++i];
+        break;
       case '--launch-agent':
         out.launchAgents.push(args[++i]);
         break;
@@ -710,9 +730,9 @@ export default async function secretCli(argv) {
   }
   const brainDir = secretsStoreDir();
 
-  if (opts.stdin) {
+  if (opts.stdin && opts.command !== 'fingerprint') {
     if (!['set', 'rotate', 'rekey'].includes(opts.command)) {
-      console.error('❌ --stdin is only valid with `set`, `rotate`, or `rekey`');
+      console.error('❌ --stdin is only valid with `set`, `rotate`, `rekey`, or `fingerprint`');
       process.exit(1);
     }
     if (opts.command !== 'rekey' && !opts.key) {
@@ -1189,6 +1209,33 @@ export default async function secretCli(argv) {
       return;
     }
 
+    if (opts.command === 'fingerprint') {
+      // Identify a credential without seeing it: which store keys hold the same
+      // value, its length and its non-secret type prefix. Lets an operator check
+      // the clipboard holds the new key before `rotate --from-clipboard`.
+      const value = opts.fromClipboard ? readSystemClipboard() : opts.stdin ? readStdinValue() : '';
+      if (!value) {
+        console.error('Usage: total-recall auth secret fingerprint --from-clipboard|--stdin [--expect-prefix <p>] [--not <KEY>] [--json]');
+        process.exit(1);
+      }
+      const fp = secretValueFingerprint(value);
+      const matches = (await listSecretsMeta(brainDir)).filter((row) => row.fingerprint_full === fp).map((row) => row.key);
+      const prefix = (value.match(/^(?:(?:sk|rk|pk)_(?:live|test)_|whsec_|ghp_|github_pat_|npm_|dop_v1_|sk-or-v1-|sk-ant-|AIza|tr_)/) || [null])[0];
+      const r = { length: value.length, prefix, fingerprint: fp.slice(0, 12), whitespace: /\s/.test(value), store_matches: matches };
+      const problems = [];
+      if (opts.expectPrefix && !value.startsWith(opts.expectPrefix)) problems.push(`does not start with ${opts.expectPrefix}`);
+      if (opts.notKey && matches.includes(opts.notKey)) problems.push(`equals the current ${opts.notKey}`);
+      if (opts.json) console.log(JSON.stringify({ ...r, ok: !problems.length, problems }, null, 2));
+      else {
+        console.log(`\n  🔏 length ${r.length}  prefix ${r.prefix || '(none)'}  fingerprint ${r.fingerprint}${r.whitespace ? '  CONTAINS WHITESPACE' : ''}`);
+        console.log(`     store keys with this value: ${matches.join(', ') || 'none'}`);
+        for (const p of problems) console.log(`  ❌ ${p}`);
+        console.log('');
+      }
+      if (problems.length) process.exitCode = 1;
+      return;
+    }
+
     if (opts.command === 'remote') {
       if (!opts.subcommand) {
         console.error(
@@ -1196,7 +1243,9 @@ export default async function secretCli(argv) {
             '  add <name> --host <h> --path </remote/dir> [--user root] [--port 22] [--filename .env] [--restart-cmd "..."]\n' +
             '  list\n' +
             '  remove <name>\n' +
-            '  deploy <name> [--dry-run] [--keys k1,k2]',
+            '  deploy <name> [--dry-run] [--keys k1,k2] [--path <repo>]\n' +
+            '  verify <name> [--keys k1,k2] [--path <repo>] [--json]\n' +
+            '  import-pm2 <name> --app <pm2 name> --keys k1,k2 [--apply] [--overwrite] [--repo r] [--json]',
         );
         process.exit(1);
       }
@@ -1262,6 +1311,7 @@ export default async function secretCli(argv) {
           dryRun: opts.dryRun,
           keys: opts.keys.length ? opts.keys : undefined,
           rename: opts.rename,
+          projectPath: opts.path ? path.resolve(opts.path) : undefined,
         });
         if (r.dryRun) {
           console.log(`\n  📤 dry-run remote deploy → ${r.target} (${r.host})`);
@@ -1272,6 +1322,50 @@ export default async function secretCli(argv) {
         if (r.restarted) console.log(`     restart: ok`);
         else if (r.restartOutput) console.log(`     restart: FAILED — ${r.restartOutput.slice(0, 300)}`);
         console.log(`     (values written with mode 0600 remotely; not printed)\n`);
+        return;
+      }
+
+      if (opts.subcommand === 'verify') {
+        if (!opts.key) {
+          console.error('Usage: total-recall auth secret remote verify <name> [--keys k1,k2] [--path <repo>] [--json]');
+          process.exit(1);
+        }
+        const r = await verifyRemote(brainDir, opts.key, {
+          keys: opts.keys.length ? opts.keys : undefined,
+          projectPath: opts.path ? path.resolve(opts.path) : undefined,
+        });
+        if (opts.json) console.log(JSON.stringify(r, null, 2));
+        else {
+          console.log(`\n  🔎 ${r.target} (${r.host}:${r.remoteFile})`);
+          for (const row of r.rows) {
+            const mark = row.status === 'match' && !row.duplicates ? '✅' : '❌';
+            console.log(`  ${mark} ${row.key.padEnd(36)} ${row.status}${row.duplicates ? ` (+${row.duplicates} duplicate)` : ''}`);
+          }
+          console.log(`     ${r.remoteOnly.length} key(s) on the remote are not in the projection`);
+          console.log(`     ${r.ok ? 'in sync' : 'DRIFT'} (values compared by fingerprint; none printed)\n`);
+        }
+        if (!r.ok) process.exitCode = 1;
+        return;
+      }
+
+      if (opts.subcommand === 'import-pm2') {
+        if (!opts.key || !opts.app || !opts.keys.length) {
+          console.error('Usage: total-recall auth secret remote import-pm2 <name> --app <pm2 name> --keys k1,k2 [--apply] [--overwrite] [--repo r] [--json]');
+          process.exit(1);
+        }
+        const r = await importFromPm2(brainDir, opts.key, {
+          app: opts.app,
+          keys: opts.keys,
+          apply: opts.apply,
+          overwrite: opts.overwrite,
+          repos: opts.repos,
+        });
+        if (opts.json) console.log(JSON.stringify(r, null, 2));
+        else {
+          console.log(`\n  📥 pm2 ${r.app} on ${r.target}${opts.apply ? '' : ' (dry run; add --apply to store)'}`);
+          for (const row of r.rows) console.log(`  • ${row.key.padEnd(36)} ${row.status}${row.applied ? ' → stored' : ''}`);
+          console.log('     (values read in-process; none printed)\n');
+        }
         return;
       }
 
