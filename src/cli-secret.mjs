@@ -15,6 +15,7 @@
 import {
   setSecret,
   getSecret,
+  resolveSecretKey,
   listSecretsMeta,
   rotateSecret,
   deleteSecret,
@@ -233,6 +234,10 @@ function printHelp() {
       remove <name>        Delete a target
       deploy <name>        Push the SSOT projection to that target now
                             [--dry-run] [--keys k1,k2]
+    merge-store <dir>     Fold a stray per-repo store into this one (dry run unless --apply).
+                           Missing keys are imported, equal keys gain the binding, differing
+                           keys are conflicts: settle with --take K or --rename SRC=DEST
+      --repo <name>       Bind imported keys to this repo
     diff-env              Compare repo .env files against the store (no values printed)
       --path <dir>        Single repo (default: every project-registry path)
       --filename .env     File to compare (default .env; server/<name> also checked)
@@ -393,6 +398,7 @@ function parseArgs(args) {
       'rm',
       'generate',
       'account-sync',
+      'merge-store',
     ].includes(out.command) &&
     args[i] &&
     !args[i].startsWith('--')
@@ -456,6 +462,12 @@ function parseArgs(args) {
       case '--dry-run':
         out.dryRun = true;
         break;
+      case '--apply':
+        out.apply = true;
+        break;
+      case '--take':
+        out.take = String(args[++i] || '').split(',').map((v) => v.trim()).filter(Boolean);
+        break;
       case '--overwrite':
         out.overwrite = true;
         break;
@@ -504,6 +516,9 @@ function parseArgs(args) {
         break;
       case '--label':
         out.label = args[++i];
+        break;
+      case '--provides':
+        out.provides = args[++i];
         break;
       case '--project':
         out.project = args[++i];
@@ -637,6 +652,16 @@ function parseArgs(args) {
 /** The host's single secrets store; TR_SECRETS_BRAIN is the only override (deploy/ops/tests). */
 export function secretsStoreDir() {
   return process.env.TR_SECRETS_BRAIN || resolveBrainDir('global');
+}
+
+/** Name of the repo the command runs in (its project root's directory name), or null outside one. */
+function currentRepoName() {
+  try {
+    const project = detectProjectBrain(process.cwd());
+    return project ? path.basename(project.projectRoot || path.dirname(path.dirname(project.agentDir))) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Id of the project the command runs in (created on first use), or null outside a project. */
@@ -784,7 +809,8 @@ export default async function secretCli(argv) {
         console.error('Usage: total-recall auth secret set <key> <value>');
         process.exit(1);
       }
-      await setSecret(brainDir, opts.key, opts.value, {
+      const setKey = await resolveSecretKey(brainDir, opts.key, currentRepoName());
+      await setSecret(brainDir, setKey, opts.value, {
         tags: opts.tags != null ? opts.tags : undefined,
         project_id: currentProjectId(),
         provider: opts.provider || inferProvider(opts.key),
@@ -801,7 +827,7 @@ export default async function secretCli(argv) {
         project_path: opts.project,
         headscale_url: opts.headscale_url,
       });
-      console.log(`\n  ✅ Secret set: ${opts.key}`);
+      console.log(`\n  ✅ Secret set: ${setKey}${setKey !== opts.key ? ` (provides ${opts.key} for this repo)` : ''}`);
       console.log(`     store: ${resolveSecretsPath(brainDir)}`);
       console.log(`     (value not printed)\n`);
       return;
@@ -1036,6 +1062,7 @@ export default async function secretCli(argv) {
       if (opts.notes) patch.notes = opts.notes;
       if (opts.tags != null) patch.tags = opts.tags;
       if (opts.label) patch.label = opts.label;
+      if (opts.provides !== undefined) patch.provides = opts.provides;
       if (opts.project) patch.project_path = opts.project;
       if (opts.provider) patch.provider = opts.provider;
       if (opts.scope) patch.scope = opts.scope;
@@ -1089,7 +1116,8 @@ export default async function secretCli(argv) {
         process.exit(1);
       }
       const project_id = currentProjectId();
-      const r = await getSecret(brainDir, opts.key, { project_id });
+      const resolved = await resolveSecretKey(brainDir, opts.key, currentRepoName());
+      const r = await getSecret(brainDir, resolved, { project_id });
       if (opts.json) {
         console.log(JSON.stringify(r.found ? { found: true, value: r.value } : { found: false }));
         return;
@@ -1520,6 +1548,34 @@ export default async function secretCli(argv) {
       if (result.examplePath) console.log(`     example: ${result.examplePath}`);
       console.log(`     store:  ${result.store}`);
       console.log(`     (values written with mode 0600; not printed)\n`);
+      return;
+    }
+
+    if (opts.command === 'merge-store') {
+      if (!opts.key) {
+        console.error('❌ Usage: auth secret merge-store <source brain dir> [--repo <name>] [--tags a,b] [--rename SRC=DEST] [--take K1,K2] [--apply] [--json]');
+        process.exit(1);
+      }
+      const { mergeStore } = await import('./secrets-merge.mjs');
+      const report = await mergeStore(brainDir, path.resolve(opts.key), {
+        apply: opts.apply === true,
+        repo: opts.repos.length ? opts.repos : undefined,
+        tags: opts.tags,
+        rename: opts.rename,
+        take: opts.take,
+        actor: 'cli',
+      });
+      if (opts.json) {
+        console.log(JSON.stringify(report, null, 2));
+      } else {
+        console.log(`\n  merge-store ${report.applied ? 'applied' : 'dry run (add --apply to write)'} → ${resolveSecretsPath(brainDir)}`);
+        console.log(`  imported ${report.imported.length} · renamed ${report.renamed.length} · taken ${report.taken.length} · same ${report.same.length} · conflicts ${report.conflicts.length}`);
+        for (const c of report.conflicts) {
+          console.log(`  ⚠️  ${c.key}: target ${c.target.fingerprint} (updated ${c.target.updated_at || '?'}, ${c.target.tracking_status || 'unverified'}) vs source ${c.source.fingerprint} (updated ${c.source.updated_at || '?'}, ${c.source.tracking_status || 'unverified'})`);
+        }
+        console.log('');
+      }
+      if (report.conflicts.length) process.exitCode = 2;
       return;
     }
 

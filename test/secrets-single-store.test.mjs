@@ -65,3 +65,24 @@ test('--project and --layer are refused for secrets', () => {
     fs.rmSync(f.root, { recursive: true, force: true });
   }
 });
+
+test('a production key bound to a repo answers the app-facing name there, and only there', () => {
+  const f = fixture();
+  try {
+    const other = path.join(f.root, 'work', 'other');
+    fs.mkdirSync(path.join(other, '.agent', 'skills', 'total-recall'), { recursive: true });
+    fs.writeFileSync(path.join(other, '.agent', 'skills', 'total-recall', 'SKILL.md'), '# other\n');
+    assert.equal(run(f, ['set', 'SIGNING_KEY', 'developer-value-1111']).status, 0);
+    assert.equal(run(f, ['set', 'APP_SIGNING_KEY', 'production-value-2222', '--repo', 'app']).status, 0);
+    assert.equal(run(f, ['meta', 'APP_SIGNING_KEY', '--provides', 'SIGNING_KEY']).status, 0);
+    const inApp = run(f, ['get', 'SIGNING_KEY', '--json']);
+    assert.equal(JSON.parse(inApp.stdout).value, 'production-value-2222');
+    const inOther = run({ ...f, project: other }, ['get', 'SIGNING_KEY', '--json']);
+    assert.equal(JSON.parse(inOther.stdout).value, 'developer-value-1111');
+    const write = run(f, ['set', 'SIGNING_KEY', 'production-rotated-3333']);
+    assert.match(write.stdout, /APP_SIGNING_KEY \(provides SIGNING_KEY/);
+    assert.equal(JSON.parse(run({ ...f, project: other }, ['get', 'SIGNING_KEY', '--json']).stdout).value, 'developer-value-1111');
+  } finally {
+    fs.rmSync(f.root, { recursive: true, force: true });
+  }
+});
