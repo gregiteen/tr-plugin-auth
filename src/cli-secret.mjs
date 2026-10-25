@@ -238,6 +238,7 @@ function printHelp() {
                            Missing keys are imported, equal keys gain the binding, differing
                            keys are conflicts: settle with --take K or --rename SRC=DEST
       --repo <name>       Bind imported keys to this repo
+      --bind-same         Also bind keys whose value already matches (only for an app's own store)
     diff-env              Compare repo .env files against the store (no values printed)
       --path <dir>        Single repo (default: every project-registry path)
       --filename .env     File to compare (default .env; server/<name> also checked)
@@ -261,6 +262,7 @@ function printHelp() {
       --shared-ok         Allow this key to share its value with other secret names
       --no-shared-ok
       --repo <name>       Bind to exactly ONE product repo (not multi)
+      --unbind <repo>     Remove a repo binding (comma separated for several)
       --repos <name>      Same as --repo (single name only; multi rejected)
       --tier <id>         Subscription tier
       --monthly-cost <n>  Planned monthly $ 
@@ -464,6 +466,12 @@ function parseArgs(args) {
         break;
       case '--apply':
         out.apply = true;
+        break;
+      case '--bind-same':
+        out.bindSame = true;
+        break;
+      case '--unbind':
+        out.unbind = (out.unbind || []).concat(String(args[++i] || '').split(',').map((v) => v.trim()).filter(Boolean));
         break;
       case '--take':
         out.take = String(args[++i] || '').split(',').map((v) => v.trim()).filter(Boolean);
@@ -1053,6 +1061,14 @@ export default async function secretCli(argv) {
       }
       const patch = {};
       if (opts.repos.length) patch.repos = opts.repos;
+      if (opts.unbind?.length) {
+        const row = (await listSecretsMeta(brainDir)).find((r) => r.key === opts.key);
+        if (!row) {
+          console.error(`❌ Secret not found: ${opts.key}`);
+          process.exit(1);
+        }
+        patch.repos = (patch.repos || row.repos || []).filter((r) => !opts.unbind.includes(r));
+      }
       if (opts.tier != null) patch.subscription_tier = opts.tier;
       if (opts.monthly_cost != null) patch.monthly_cost_usd = opts.monthly_cost;
       if (opts.monthly_cap != null) patch.monthly_cap_usd = opts.monthly_cap;
@@ -1079,7 +1095,8 @@ export default async function secretCli(argv) {
           if (patch.monthly_cap_usd == null) patch.monthly_cap_usd = p.default_monthly_cap_usd;
         }
       }
-      const row = await updateSecretMeta(brainDir, opts.key, patch, { actor: 'cli' });
+      const bindingOnly = Object.keys(patch).every((k) => k === 'repos');
+      const row = await updateSecretMeta(brainDir, opts.key, patch, { actor: 'cli', keepUpdatedAt: bindingOnly });
       console.log(`\n  ✅ Meta updated: ${opts.key}`);
       console.log(`     provider=${row.provider} tier=${row.subscription_tier} repos=${(row.repos || []).join(',') || '-'}`);
       console.log(`     monthly_cost=$${row.monthly_cost_usd ?? '-'} cap=$${row.monthly_cap_usd ?? '-'}`);
@@ -1559,6 +1576,7 @@ export default async function secretCli(argv) {
       const { mergeStore } = await import('./secrets-merge.mjs');
       const report = await mergeStore(brainDir, path.resolve(opts.key), {
         apply: opts.apply === true,
+        bindSame: opts.bindSame === true,
         repo: opts.repos.length ? opts.repos : undefined,
         tags: opts.tags,
         rename: opts.rename,

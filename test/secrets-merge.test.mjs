@@ -41,7 +41,7 @@ test('a dry run reports and writes nothing; no value appears in the report', asy
 test('apply imports missing keys with their binding and never overwrites a conflict', async () => {
   const s = await stores();
   try {
-    const r = await mergeStore(s.target, s.source, { repo: 'app', tags: 'merged', apply: true });
+    const r = await mergeStore(s.target, s.source, { repo: 'app', tags: 'merged', bindSame: true, apply: true });
     assert.equal(r.applied, true);
     assert.equal(await value(s.target, 'ONLY_SOURCE'), 'only-value-4444');
     assert.deepEqual((await meta(s.target, 'ONLY_SOURCE')).repos, ['app']);
@@ -77,6 +77,18 @@ test('bad requests are refused before anything is written', async () => {
     await assert.rejects(mergeStore(s.target, s.source, { take: ['NOPE'], apply: true }), /not in the source/);
     await assert.rejects(mergeStore(s.target, s.source, { rename: { DIFFERS: 'SHARED_SAME' }, apply: true }), /already holds a different value/);
     assert.equal(await value(s.target, 'ONLY_SOURCE'), undefined);
+  } finally {
+    fs.rmSync(s.root, { recursive: true, force: true });
+  }
+});
+
+test('equal keys gain the binding only with bindSame', async () => {
+  const s = await stores();
+  try {
+    await mergeStore(s.target, s.source, { repo: 'clone', apply: true });
+    assert.deepEqual((await meta(s.target, 'SHARED_SAME')).repos, []);
+    await mergeStore(s.target, s.source, { repo: 'app', bindSame: true, apply: true });
+    assert.deepEqual((await meta(s.target, 'SHARED_SAME')).repos, ['app']);
   } finally {
     fs.rmSync(s.root, { recursive: true, force: true });
   }

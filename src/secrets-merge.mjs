@@ -38,7 +38,7 @@ function summary(meta = {}, value) {
 /**
  * @param {string} targetDir  brain dir of the single store
  * @param {string} sourceDir  brain dir of the stray store
- * @param {{ apply?: boolean, repo?: string, tags?: string[]|string, rename?: Record<string,string>,
+ * @param {{ apply?: boolean, bindSame?: boolean, repo?: string, tags?: string[]|string, rename?: Record<string,string>,
  *   take?: string[], actor?: string }} [opts]
  * @returns {Promise<{ applied: boolean, imported: object[], same: object[], conflicts: object[], renamed: object[], taken: object[] }>}
  */
@@ -90,7 +90,9 @@ export async function mergeStore(targetDir, sourceDir, opts = {}) {
       continue;
     }
     if (target[name] === value) {
-      target[META_KEY].keys[name] = mergeSecretMeta(tMeta, {
+      // A store that was a copy of the global one says nothing about which keys
+      // the repo uses, so equal keys gain its binding only when asked.
+      if (opts.bindSame) target[META_KEY].keys[name] = mergeSecretMeta(tMeta, {
         repos: [...new Set([...(tMeta.repos || []), ...(sMeta.repos || []), ...bindRepo])],
         tags: [...new Set([...(tMeta.tags || []), ...(sMeta.tags || []), ...extraTags])],
       });

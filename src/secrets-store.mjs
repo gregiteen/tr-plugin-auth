@@ -481,9 +481,11 @@ export async function updateSecretMeta(brainDir, key, patch = {}, opts = {}) {
     throw new Error(`Secret not found: ${key}`);
   }
   const prev = secrets[META_KEY].keys[key] || {};
+  // updated_at dates the value; a binding-only change (keepUpdatedAt) must not
+  // make a stale value look fresh.
   secrets[META_KEY].keys[key] = mergeSecretMeta(prev, {
     ...patch,
-    updated_at: new Date().toISOString(),
+    ...(opts.keepUpdatedAt ? {} : { updated_at: new Date().toISOString() }),
     created_at: prev.created_at || new Date().toISOString(),
   });
   await saveSecrets(brainDir, secrets);

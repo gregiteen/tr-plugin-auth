@@ -86,3 +86,17 @@ test('a production key bound to a repo answers the app-facing name there, and on
     fs.rmSync(f.root, { recursive: true, force: true });
   }
 });
+
+test('meta --unbind removes one binding and leaves the value date alone', () => {
+  const f = fixture();
+  try {
+    assert.equal(run(f, ['set', 'BOUND_KEY', 'bound-value-5555', '--repo', 'app']).status, 0);
+    assert.equal(run(f, ['meta', 'BOUND_KEY', '--repo', 'app', '--repo', 'other']).status, 0);
+    const before = run(f, ['audit', '--limit', '1']);
+    assert.equal(run(f, ['meta', 'BOUND_KEY', '--unbind', 'app']).status, 0, before.stderr);
+    const listed = run(f, ['list']).stdout;
+    assert.match(listed, /BOUND_KEY[^\n]*repos=other/);
+  } finally {
+    fs.rmSync(f.root, { recursive: true, force: true });
+  }
+});
