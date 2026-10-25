@@ -31,3 +31,7 @@ coverage
 .agents/skills/
 .claude/skills/
 .hermes/skills/
+
+# The whole Total Recall brain is machine-local: config, memory, the meta-skill
+# copy and per-repo plugin installs. Each repo keeps its own brain, never in git.
+.agent/skills/total-recall/
