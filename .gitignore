@@ -17,3 +17,12 @@ coverage
 .agent/skills/total-recall/config/secrets.enc.bak-*
 .agent/skills/total-recall/config/leader.json
 .agent/skills/total-recall/*.pid
+
+# Total Recall brain private state (machine-local memory and derived indexes)
+.agent/skills/total-recall/memory-vault/
+.agent/skills/total-recall/memory-derived/
+.agent/skills/total-recall/memory-inbox/
+.agent/skills/total-recall/logs/
+.agent/skills/total-recall/sessions/
+.agent/skills/total-recall/scheduler/
+.agent/skills/total-recall/plugin-state/
