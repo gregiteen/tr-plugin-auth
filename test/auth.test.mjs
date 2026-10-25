@@ -124,6 +124,27 @@ describe('Auth CLI Operations', () => {
     const json = JSON.parse(res.stdout);
     assert.ok(json.rotated !== undefined);
   });
+
+  it('runs subcommands with --help cleanly without mutations or exceptions', () => {
+    for (const sub of ['status', 'audit', 'rotate', 'passkey', 'google', 'key', 'agent', 'password', 'session', 'probe']) {
+      const res = spawnSync('node', [CLI_PATH, sub, '--help'], { encoding: 'utf8' });
+      assert.equal(res.status, 0, `auth ${sub} --help exited with ${res.status}`);
+      assert.ok(res.stdout.toLowerCase().includes('usage:'), `auth ${sub} --help output did not include usage`);
+    }
+  });
+
+  it('formats human-readable text for auth key when --json is omitted', () => {
+    const res = spawnSync('node', [CLI_PATH, 'key'], { encoding: 'utf8' });
+    assert.equal(res.status, 0);
+    assert.ok(res.stdout.includes('Access Keys:'));
+  });
+
+  it('reports password state cleanly via auth password status', () => {
+    const res = spawnSync('node', [CLI_PATH, 'password', 'status', '--json'], { encoding: 'utf8' });
+    assert.equal(res.status, 0);
+    const json = JSON.parse(res.stdout);
+    assert.equal(typeof json.configured, 'boolean');
+  });
 });
 
 

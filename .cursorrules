@@ -16,7 +16,7 @@ Namespaces below run as `total-recall <namespace> [command]`; declarations do no
 
 Composed commands: `total-recall composable-cli library --json`.
 
-- **auth** v1.2.2 · active · `total-recall auth` [status | audit | rotate | passkey | google | probe | session | agent | secret | password | key]: Hardware WebAuthn biometric FI
+- **auth** v1.2.4 · active · `total-recall auth` [status | audit | rotate | passkey | google | probe | session | agent | secret | password | key]: Hardware WebAuthn biometric FI
 - **cli-agents** v0.2.0 · active · `total-recall cli-agents` [status | catalog | nodes | inspect | run-command | runtime | dispatch | docs-status | docs-refresh | docs-ensure | maintenance | setup | docs-sources | docs-read | docs-search]: Discover, configure, document
 - **code-quality** v0.2.2 · active · `total-recall code-quality` [report | snapshot | gate | config | detect | init]: Fail-closed deterministic code
 - **composable-cli** v0.2.2 · active · `total-recall composable-cli` [status | create | read | update | remove | list | show | history | rollback | test | promote | library]: Dynamic agent command composit
@@ -32,7 +32,7 @@ Composed commands: `total-recall composable-cli library --json`.
 - **image-generator** v0.1.2 · active · `total-recall image-generator` [generate | models]: Visual asset studio for brandi
 - **maps** v0.1.2 · active · `total-recall maps` [status | geocode | reverse | places | route | probe | token]: Location and mapping tools for
 - **marketing** v0.1.0 · active · `total-recall marketing` [status | brand | lint | seo-audit | links | campaigns]: Brand vision, copy compliance
-- **mesh** v0.2.3 · active · `total-recall mesh` [file | status | view | nodes | doctor | ssh | exec | access | ping | leader | enroll | preauthkey | policy | probe | token | presence | dispatch | server | grants]: Control-server mesh administra
+- **mesh** v0.2.4 · active · `total-recall mesh` [file | status | view | nodes | doctor | ssh | exec | access | ping | leader | enroll | preauthkey | policy | probe | token | presence | dispatch | server | grants]: Control-server mesh administra
 - **okf** v0.1.1 · active · `total-recall okf` [status | validate | schemas | probe | export | import | lint | project]: Open Knowledge Framework schem
 - **openclaw** v0.1.0 · active · `total-recall openclaw` [status | sync | channels | skills | gateway]: OpenClaw agent runtime: gatewa
 - **openwiki** v0.1.2 · active · `total-recall openwiki` [status | hubs | ingest | bootstrap | probe]: Multi-repo knowledge graph and

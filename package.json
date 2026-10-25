@@ -1,6 +1,6 @@
 {
   "name": "tr-plugin-auth",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "description": "White-label Total Recall auth plugin: Passkey biometric FIDO2 and Google OAuth2 authentication.",
   "type": "module",
   "main": "cli.mjs",
@@ -38,7 +38,7 @@
   },
   "devDependencies": {
     "supertest": "^7.3.1",
-    "total-recall-brain": "3.41.1",
+    "total-recall-brain": "3.41.2",
     "vitest": "^4.1.12"
   }
 }
