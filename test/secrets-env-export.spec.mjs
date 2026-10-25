@@ -173,4 +173,47 @@ describe('exportEnvToProject', () => {
       secretMatchesTarget({ key: 'K', repos: ['Some Project'] }, { projectPath: '/tmp/Some Project ' }),
     ).toBe(true);
   });
+
+  // The shared plugin folder links each plugin to its owner checkout, and
+  // export-env defaults its target to cwd. Running it from inside a plugin wrote
+  // a plaintext .env of the whole store into 30 plugin repositories, which are
+  // not applications and must never hold an application's secrets.
+  describe('refuses the shared plugin folder as a secret-projection target', () => {
+    let agentDir;
+    let previousAgentDir;
+
+    beforeEach(() => {
+      previousAgentDir = process.env.AGENT_DIR;
+      agentDir = tmpDir('tr-export-agent-');
+      process.env.AGENT_DIR = agentDir;
+    });
+
+    afterEach(() => {
+      if (previousAgentDir === undefined) delete process.env.AGENT_DIR;
+      else process.env.AGENT_DIR = previousAgentDir;
+    });
+
+    it('refuses the plugins directory itself', async () => {
+      const pluginsRoot = path.join(agentDir, 'skills', 'total-recall', 'plugins');
+      fs.mkdirSync(pluginsRoot, { recursive: true });
+      await expect(exportEnvToProject(brain, pluginsRoot, { dryRun: true })).rejects.toThrow(/shared plugin folder/);
+    });
+
+    it('refuses a plugin checkout reached through its shared symlink', async () => {
+      const pluginsRoot = path.join(agentDir, 'skills', 'total-recall', 'plugins');
+      fs.mkdirSync(pluginsRoot, { recursive: true });
+      const owner = tmpDir('tr-export-owner-');
+      fs.symlinkSync(owner, path.join(pluginsRoot, 'linked-plugin'));
+      await expect(exportEnvToProject(brain, owner, { dryRun: true })).rejects.toThrow(/plugin checkout/);
+    });
+
+    it('still exports to an ordinary application repository', async () => {
+      const pluginsRoot = path.join(agentDir, 'skills', 'total-recall', 'plugins');
+      fs.mkdirSync(pluginsRoot, { recursive: true });
+      await setSecret(brain, 'APP_ONLY_KEY', 'app-only-value-long-enough', { scope: 'global' });
+      const r = await exportEnvToProject(brain, project, { dryRun: true });
+      expect(r.count).toBeGreaterThan(0);
+      expect(fs.existsSync(path.join(project, '.env'))).toBe(false);
+    });
+  });
 });

@@ -61,6 +61,38 @@ export function mergeEnvManagedBlock(existing, managedBody) {
 }
 
 /**
+ * Refuse a shared plugin path as a secret-projection target.
+ *
+ * The shared plugin folder lives at `<agentDir>/skills/total-recall/plugins` and
+ * normally holds one symlink per plugin pointing at that plugin's owner
+ * checkout. A projection written there lands in a plugin repository, which is
+ * not an application and must never hold an application's secrets.
+ *
+ * @param {string} abs absolute, existing directory
+ */
+export function assertNotSharedPluginPath(abs) {
+  const agentDir = process.env.AGENT_DIR || process.env._TR_TEST_AGENT_DIR || path.join(os.homedir(), '.agent');
+  const pluginsRoot = path.join(agentDir, 'skills', 'total-recall', 'plugins');
+  const candidates = new Set([path.resolve(abs)]);
+  try { candidates.add(fs.realpathSync(abs)); } catch { /* unreadable path */ }
+  for (const candidate of candidates) {
+    if (candidate === pluginsRoot || candidate.startsWith(pluginsRoot + path.sep)) {
+      throw new Error(`Refusing to write secrets into the shared plugin folder: ${abs}. Name the application repository with --path.`);
+    }
+    let entries = [];
+    try { entries = fs.readdirSync(pluginsRoot, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      if (!entry.isSymbolicLink()) continue;
+      let target;
+      try { target = fs.realpathSync(path.join(pluginsRoot, entry.name)); } catch { continue; }
+      if (candidate === target || candidate.startsWith(target + path.sep)) {
+        throw new Error(`Refusing to write secrets into the plugin checkout ${target} (reached as ${abs}). Name the application repository with --path.`);
+      }
+    }
+  }
+}
+
+/**
  * Resolve a project slug from a filesystem path (last segment).
  * @param {string} projectPath
  */
@@ -194,6 +226,11 @@ export async function exportEnvToProject(brainDir, projectPath, opts = {}) {
   if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) {
     throw new Error(`Project path is not a directory: ${abs}`);
   }
+  // A secret projection belongs to a repository. The shared plugin folder links
+  // every plugin to its owner checkout, so exporting with the default cwd —
+  // inside a plugin — wrote a plaintext .env of the whole store into 30 plugin
+  // repositories. Refuse that target rather than requiring a flag to avoid it.
+  assertNotSharedPluginPath(abs);
 
   const filename = opts.filename || '.env';
   const target = {
