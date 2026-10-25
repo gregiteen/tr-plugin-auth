@@ -209,7 +209,7 @@ export async function deployEnvToRemote(brainDir, targetName, opts = {}) {
   }
 
   const existing = fetchRemoteFile(target, remoteFile);
-  const merged = mergeEnvManagedBlock(existing, projection.body);
+  const merged = mergeEnvManagedBlock(existing, projection.body, { partial: Boolean(opts.keys?.length) });
   writeRemoteFile(target, remoteFile, merged);
 
   let restarted = false;

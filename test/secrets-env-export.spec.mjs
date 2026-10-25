@@ -71,6 +71,41 @@ describe('mergeEnvManagedBlock', () => {
     expect(out).not.toContain('sk-old');
     expect(out.split(BEGIN).length - 1).toBe(1);
   });
+
+  it('removes a hand-managed copy of a key the block now defines', () => {
+    const existing = 'PORT=3000\nSTRIPE_SECRET_KEY=sk_live_old\nexport DATABASE_URL="postgres://old"\nKEEP=1\n';
+    const managed = `${BEGIN}\nSTRIPE_SECRET_KEY=sk_live_new\nDATABASE_URL=postgres://new\n${END}\n`;
+    const out = mergeEnvManagedBlock(existing, managed);
+    expect(out).not.toContain('sk_live_old');
+    expect(out).not.toContain('postgres://old');
+    expect(out.match(/^STRIPE_SECRET_KEY=/gm)).toHaveLength(1);
+    expect(out).toContain('PORT=3000');
+    expect(out).toContain('KEEP=1');
+  });
+
+  it('removes stale copies on both sides of an existing block', () => {
+    const existing = ['A_KEY=old-before', BEGIN, 'A_KEY=old-block', END, 'A_KEY=old-after', 'OTHER=1', ''].join('\n');
+    const out = mergeEnvManagedBlock(existing, `${BEGIN}\nA_KEY=new\n${END}\n`);
+    expect(out.match(/^A_KEY=/gm)).toEqual(['A_KEY=']);
+    expect(out).toContain('A_KEY=new');
+    expect(out).toContain('OTHER=1');
+  });
+
+  it('keeps the previous block entries on a partial deploy', () => {
+    const existing = ['PORT=3000', BEGIN, 'OPENAI_API_KEY=sk-keep', 'STRIPE_SECRET_KEY=sk_live_old', END, ''].join('\n');
+    const out = mergeEnvManagedBlock(existing, `${BEGIN}\nSTRIPE_SECRET_KEY=sk_live_new\n${END}\n`, { partial: true });
+    expect(out).toContain('OPENAI_API_KEY=sk-keep');
+    expect(out).toContain('STRIPE_SECRET_KEY=sk_live_new');
+    expect(out).not.toContain('sk_live_old');
+    expect(out.split(BEGIN).length - 1).toBe(1);
+    expect(out.indexOf('OPENAI_API_KEY')).toBeLessThan(out.indexOf(END));
+  });
+
+  it('drops the previous block entries on a full export', () => {
+    const existing = [BEGIN, 'REMOVED_FROM_STORE=x', END, ''].join('\n');
+    const out = mergeEnvManagedBlock(existing, `${BEGIN}\nKEPT=y\n${END}\n`);
+    expect(out).not.toContain('REMOVED_FROM_STORE');
+  });
 });
 
 describe('secretMatchesTarget / projectSlugFromPath', () => {

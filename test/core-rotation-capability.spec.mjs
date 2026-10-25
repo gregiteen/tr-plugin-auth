@@ -53,6 +53,16 @@ describe('getRotationPlan — every key gets a method', () => {
     expect(getRotationPlan('DEVELOPER_SSH_KEY').class).toBe('manual');
   });
 
+  it('rolls a provider-issued webhook secret in the console instead of minting it', () => {
+    const p = getRotationPlan('STRIPE_WEBHOOK_SECRET');
+    expect(p.class).toBe('provider_browser');
+    expect(p.provider).toBe('stripe');
+    expect(p.console_url).toBe('https://dashboard.stripe.com/webhooks');
+    expect(p.high_risk).toBe(true);
+    // A webhook secret the app chooses itself is still minted locally.
+    expect(getRotationPlan('INTERNAL_WEBHOOK_SECRET').class).toBe('self_generated');
+  });
+
   it('flags Stripe as high risk', () => {
     const p = getRotationPlan('STRIPE_SECRET_KEY');
     expect(p.provider).toBe('stripe');
