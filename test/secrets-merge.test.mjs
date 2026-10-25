@@ -97,15 +97,28 @@ test('equal keys gain the binding only with bindSame', async () => {
 test('datesFromSource restores an older value date only where the value is identical', async () => {
   const s = await stores();
   try {
-    const { updateSecretMeta } = await import('../src/secrets-store.mjs');
     const before = (await meta(s.source, 'SHARED_SAME')).updated_at;
-    await updateSecretMeta(s.target, 'SHARED_SAME', { notes: 'bumps the date' });
-    await updateSecretMeta(s.target, 'DIFFERS', { notes: 'bumps the date' });
+    // Re-setting an unchanged value bumps its date, the way the bad label edits did.
+    await setSecret(s.target, 'SHARED_SAME', 'same-value-1111', { provider: 'p' });
+    await setSecret(s.target, 'DIFFERS', 'target-value-2222', { provider: 'p' });
     const bumpedDiffers = (await meta(s.target, 'DIFFERS')).updated_at;
     const r = await mergeStore(s.target, s.source, { datesFromSource: true, apply: true });
     assert.equal(r.redated, 1);
     assert.equal((await meta(s.target, 'SHARED_SAME')).updated_at, before);
     assert.equal((await meta(s.target, 'DIFFERS')).updated_at, bumpedDiffers);
+  } finally {
+    fs.rmSync(s.root, { recursive: true, force: true });
+  }
+});
+
+test('metadata writes never move the value date', async () => {
+  const s = await stores();
+  try {
+    const { updateSecretMeta } = await import('../src/secrets-store.mjs');
+    const before = (await meta(s.target, 'DIFFERS')).updated_at;
+    await updateSecretMeta(s.target, 'DIFFERS', { tracking_status: 'ok', tags: ['x'], scope: 'global' });
+    const row = await meta(s.target, 'DIFFERS');
+    assert.equal(row.updated_at, before);
   } finally {
     fs.rmSync(s.root, { recursive: true, force: true });
   }

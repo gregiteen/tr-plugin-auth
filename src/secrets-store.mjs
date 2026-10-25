@@ -481,13 +481,13 @@ export async function updateSecretMeta(brainDir, key, patch = {}, opts = {}) {
     throw new Error(`Secret not found: ${key}`);
   }
   const prev = secrets[META_KEY].keys[key] || {};
-  // updated_at dates the value; a binding-only change (keepUpdatedAt) must not
-  // make a stale value look fresh.
-  secrets[META_KEY].keys[key] = mergeSecretMeta(prev, {
-    ...patch,
-    ...(opts.keepUpdatedAt ? {} : { updated_at: new Date().toISOString() }),
-    created_at: prev.created_at || new Date().toISOString(),
-  });
+  // updated_at dates the value (set, rotate). A metadata write — labels, account
+  // sync, tracking — records meta_updated_at instead, so it never makes a stale
+  // value look fresh or pushes back its rotation.
+  secrets[META_KEY].keys[key] = {
+    ...mergeSecretMeta(prev, { ...patch, created_at: prev.created_at || new Date().toISOString() }),
+    meta_updated_at: new Date().toISOString(),
+  };
   await saveSecrets(brainDir, secrets);
   appendAudit(brainDir, {
     action: 'meta',

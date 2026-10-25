@@ -15,8 +15,11 @@ import { mergeSecretMeta, normalizeReposBinding, normalizeTags } from './secrets
 
 const KEY_PATTERN = /^[a-zA-Z][a-zA-Z0-9_.-]*$/;
 
+/** Values can be strings or JSON (account lists); compare by content, not reference. */
+const sameValue = (a, b) => (typeof a === 'string' || typeof b === 'string' ? a === b : JSON.stringify(a) === JSON.stringify(b));
+
 function fingerprint(value) {
-  return crypto.createHash('sha256').update(String(value)).digest('hex').slice(0, 12);
+  return crypto.createHash('sha256').update(typeof value === 'string' ? value : JSON.stringify(value)).digest('hex').slice(0, 12);
 }
 
 /** The metadata worth showing an operator to decide a conflict. */
@@ -77,7 +80,7 @@ export async function mergeStore(targetDir, sourceDir, opts = {}) {
     const tMeta = target[META_KEY].keys[name] || {};
 
     if (rename[key]) {
-      if (exists && target[name] !== value) throw new Error(`Rename target ${name} already holds a different value`);
+      if (exists && !sameValue(target[name], value)) throw new Error(`Rename target ${name} already holds a different value`);
       target[name] = value;
       target[META_KEY].keys[name] = mergeSecretMeta({ ...sMeta, ...tMeta }, { ...withBinding(sMeta), scope: 'global', created_at: sMeta.created_at || now, updated_at: now, notes: sMeta.notes || `merged from ${key}`, provides: key });
       report.renamed.push({ from: key, to: name, ...summary(sMeta, value) });
@@ -89,7 +92,7 @@ export async function mergeStore(targetDir, sourceDir, opts = {}) {
       report.imported.push({ key: name, ...summary(sMeta, value) });
       continue;
     }
-    if (target[name] === value) {
+    if (sameValue(target[name], value)) {
       // A store that was a copy of the global one says nothing about which keys
       // the repo uses, so equal keys gain its binding only when asked.
       if (opts.bindSame) target[META_KEY].keys[name] = mergeSecretMeta(tMeta, {

@@ -1099,8 +1099,7 @@ export default async function secretCli(argv) {
           if (patch.monthly_cap_usd == null) patch.monthly_cap_usd = p.default_monthly_cap_usd;
         }
       }
-      const bindingOnly = Object.keys(patch).every((k) => ['repos', 'tags', 'provides', 'scope'].includes(k));
-      const row = await updateSecretMeta(brainDir, opts.key, patch, { actor: 'cli', keepUpdatedAt: bindingOnly });
+      const row = await updateSecretMeta(brainDir, opts.key, patch, { actor: 'cli' });
       console.log(`\n  ✅ Meta updated: ${opts.key}`);
       console.log(`     provider=${row.provider} tier=${row.subscription_tier} repos=${(row.repos || []).join(',') || '-'}`);
       console.log(`     monthly_cost=$${row.monthly_cost_usd ?? '-'} cap=$${row.monthly_cap_usd ?? '-'}`);
