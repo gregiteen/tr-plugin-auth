@@ -35,3 +35,7 @@ coverage
 # The whole Total Recall brain is machine-local: config, memory, the meta-skill
 # copy and per-repo plugin installs. Each repo keeps its own brain, never in git.
 .agent/skills/total-recall/
+
+# Hermes reads memories only from ~/.hermes/memories (its own notes store);
+# it gets Total Recall rules from AGENTS.md. Nothing here is read.
+.hermes/memories/
