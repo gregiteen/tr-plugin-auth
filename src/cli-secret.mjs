@@ -237,7 +237,6 @@ function printHelp() {
       --path <dir>        Single repo (default: every project-registry path)
       --filename .env     File to compare (default .env; server/<name> also checked)
       --strict            Exit 1 on any drift or unadopted key
-      --layer project     Compare against the project-local store (default: global)
     import-env            Import selected local .env credentials into auth
       --all / --file / --overwrite / --dry-run
     catalog               Full catalog: keys, providers, usage, rotation, cost, tracking
@@ -516,8 +515,7 @@ function parseArgs(args) {
         out.path = args[++i];
         break;
       case '--layer':
-        out.layer = args[++i];
-        break;
+        throw new Error('Secrets have one store; --layer does not apply');
       case '--all-projects':
         out.allProjects = true;
         break;
@@ -534,9 +532,10 @@ function parseArgs(args) {
         out.replaceAll = true;
         break;
       case '--rename': {
-        // Write a store key under the variable name an app expects. Production
-        // apps read TELNYX_API_KEY, but each app must own a distinct credential
-        // in the store (FESTECH_TELNYX_API_KEY, ULTRACHAT_TELNYX_API_KEY, ...).
+        // Write a store key under the variable name an app expects. An app
+        // reads the provider's plain variable name, but each app must own a
+        // distinct credential in the store, so prefix the store key per app
+        // (for example APP_A_PROVIDER_KEY, APP_B_PROVIDER_KEY, ...).
         const spec = String(args[++i] || '');
         for (const pair of spec.split(',')) {
           const [from, to] = pair.split('=').map((v) => (v || '').trim());
@@ -635,6 +634,11 @@ function parseArgs(args) {
   return out;
 }
 
+/** The host's single secrets store; TR_SECRETS_BRAIN is the only override (deploy/ops/tests). */
+export function secretsStoreDir() {
+  return process.env.TR_SECRETS_BRAIN || resolveBrainDir('global');
+}
+
 /** Id of the project the command runs in (created on first use), or null outside a project. */
 function currentProjectId() {
   try {
@@ -647,19 +651,26 @@ function currentProjectId() {
 
 export default async function secretCli(argv) {
   const { layer, remainingArgs } = parseLayerFlag(argv);
-  const opts = parseArgs(remainingArgs);
+  let opts;
+  try {
+    opts = parseArgs(remainingArgs);
+  } catch (err) {
+    console.error(`❌ ${err.message}`);
+    process.exit(1);
+  }
   if (opts.help || !opts.command) {
     printHelp();
     return;
   }
 
-  let brainDir;
-  try {
-    brainDir = process.env.TR_SECRETS_BRAIN || process.env.TR_BRAIN || resolveBrainDir(layer);
-  } catch (err) {
-    console.error(`❌ ${err.message}`);
+  // One store per host. A project brain in the cwd never selects a different
+  // secrets.enc: that is how per-repo stores appeared and drifted from the real
+  // one. Repo binding lives in each key's metadata (`meta <key> --repo`).
+  if (layer === 'project') {
+    console.error('❌ Secrets have one store; --project does not apply. Bind a key to a repo with `auth secret meta <key> --repo <name>`.');
     process.exit(1);
   }
+  const brainDir = secretsStoreDir();
 
   if (opts.stdin) {
     if (!['set', 'rotate', 'rekey'].includes(opts.command)) {
@@ -1515,14 +1526,9 @@ export default async function secretCli(argv) {
     if (opts.command === 'diff-env') {
       const { diffEnvAgainstStore, resolveEnvFiles } = await import('./secrets-env-diff.mjs');
       const { loadProjectRegistry } = await import('./secrets-env-export.mjs');
-      const { globalBrainDir } = await import('./config.mjs');
 
-      // Compare against the GLOBAL store, not whichever layer the cwd resolves
-      // to. A repo with its own .agent/ shadows the global store, so running
-      // this from inside one would diff .env files against a project-local
-      // store and report drift that is really just two different stores —
-      // which is how the real drift stayed invisible. --layer project opts in.
-      const compareBrainDir = opts.layer === 'project' ? brainDir : globalBrainDir;
+      // Always the single store: a repo's own .agent/ never selects another one.
+      const compareBrainDir = brainDir;
 
       const roots = opts.path
         ? [path.resolve(opts.path)]

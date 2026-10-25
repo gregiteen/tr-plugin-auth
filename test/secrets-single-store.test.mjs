@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+// Regression: `auth secret` used to resolve its store with the auto layer, so
+// running it inside any repo that had a project brain wrote that repo's own
+// secrets.enc. Eleven stores grew that way and drifted apart. There is one store.
+const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const CLI = pathToFileURL(path.join(PLUGIN_ROOT, 'src', 'cli-secret.mjs')).href;
+
+function fixture() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-one-store-'));
+  const home = path.join(root, 'home');
+  const project = path.join(root, 'work', 'app');
+  const projectBrain = path.join(project, '.agent', 'skills', 'total-recall');
+  fs.mkdirSync(path.join(home, '.agent', 'skills', 'total-recall'), { recursive: true });
+  fs.mkdirSync(projectBrain, { recursive: true });
+  fs.writeFileSync(path.join(projectBrain, 'SKILL.md'), '# project brain\n');
+  return { root, home, project, globalBrain: path.join(home, '.agent', 'skills', 'total-recall'), projectBrain };
+}
+
+function run(f, args) {
+  // No AGENT_DIR or TR_SECRETS_BRAIN: those pin the store and would hide the bug.
+  return spawnSync(process.execPath, ['--input-type=module', '-e', `const m = await import(${JSON.stringify(CLI)}); await m.default(${JSON.stringify(args)});`], {
+    cwd: f.project,
+    encoding: 'utf8',
+    env: {
+      PATH: process.env.PATH,
+      HOME: f.home,
+      TR_PACKAGE_ROOT: path.join(PLUGIN_ROOT, 'node_modules', 'total-recall-brain'),
+      TR_SECRETS_PASSWORD: 'single-store-fixture-password',
+      TR_SECRETS_NO_KEYCHAIN: '1',
+      TR_ENV_FILE: '/nonexistent/single-store.env',
+    },
+  });
+}
+
+test('a project brain in the cwd never gets its own secrets store', () => {
+  const f = fixture();
+  try {
+    const r = run(f, ['set', 'ONE_STORE_FIXTURE_KEY', 'fixture-value-123456']);
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(fs.existsSync(path.join(f.globalBrain, 'config', 'secrets.enc')), 'the global store holds the key');
+    assert.equal(fs.existsSync(path.join(f.projectBrain, 'config', 'secrets.enc')), false, 'no per-repo store was created');
+  } finally {
+    fs.rmSync(f.root, { recursive: true, force: true });
+  }
+});
+
+test('--project and --layer are refused for secrets', () => {
+  const f = fixture();
+  try {
+    const project = run(f, ['list', '--project']);
+    assert.notEqual(project.status, 0);
+    assert.match(project.stderr, /one store/);
+    const layer = run(f, ['diff-env', '--layer', 'project']);
+    assert.notEqual(layer.status, 0);
+    assert.match(layer.stderr, /one store/);
+    assert.equal(fs.existsSync(path.join(f.projectBrain, 'config', 'secrets.enc')), false);
+  } finally {
+    fs.rmSync(f.root, { recursive: true, force: true });
+  }
+});

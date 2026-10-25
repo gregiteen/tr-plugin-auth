@@ -4,6 +4,11 @@
 
 * [Total Recall Command & Architecture Help Reference](./concepts/cli-help-reference.md) - Total Recall Command & Architecture Help Reference
 
+# Fact
+
+* [Auth plugin](./facts/repo-tr-plugin-auth-readme.md) - Auto-ingested from tr-plugin-auth/README.md
+* [DESIGN.md — Auth & Secrets](./facts/repo-tr-plugin-auth-ui-design.md) - Auto-ingested from tr-plugin-auth/ui/DESIGN.md
+
 # Invariant
 
 * [Total Recall Core Operating Protocol](./invariants/operating-instructions.md) - The absolute operating protocol for agents using Total Recall: SSSS-governed memory, CLI-first mutations, no external database.

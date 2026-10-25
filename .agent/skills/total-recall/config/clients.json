@@ -1,0 +1,58 @@
+{
+  "clients": {
+    "claude-code": {
+      "label": "Claude Code",
+      "mode": "symlink",
+      "projectionPath": "/Users/gregoryiteen/github/tr-plugin-auth/CLAUDE.md",
+      "connectedAt": "2026-10-25T03:07:52.296Z"
+    },
+    "codex": {
+      "label": "Codex",
+      "mode": "symlink",
+      "projectionPath": "/Users/gregoryiteen/github/tr-plugin-auth/AGENTS.md",
+      "connectedAt": "2026-10-25T03:07:52.524Z"
+    },
+    "antigravity": {
+      "label": "Antigravity",
+      "mode": "symlink",
+      "projectionPath": "/Users/gregoryiteen/github/tr-plugin-auth/.agents/rules/AGENTS.md",
+      "connectedAt": "2026-10-25T03:07:52.760Z"
+    },
+    "cursor": {
+      "label": "Cursor",
+      "mode": "file",
+      "projectionPath": "/Users/gregoryiteen/github/tr-plugin-auth/.cursor/rules/total-recall.mdc",
+      "connectedAt": "2026-10-25T03:07:52.984Z"
+    },
+    "dsh": {
+      "label": "DeepSeek Harness (dsh)",
+      "mode": "dsh",
+      "projectionPath": "/Users/gregoryiteen/github/tr-plugin-auth/AGENTS.md",
+      "connectedAt": "2026-10-25T03:07:53.202Z"
+    },
+    "grok": {
+      "label": "Grok Build (xAI)",
+      "mode": "symlink",
+      "projectionPath": "/Users/gregoryiteen/github/tr-plugin-auth/AGENTS.md",
+      "connectedAt": "2026-10-25T03:07:53.423Z"
+    },
+    "muse": {
+      "label": "Muse Code",
+      "mode": "symlink",
+      "projectionPath": "/Users/gregoryiteen/github/tr-plugin-auth/AGENTS.md",
+      "connectedAt": "2026-10-25T03:07:53.640Z"
+    },
+    "pi": {
+      "label": "Pi Coding Agent",
+      "mode": "global-symlink",
+      "projectionPath": "/Users/gregoryiteen/.pi/agent/AGENTS.md",
+      "connectedAt": "2026-10-25T03:07:53.868Z"
+    },
+    "hermes": {
+      "label": "Hermes Agent",
+      "mode": "hermes",
+      "projectionPath": "/Users/gregoryiteen/github/tr-plugin-auth/.hermes/memories/MEMORY.md",
+      "connectedAt": "2026-10-25T03:07:54.084Z"
+    }
+  }
+}

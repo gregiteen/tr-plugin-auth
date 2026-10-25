@@ -10,9 +10,27 @@
       "text": "**Total Recall Command & Architecture Help Reference**\n_concepts_"
     },
     {
-      "id": "operating-instructions",
+      "id": "repo-tr-plugin-auth-readme",
       "x": 300,
       "y": 0,
+      "width": 240,
+      "height": 60,
+      "type": "text",
+      "text": "**Auth plugin**\n_facts_"
+    },
+    {
+      "id": "repo-tr-plugin-auth-ui-design",
+      "x": 600,
+      "y": 0,
+      "width": 240,
+      "height": 60,
+      "type": "text",
+      "text": "**DESIGN.md — Auth & Secrets**\n_facts_"
+    },
+    {
+      "id": "operating-instructions",
+      "x": 0,
+      "y": 90,
       "width": 240,
       "height": 60,
       "type": "text",
@@ -20,7 +38,7 @@
     },
     {
       "id": "always-websearch-gap",
-      "x": 0,
+      "x": 300,
       "y": 90,
       "width": 240,
       "height": 60,
@@ -29,7 +47,7 @@
     },
     {
       "id": "topic-research-sop",
-      "x": 300,
+      "x": 600,
       "y": 90,
       "width": 240,
       "height": 60,

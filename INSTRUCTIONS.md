@@ -1,6 +1,6 @@
 <!-- BEGIN INJECTED ACTIVE DIRECTIVES: do not edit by hand; rebuilt by total-recall surface -->
 ## TOTAL RECALL CLI — USE IT FOR EVERYTHING (run `total-recall <command> --help` before guessing)
-- Built-in commands: `app` · `init` · `setup` · `start` · `startup` · `deploy` · `doctor` · `backup` · `dream` · `lint` · `daemon` · `restore` · `upgrade` · `update` · `friction` · `chat` · `status` · `remember` · `forget` · `edit` · `recall` · `context` · `rules` · `search` · `research` · `proposals` · `proposal` · `task` · `share` · `generate-pat` · `key` · `keys` · `pat` · `hash-password` · `reset-password` · `compile` · `rebuild` · `snapshot` · `migrate` · `backfill` · `ingest` · `import` · `connect` · `sync` · `relay` · `uninstall` · `map` · `brain` · `config` · `skill` · `project-id` · `api` · `brief` · `group` · `groups` · `help` · `collab` · `command` · `export` · `harness` · `watch` · `agent` · `agents` · `new` · `plugin` · `plugins` · `scaffold` · `scaffold-plugin`
+- Built-in commands: `app` · `init` · `setup` · `start` · `startup` · `deploy` · `doctor` · `backup` · `dream` · `lint` · `daemon` · `restore` · `upgrade` · `update` · `friction` · `chat` · `status` · `remember` · `forget` · `edit` · `recall` · `context` · `context-stats` · `rules` · `search` · `research` · `proposals` · `proposal` · `task` · `share` · `generate-pat` · `key` · `keys` · `pat` · `hash-password` · `reset-password` · `compile` · `rebuild` · `snapshot` · `migrate` · `backfill` · `ingest` · `import` · `connect` · `sync` · `relay` · `uninstall` · `map` · `brain` · `config` · `skill` · `project-id` · `api` · `brief` · `group` · `groups` · `help` · `collab` · `command` · `export` · `harness` · `watch` · `agent` · `agents` · `new` · `plugin` · `plugins` · `scaffold` · `scaffold-plugin`
 - Memory: `context "<task>" --action <a>` · `recall "<q>" --local` · `remember <category> "<text>" --global|--project` · `edit <slug>` · `compile` · `brief` · `status` / `doctor`
 - CREDENTIALS GO THROUGH THE AUTH PLUGIN ONLY (Total Recall has no native secrets store; never hand-roll curl/sed/ssh for keys): `auth secret list|get <K>|set <K> --stdin|rotate <K> --stdin|--from-clipboard [--remote <t>]|rotate-auto <K>|rotation-due|shared|meta|catalog|audit|diff-env|export-env`; remote targets: `auth secret remote add|list|deploy <t> [--keys a,b] [--dry-run]`. The store follows `TR_SECRETS_BRAIN`.
 - Auth: `auth status|audit|key list|issue|revoke|password set --stdin|passkey|google status`
@@ -16,40 +16,40 @@ Namespaces below run as `total-recall <namespace> [command]`; declarations do no
 
 Composed commands: `total-recall composable-cli library --json`.
 
-- **auth** v1.0.1 · active · `total-recall auth` [status | audit | rotate | passkey | google | probe | session | secret | password | key]: Hardware WebAuthn biometric FI
+- **auth** v1.2.1 · active · `total-recall auth` [status | audit | rotate | passkey | google | probe | session | agent | secret | password | key]: Hardware WebAuthn biometric FI
 - **cli-agents** v0.2.0 · active · `total-recall cli-agents` [status | catalog | nodes | inspect | run-command | runtime | dispatch | docs-status | docs-refresh | docs-ensure | maintenance | setup | docs-sources | docs-read | docs-search]: Discover, configure, document
-- **code-quality** v0.2.1 · active · `total-recall code-quality` [report | snapshot | gate | config | detect | init]: Fail-closed deterministic code
-- **composable-cli** v0.2.1 · active · `total-recall composable-cli` [status | create | read | update | remove | list | show | history | rollback | test | promote | library]: Dynamic agent command composit
+- **code-quality** v0.2.2 · active · `total-recall code-quality` [report | snapshot | gate | config | detect | init]: Fail-closed deterministic code
+- **composable-cli** v0.2.2 · active · `total-recall composable-cli` [status | create | read | update | remove | list | show | history | rollback | test | promote | library]: Dynamic agent command composit
+- **embeddings** v0.1.0 · active · `total-recall embeddings` [status | models | pull | benchmark | coverage]: Local embedding model manageme
+- **git-sentinel** v1.1.2 · active · `total-recall git-sentinel` [audit | diff]: Worktree hygiene, branch inspe
+- **mesh** v0.2.2 · active · `total-recall mesh` [file | status | view | nodes | doctor | ssh | exec | access | ping | leader | enroll | preauthkey | policy | probe | token | presence | dispatch | server | grants]: Control-server mesh administra
+- **openwiki** v0.1.1 · active · `total-recall openwiki` [status | hubs | ingest | probe]: Multi-repo knowledge graph and
+- **security** v0.3.2 · active · `total-recall security` [platforms | device | android | machine | network | fleet | status | audit | scan | harden | plugins | secure-all | encrypt | decrypt | probe | token | challenge | bot-mitigate | site-audit | site-shield]: Machine and device security as
 - **creative-search** v2.1.1 · active · `total-recall csearch` [config | query | health | engines | categories | deep | remember | stats]: SearXNG-powered creative metas
-- **decision** v0.2.1 · active · `total-recall decision` [status | run | sets | log | test]: Typed decisions (choice, binar
+- **decision** v0.1.2 · active · `total-recall decision` [status | run | sets | log | test]: Typed decisions (choice, binar
 - **deploy** v0.2.0 · active · `total-recall deploy` [status | stage | switch | release | rollback | retire | providers | probe | token | optimize | optimize-clean]: Zero-downtime multi-provider d
 - **design** v0.2.1 · active · `total-recall design` [status | tokens | css | tailwind]: Design system synthesis, token
 - **domains** v0.3.1 · active · `total-recall domains` [status | check | token | settings | view | set | list | info | add | update | remove | config | verification | claim | apex-projects | records | record | record-add | record-update | record-rm | search | availability | availability-bulk | price | price-bulk | buy | buy-many | renew | transfer-in | transfer-status | auth-code | auto-renew | nameservers | contact-schema | contact-status | order | tlds | tld | tld-price | project-list | project-get | project-add | project-update | project-remove | project-verify | project-move | certs | cert | cert-issue | cert-upload | cert-rm]: Unified Vercel DNS management,
-- **dsh** v1.1.1 · active · `total-recall dsh` [status | sessions | tools | models | model | plugins]: DeepSeek Harness (DSH) integra
-- **embeddings** v0.1.0 · active · `total-recall embeddings` [status | models | pull | benchmark | coverage]: Local embedding model manageme
-- **git-sentinel** v1.2.1 · active · `total-recall git-sentinel` [audit | diff]: Worktree hygiene, branch inspe
+- **dsh** v1.1.2 · active · `total-recall dsh` [status | sessions | tools | models | model | plugins]: DeepSeek Harness (DSH) integra
 - **hermes** v0.1.0 · active · `total-recall hermes` [status | dispatch | gateway | skills | plugins | auth]: Hermes Agent runtime: monitor
-- **image-generator** v0.2.1 · active · `total-recall image-generator` [generate | models]: Visual asset studio for brandi
-- **maps** v0.1.1 · active · `total-recall maps` [status | geocode | reverse | places | route | probe | token]: Location and mapping tools for
+- **image-generator** v0.1.2 · active · `total-recall image-generator` [generate | models]: Visual asset studio for brandi
+- **maps** v0.1.2 · active · `total-recall maps` [status | geocode | reverse | places | route | probe | token]: Location and mapping tools for
 - **marketing** v0.1.0 · active · `total-recall marketing` [status | brand | lint | seo-audit | links | campaigns]: Brand vision, copy compliance
-- **mesh** v0.2.1 · active · `total-recall mesh` [status | view | nodes | doctor | ssh | exec | access | ping | leader | enroll | preauthkey | policy | probe | token | presence | dispatch | server | grants]: Control-server mesh administra
 - **okf** v0.1.1 · active · `total-recall okf` [status | validate | schemas | probe]: Open Knowledge Framework schem
 - **openclaw** v0.1.0 · active · `total-recall openclaw` [status | sync | channels | skills | gateway]: OpenClaw agent runtime: gatewa
-- **openwiki** v0.1.1 · active · `total-recall openwiki` [status | hubs | ingest | probe]: Multi-repo knowledge graph and
-- **operator-alerts** v1.1.1 · active · `total-recall alerts` [send | test | config | log]: Operator alert dispatcher acro
+- **operator-alerts** v1.0.2 · active · `total-recall alerts` [send | test | config | log]: Operator alert dispatcher acro
 - **phone** v0.1.1 · active · `total-recall phone` [session | numbers | status | jobs | health | run | call | message | contact | voicemail | agent | settings | compliance]: Telephony, direct line invento
 - **phone-companion** v0.3.1 · active · `total-recall phone-companion` [status | download | start | notify]: Gro CRM mobile companion (http
-- **security** v0.3.1 · active · `total-recall security` [platforms | device | android | machine | network | fleet | status | audit | scan | harden | plugins | secure-all | encrypt | decrypt | probe | token | challenge | bot-mitigate | site-audit | site-shield]: Machine and device security as
-- **signing** v0.3.1 · active · `total-recall signing` [status | admin-api | account | token]: Digital agreement signing engi
-- **skill-manager** v1.1.0 · active · `total-recall skill-manager` [configure | status | audit | optimize | route]: Conservative skill optimizatio
+- **signing** v0.2.2 · active · `total-recall signing` [status | admin-api | account | token]: Digital agreement signing engi
+- **skill-manager** v1.1.3 · active · `total-recall skill-manager` [configure | status | audit | optimize | route]: Conservative skill optimizatio
 - **sticker-generator** v1.0.1 · active · `total-recall sticker-generator` [status | catalog | generate | upscale | quote | submit | orders]: High-quality sticker generator
-- **stripe** v0.1.2 · active · `total-recall stripe` [status | checkout | payment-intent | webhook | refund | probe | token]: Payment processing, checkout s
-- **system-monitor** v1.2.1 · active · `total-recall system-monitor` [status | sample]: Host load and memory telemetry
+- **stripe** v0.1.3 · active · `total-recall stripe` [status | checkout | payment-intent | webhook | refund | probe | token]: Payment processing, checkout s
+- **system-monitor** v1.1.2 · active · `total-recall system-monitor` [status | sample | nodes | fleet]: Host load and memory telemetry
 - **text** v0.1.1 · active · `total-recall text` [threads | get | cancel | numbers | ingest | status | send | history | verify]: Direct SMS/MMS messaging, numb
 - **tickets** v0.1.1 · active · `total-recall tickets` [status | tiers | list | issue | hold | scan | verify | summary | pass]: Tiered ticket types, holds, re
-- **tr-transcribe** v0.2.1 · active · `total-recall tr-transcribe` [status | transcribe]: Speech-to-text audio file tran
-- **translator** v0.1.1 · active · `total-recall translator` [status | locales | scan | translate | probe | token]: Automated multilingual transla
-- **user-automations** v1.0.1 · active · `total-recall user-automations` [list]: Shows installed scheduled plug
+- **tr-transcribe** v0.1.2 · active · `total-recall tr-transcribe` [status | transcribe]: Speech-to-text audio file tran
+- **translator** v0.1.2 · active · `total-recall translator` [status | locales | scan | translate | probe | token]: Automated multilingual transla
+- **user-automations** v1.0.3 · active · `total-recall user-automations` [list]: Shows installed scheduled plug
 
 
 
@@ -138,6 +138,36 @@ The total-recall domains (Holy MX) plugin resolves VERCEL_API_TOKEN via 'total-r
 ### Development now runs on the Mac mini. [invariants-0c4d4899]
 
 Development now runs on the Mac mini. Verify host identity and run test gates directly in its isolated checkout; never route the mini through cloud or SSH back to itself.
+
+---
+
+### No plugin templates ever: every plugin card is a bespoke hand-authored interface derived from... [invariants-297721bb]
+
+No plugin templates ever: every plugin card is a bespoke hand-authored interface derived from that plugin's own brand and function. Never declare or render card_layout templates or a shared widget vocabulary, and never use an automated script to generate plugin UI.
+
+---
+
+### Plugins may have multiple screens the operator flips through, and the plugin itself defines... [invariants-2d38fb37]
+
+Plugins may have multiple screens the operator flips through, and the plugin itself defines those screens. Never auto-generate one screen per CLI subcommand or impose any host-defined screen set.
+
+---
+
+### No shared fixtures for plugins: each plugin repository owns its own manifest, tests and card. [invariants-4de4aab1]
+
+No shared fixtures for plugins: each plugin repository owns its own manifest, tests and card. Never keep a second copy of a plugin definition in fixtures, and never share a fixture set between plugins.
+
+---
+
+### Never use an automated script or generator to build, scaffold or bulk-edit plugin UI or plugin... [invariants-b6e8fcac]
+
+Never use an automated script or generator to build, scaffold or bulk-edit plugin UI or plugin manifests. Every plugin card is authored by hand, individually, from that plugin's own function and brand.
+
+---
+
+### Plugins whose function is host or machine state must work across every machine on the mesh, not... [invariants-f1e68fca]
+
+Plugins whose function is host or machine state must work across every machine on the mesh, not just the local host. Fleet-wide scope is the point; a single-machine view is incomplete.
 
 ---
 

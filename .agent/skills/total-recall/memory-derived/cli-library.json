@@ -4,7 +4,7 @@
     {
       "id": "auth",
       "name": "Auth & Secrets",
-      "version": "1.0.1",
+      "version": "1.2.1",
       "scope": "project",
       "valid": true,
       "errors": [],
@@ -76,6 +76,14 @@
           "timeoutMs": null
         },
         {
+          "name": "agent",
+          "description": "Sign in an agent CLI that authenticates on its own terminal",
+          "effect": "destructive",
+          "output": null,
+          "args": null,
+          "timeoutMs": null
+        },
+        {
           "name": "secret",
           "description": "Manage and inspect auth secrets in the Total Recall store",
           "effect": "write",
@@ -122,7 +130,7 @@
       "id": "cli-agents",
       "name": "Command Fleet",
       "version": "0.2.0",
-      "scope": "global",
+      "scope": "project",
       "valid": true,
       "errors": [],
       "activation": {
@@ -355,8 +363,8 @@
     {
       "id": "code-quality",
       "name": "Code Quality Gates",
-      "version": "0.2.1",
-      "scope": "global",
+      "version": "0.2.2",
+      "scope": "project",
       "valid": true,
       "errors": [],
       "activation": {
@@ -449,8 +457,8 @@
     {
       "id": "composable-cli",
       "name": "Composable CLI",
-      "version": "0.2.1",
-      "scope": "global",
+      "version": "0.2.2",
+      "scope": "project",
       "valid": true,
       "errors": [],
       "activation": {
@@ -691,7 +699,7 @@
     {
       "id": "decision",
       "name": "Decisions",
-      "version": "0.2.1",
+      "version": "0.1.2",
       "scope": "global",
       "valid": true,
       "errors": [],
@@ -1514,7 +1522,7 @@
     {
       "id": "dsh",
       "name": "DeepSeek Harness",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "scope": "global",
       "valid": true,
       "errors": [],
@@ -1600,7 +1608,7 @@
       "id": "embeddings",
       "name": "Embeddings",
       "version": "0.1.0",
-      "scope": "global",
+      "scope": "project",
       "valid": true,
       "errors": [],
       "activation": {
@@ -1676,8 +1684,8 @@
     {
       "id": "git-sentinel",
       "name": "Git Hygiene",
-      "version": "1.2.1",
-      "scope": "global",
+      "version": "1.1.2",
+      "scope": "project",
       "valid": true,
       "errors": [],
       "activation": {
@@ -1814,7 +1822,7 @@
     {
       "id": "image-generator",
       "name": "fal",
-      "version": "0.2.1",
+      "version": "0.1.2",
       "scope": "global",
       "valid": true,
       "errors": [],
@@ -1867,7 +1875,7 @@
     {
       "id": "maps",
       "name": "Google Maps",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "scope": "global",
       "valid": true,
       "errors": [],
@@ -2045,8 +2053,8 @@
     {
       "id": "mesh",
       "name": "Headscale",
-      "version": "0.2.1",
-      "scope": "global",
+      "version": "0.2.2",
+      "scope": "project",
       "valid": true,
       "errors": [],
       "activation": {
@@ -2060,6 +2068,43 @@
       "namespace": "mesh",
       "callable": true,
       "operations": [
+        {
+          "name": "file",
+          "description": "Transfer a file through authenticated mesh access and verify its destination hash",
+          "effect": "write",
+          "output": "json",
+          "args": [
+            {
+              "name": "operation",
+              "label": "Operation",
+              "type": "string",
+              "positional": true,
+              "required": true
+            },
+            {
+              "name": "node",
+              "label": "Node",
+              "type": "string",
+              "positional": true,
+              "required": true
+            },
+            {
+              "name": "source",
+              "label": "Source",
+              "type": "string",
+              "positional": true,
+              "required": true
+            },
+            {
+              "name": "destination",
+              "label": "Destination",
+              "type": "string",
+              "positional": true,
+              "required": true
+            }
+          ],
+          "timeoutMs": null
+        },
         {
           "name": "status",
           "description": "Inspect live mesh state",
@@ -2114,7 +2159,7 @@
           "effect": "write",
           "output": null,
           "args": null,
-          "timeoutMs": null
+          "timeoutMs": 180000
         },
         {
           "name": "ping",
@@ -2373,7 +2418,7 @@
       "id": "openwiki",
       "name": "OpenWiki",
       "version": "0.1.1",
-      "scope": "global",
+      "scope": "project",
       "valid": true,
       "errors": [],
       "activation": {
@@ -2441,7 +2486,7 @@
     {
       "id": "operator-alerts",
       "name": "Operator Alerts",
-      "version": "1.1.1",
+      "version": "1.0.2",
       "scope": "global",
       "valid": true,
       "errors": [],
@@ -2720,8 +2765,8 @@
     {
       "id": "security",
       "name": "Security Assessments",
-      "version": "0.3.1",
-      "scope": "global",
+      "version": "0.3.2",
+      "scope": "project",
       "valid": true,
       "errors": [],
       "activation": {
@@ -2917,7 +2962,7 @@
     {
       "id": "signing",
       "name": "Signed, gi.",
-      "version": "0.3.1",
+      "version": "0.2.2",
       "scope": "global",
       "valid": true,
       "errors": [],
@@ -2986,7 +3031,7 @@
     {
       "id": "skill-manager",
       "name": "Skill Manager",
-      "version": "1.1.0",
+      "version": "1.1.3",
       "scope": "global",
       "valid": true,
       "errors": [],
@@ -3004,7 +3049,7 @@
         {
           "name": "configure",
           "description": "Select a mesh node and authorized skill roots from a JSON configuration",
-          "effect": null,
+          "effect": "write",
           "output": null,
           "args": null,
           "timeoutMs": null
@@ -3012,7 +3057,7 @@
         {
           "name": "status",
           "description": "Show selection, configuration and last report",
-          "effect": null,
+          "effect": "read",
           "output": null,
           "args": null,
           "timeoutMs": null
@@ -3020,7 +3065,7 @@
         {
           "name": "audit",
           "description": "Inspect changed skill packages without applying changes",
-          "effect": null,
+          "effect": "read",
           "output": null,
           "args": null,
           "timeoutMs": null
@@ -3028,15 +3073,15 @@
         {
           "name": "optimize",
           "description": "Run configured conservative optimization on the selected node",
-          "effect": null,
+          "effect": "write",
           "output": null,
           "args": null,
           "timeoutMs": null
         },
         {
           "name": "route",
-          "description": "Suggest at most one skill using bounded metadata and optional existing decision assistance",
-          "effect": null,
+          "description": "Suggest at most one skill using bounded metadata",
+          "effect": "read",
           "output": null,
           "args": null,
           "timeoutMs": null
@@ -3156,7 +3201,7 @@
     {
       "id": "stripe",
       "name": "Stripe",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "scope": "global",
       "valid": true,
       "errors": [],
@@ -3184,7 +3229,43 @@
           "description": "Create a checkout session for tickets or ecommerce items",
           "effect": "send",
           "output": null,
-          "args": null,
+          "args": [
+            {
+              "name": "amount",
+              "flag": "--amount",
+              "label": "Amount (minor units)",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "currency",
+              "flag": "--currency",
+              "label": "Currency",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "name",
+              "flag": "--name",
+              "label": "Item name",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "successUrl",
+              "flag": "--success-url",
+              "label": "Success URL",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "cancelUrl",
+              "flag": "--cancel-url",
+              "label": "Cancel URL",
+              "type": "string",
+              "required": false
+            }
+          ],
           "timeoutMs": null
         },
         {
@@ -3249,7 +3330,7 @@
     {
       "id": "system-monitor",
       "name": "System Monitor",
-      "version": "1.2.1",
+      "version": "1.1.2",
       "scope": "global",
       "valid": true,
       "errors": [],
@@ -3266,7 +3347,7 @@
       "operations": [
         {
           "name": "status",
-          "description": "Human-readable host resource summary",
+          "description": "Human-readable summary of this machine",
           "effect": "read",
           "output": null,
           "args": null,
@@ -3274,11 +3355,53 @@
         },
         {
           "name": "sample",
-          "description": "One JSON telemetry sample",
+          "description": "One telemetry sample from this machine",
           "effect": "read",
           "output": null,
           "args": null,
           "timeoutMs": null
+        },
+        {
+          "name": "nodes",
+          "description": "Every machine on the mesh with its reachability state",
+          "effect": "read",
+          "output": "json",
+          "args": [
+            {
+              "name": "json",
+              "flag": "--json",
+              "label": "JSON output",
+              "type": "boolean"
+            }
+          ],
+          "timeoutMs": null
+        },
+        {
+          "name": "fleet",
+          "description": "Telemetry for every reachable machine on the mesh, worst first",
+          "effect": "read",
+          "output": "json",
+          "args": [
+            {
+              "name": "node",
+              "flag": "--node",
+              "label": "Single machine",
+              "type": "string"
+            },
+            {
+              "name": "timeout",
+              "flag": "--timeout",
+              "label": "Per-machine timeout (ms)",
+              "type": "number"
+            },
+            {
+              "name": "json",
+              "flag": "--json",
+              "label": "JSON output",
+              "type": "boolean"
+            }
+          ],
+          "timeoutMs": 60000
         },
         {
           "name": "on",
@@ -3520,7 +3643,7 @@
     {
       "id": "tr-transcribe",
       "name": "Transcription",
-      "version": "0.2.1",
+      "version": "0.1.2",
       "scope": "global",
       "valid": true,
       "errors": [],
@@ -3573,7 +3696,7 @@
     {
       "id": "translator",
       "name": "BabelStone Multilingual",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "scope": "global",
       "valid": true,
       "errors": [],
@@ -3658,7 +3781,7 @@
     {
       "id": "user-automations",
       "name": "Scheduled Tasks",
-      "version": "1.0.1",
+      "version": "1.0.3",
       "scope": "global",
       "valid": true,
       "errors": [],
@@ -3781,6 +3904,18 @@
       "name": "session",
       "description": "Inspect active session tokens",
       "effect": "read",
+      "output": null,
+      "args": null,
+      "timeoutMs": null,
+      "declarationComplete": false
+    },
+    {
+      "plugin": "auth",
+      "namespace": "auth",
+      "command": "total-recall auth agent",
+      "name": "agent",
+      "description": "Sign in an agent CLI that authenticates on its own terminal",
+      "effect": "destructive",
       "output": null,
       "args": null,
       "timeoutMs": null,
@@ -6153,6 +6288,47 @@
     {
       "plugin": "mesh",
       "namespace": "mesh",
+      "command": "total-recall mesh file",
+      "name": "file",
+      "description": "Transfer a file through authenticated mesh access and verify its destination hash",
+      "effect": "write",
+      "output": "json",
+      "args": [
+        {
+          "name": "operation",
+          "label": "Operation",
+          "type": "string",
+          "positional": true,
+          "required": true
+        },
+        {
+          "name": "node",
+          "label": "Node",
+          "type": "string",
+          "positional": true,
+          "required": true
+        },
+        {
+          "name": "source",
+          "label": "Source",
+          "type": "string",
+          "positional": true,
+          "required": true
+        },
+        {
+          "name": "destination",
+          "label": "Destination",
+          "type": "string",
+          "positional": true,
+          "required": true
+        }
+      ],
+      "timeoutMs": null,
+      "declarationComplete": true
+    },
+    {
+      "plugin": "mesh",
+      "namespace": "mesh",
       "command": "total-recall mesh status",
       "name": "status",
       "description": "Inspect live mesh state",
@@ -6231,7 +6407,7 @@
       "effect": "write",
       "output": null,
       "args": null,
-      "timeoutMs": null,
+      "timeoutMs": 180000,
       "declarationComplete": false
     },
     {
@@ -7284,7 +7460,7 @@
       "command": "total-recall skill-manager configure",
       "name": "configure",
       "description": "Select a mesh node and authorized skill roots from a JSON configuration",
-      "effect": null,
+      "effect": "write",
       "output": null,
       "args": null,
       "timeoutMs": null,
@@ -7296,7 +7472,7 @@
       "command": "total-recall skill-manager status",
       "name": "status",
       "description": "Show selection, configuration and last report",
-      "effect": null,
+      "effect": "read",
       "output": null,
       "args": null,
       "timeoutMs": null,
@@ -7308,7 +7484,7 @@
       "command": "total-recall skill-manager audit",
       "name": "audit",
       "description": "Inspect changed skill packages without applying changes",
-      "effect": null,
+      "effect": "read",
       "output": null,
       "args": null,
       "timeoutMs": null,
@@ -7320,7 +7496,7 @@
       "command": "total-recall skill-manager optimize",
       "name": "optimize",
       "description": "Run configured conservative optimization on the selected node",
-      "effect": null,
+      "effect": "write",
       "output": null,
       "args": null,
       "timeoutMs": null,
@@ -7331,8 +7507,8 @@
       "namespace": "skill-manager",
       "command": "total-recall skill-manager route",
       "name": "route",
-      "description": "Suggest at most one skill using bounded metadata and optional existing decision assistance",
-      "effect": null,
+      "description": "Suggest at most one skill using bounded metadata",
+      "effect": "read",
       "output": null,
       "args": null,
       "timeoutMs": null,
@@ -7490,7 +7666,43 @@
       "description": "Create a checkout session for tickets or ecommerce items",
       "effect": "send",
       "output": null,
-      "args": null,
+      "args": [
+        {
+          "name": "amount",
+          "flag": "--amount",
+          "label": "Amount (minor units)",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "currency",
+          "flag": "--currency",
+          "label": "Currency",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "name",
+          "flag": "--name",
+          "label": "Item name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "successUrl",
+          "flag": "--success-url",
+          "label": "Success URL",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "cancelUrl",
+          "flag": "--cancel-url",
+          "label": "Cancel URL",
+          "type": "string",
+          "required": false
+        }
+      ],
       "timeoutMs": null,
       "declarationComplete": false
     },
@@ -7583,7 +7795,7 @@
       "namespace": "system-monitor",
       "command": "total-recall system-monitor status",
       "name": "status",
-      "description": "Human-readable host resource summary",
+      "description": "Human-readable summary of this machine",
       "effect": "read",
       "output": null,
       "args": null,
@@ -7595,12 +7807,62 @@
       "namespace": "system-monitor",
       "command": "total-recall system-monitor sample",
       "name": "sample",
-      "description": "One JSON telemetry sample",
+      "description": "One telemetry sample from this machine",
       "effect": "read",
       "output": null,
       "args": null,
       "timeoutMs": null,
       "declarationComplete": false
+    },
+    {
+      "plugin": "system-monitor",
+      "namespace": "system-monitor",
+      "command": "total-recall system-monitor nodes",
+      "name": "nodes",
+      "description": "Every machine on the mesh with its reachability state",
+      "effect": "read",
+      "output": "json",
+      "args": [
+        {
+          "name": "json",
+          "flag": "--json",
+          "label": "JSON output",
+          "type": "boolean"
+        }
+      ],
+      "timeoutMs": null,
+      "declarationComplete": true
+    },
+    {
+      "plugin": "system-monitor",
+      "namespace": "system-monitor",
+      "command": "total-recall system-monitor fleet",
+      "name": "fleet",
+      "description": "Telemetry for every reachable machine on the mesh, worst first",
+      "effect": "read",
+      "output": "json",
+      "args": [
+        {
+          "name": "node",
+          "flag": "--node",
+          "label": "Single machine",
+          "type": "string"
+        },
+        {
+          "name": "timeout",
+          "flag": "--timeout",
+          "label": "Per-machine timeout (ms)",
+          "type": "number"
+        },
+        {
+          "name": "json",
+          "flag": "--json",
+          "label": "JSON output",
+          "type": "boolean"
+        }
+      ],
+      "timeoutMs": 60000,
+      "declarationComplete": true
     },
     {
       "plugin": "system-monitor",
@@ -8129,5 +8391,5 @@
       "command": "total-recall tr-first"
     }
   ],
-  "fingerprint": "6a8db9534860c2ce3a19107a2f6e7404fc840fd801e4b4be904d6c4755fcd9c1"
+  "fingerprint": "de9265e19c26d302cee8d549ef455f72613c5b0a3ba445abd5184e003264b8f2"
 }

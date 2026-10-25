@@ -1,10 +1,10 @@
 {
   "ready": true,
   "token_measurement": "estimated_chars_divided_by_four",
-  "total_tokens": 5569,
-  "budget_used": 5569,
-  "budget_remaining": 14431,
-  "required_tokens": 5569,
+  "total_tokens": 6006,
+  "budget_used": 6006,
+  "budget_remaining": 13994,
+  "required_tokens": 6006,
   "overflow_tokens": 0,
   "required_ids": [
     "routing",
@@ -18,6 +18,11 @@
     "global:verify-crm-email-at-the-provider-never-trust-the-ui",
     "global:domains-plugin-token-brain-and-align-stub",
     "global:invariants-0c4d4899",
+    "global:invariants-297721bb",
+    "global:invariants-2d38fb37",
+    "global:invariants-4de4aab1",
+    "global:invariants-b6e8fcac",
+    "global:invariants-f1e68fca",
     "global:mailcow-api-key-lives-in-its-own-db-table",
     "global:all-plugins-every-repo-default",
     "global:automatic-tr-ssss-updates-everywhere",
@@ -39,8 +44,8 @@
     {
       "id": "routing",
       "required": true,
-      "chars": 10568,
-      "estimated_tokens": 2642
+      "chars": 10617,
+      "estimated_tokens": 2655
     },
     {
       "id": "global:always-push-everything",
@@ -101,6 +106,36 @@
       "required": true,
       "chars": 235,
       "estimated_tokens": 59
+    },
+    {
+      "id": "global:invariants-297721bb",
+      "required": true,
+      "chars": 389,
+      "estimated_tokens": 98
+    },
+    {
+      "id": "global:invariants-2d38fb37",
+      "required": true,
+      "chars": 317,
+      "estimated_tokens": 80
+    },
+    {
+      "id": "global:invariants-4de4aab1",
+      "required": true,
+      "chars": 322,
+      "estimated_tokens": 81
+    },
+    {
+      "id": "global:invariants-b6e8fcac",
+      "required": true,
+      "chars": 326,
+      "estimated_tokens": 82
+    },
+    {
+      "id": "global:invariants-f1e68fca",
+      "required": true,
+      "chars": 310,
+      "estimated_tokens": 78
     },
     {
       "id": "global:mailcow-api-key-lives-in-its-own-db-table",
@@ -193,5 +228,5 @@
       "estimated_tokens": 79
     }
   ],
-  "version": "116ca9289107dbbf543aaf55a9f71c623923f1fcf8779c6936e76c282de88d34"
+  "version": "1d64fa38b2c048929b6a8310807a82eb75fe475141c3d40740c8a548e60075d7"
 }
