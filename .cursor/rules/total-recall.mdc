@@ -25,26 +25,26 @@ Composed commands: `total-recall composable-cli library --json`.
 - **cli-agents** v0.2.0 · active · `total-recall cli-agents` [status | catalog | nodes | inspect | run-command | runtime | dispatch | docs-status | docs-refresh | docs-ensure | maintenance | setup | docs-sources | docs-read | docs-search]: Discover, configure, document
 - **code-quality** v0.2.2 · active · `total-recall code-quality` [report | snapshot | gate | config | detect | init]: Fail-closed deterministic code
 - **composable-cli** v0.2.2 · active · `total-recall composable-cli` [status | create | read | update | remove | list | show | history | rollback | test | promote | library]: Dynamic agent command composit
-- **embeddings** v0.1.0 · active · `total-recall embeddings` [status | models | pull | benchmark | coverage]: Local embedding model manageme
-- **git-sentinel** v1.1.2 · active · `total-recall git-sentinel` [audit | diff]: Worktree hygiene, branch inspe
-- **mesh** v0.2.2 · active · `total-recall mesh` [file | status | view | nodes | doctor | ssh | exec | access | ping | leader | enroll | preauthkey | policy | probe | token | presence | dispatch | server | grants]: Control-server mesh administra
-- **openwiki** v0.1.1 · active · `total-recall openwiki` [status | hubs | ingest | probe]: Multi-repo knowledge graph and
-- **security** v0.3.2 · active · `total-recall security` [platforms | device | android | machine | network | fleet | status | audit | scan | harden | plugins | secure-all | encrypt | decrypt | probe | token | challenge | bot-mitigate | site-audit | site-shield]: Machine and device security as
 - **creative-search** v2.1.1 · active · `total-recall csearch` [config | query | health | engines | categories | deep | remember | stats]: SearXNG-powered creative metas
 - **decision** v0.1.2 · active · `total-recall decision` [status | run | sets | log | test]: Typed decisions (choice, binar
-- **deploy** v0.2.0 · active · `total-recall deploy` [status | stage | switch | release | rollback | retire | providers | probe | token | optimize | optimize-clean]: Zero-downtime multi-provider d
+- **deploy** v0.2.0 · active · `total-recall deploy` [status | stage | switch | release | rollback | retire | providers | hosts | probe | token | optimize | optimize-clean]: Zero-downtime multi-provider d
 - **design** v0.2.1 · active · `total-recall design` [status | tokens | css | tailwind]: Design system synthesis, token
 - **domains** v0.3.1 · active · `total-recall domains` [status | check | token | settings | view | set | list | info | add | update | remove | config | verification | claim | apex-projects | records | record | record-add | record-update | record-rm | search | availability | availability-bulk | price | price-bulk | buy | buy-many | renew | transfer-in | transfer-status | auth-code | auto-renew | nameservers | contact-schema | contact-status | order | tlds | tld | tld-price | project-list | project-get | project-add | project-update | project-remove | project-verify | project-move | certs | cert | cert-issue | cert-upload | cert-rm]: Unified Vercel DNS management,
 - **dsh** v1.1.2 · active · `total-recall dsh` [status | sessions | tools | models | model | plugins]: DeepSeek Harness (DSH) integra
+- **embeddings** v0.1.0 · active · `total-recall embeddings` [status | models | pull | benchmark | coverage]: Local embedding model manageme
+- **git-sentinel** v1.1.2 · active · `total-recall git-sentinel` [audit | diff]: Worktree hygiene, branch inspe
 - **hermes** v0.1.0 · active · `total-recall hermes` [status | dispatch | gateway | skills | plugins | auth]: Hermes Agent runtime: monitor
 - **image-generator** v0.1.2 · active · `total-recall image-generator` [generate | models]: Visual asset studio for brandi
 - **maps** v0.1.2 · active · `total-recall maps` [status | geocode | reverse | places | route | probe | token]: Location and mapping tools for
 - **marketing** v0.1.0 · active · `total-recall marketing` [status | brand | lint | seo-audit | links | campaigns]: Brand vision, copy compliance
-- **okf** v0.1.1 · active · `total-recall okf` [status | validate | schemas | probe]: Open Knowledge Framework schem
+- **mesh** v0.2.2 · active · `total-recall mesh` [file | status | view | nodes | doctor | ssh | exec | access | ping | leader | enroll | preauthkey | policy | probe | token | presence | dispatch | server | grants]: Control-server mesh administra
+- **okf** v0.1.1 · active · `total-recall okf` [status | validate | schemas | probe | export | import | lint | project]: Open Knowledge Framework schem
 - **openclaw** v0.1.0 · active · `total-recall openclaw` [status | sync | channels | skills | gateway]: OpenClaw agent runtime: gatewa
+- **openwiki** v0.1.1 · active · `total-recall openwiki` [status | hubs | ingest | bootstrap | probe]: Multi-repo knowledge graph and
 - **operator-alerts** v1.0.2 · active · `total-recall alerts` [send | test | config | log]: Operator alert dispatcher acro
 - **phone** v0.1.1 · active · `total-recall phone` [session | numbers | status | jobs | health | run | call | message | contact | voicemail | agent | settings | compliance]: Telephony, direct line invento
 - **phone-companion** v0.3.1 · active · `total-recall phone-companion` [status | download | start | notify]: Gro CRM mobile companion (http
+- **security** v0.3.2 · active · `total-recall security` [platforms | device | android | machine | network | fleet | status | audit | scan | harden | plugins | secure-all | encrypt | decrypt | probe | token | challenge | bot-mitigate | site-audit | site-shield]: Machine and device security as
 - **signing** v0.2.2 · active · `total-recall signing` [status | admin-api | account | token]: Digital agreement signing engi
 - **skill-manager** v1.1.3 · active · `total-recall skill-manager` [configure | status | audit | optimize | route]: Conservative skill optimizatio
 - **sticker-generator** v1.0.1 · active · `total-recall sticker-generator` [status | catalog | generate | upscale | quote | submit | orders]: High-quality sticker generator
@@ -86,12 +86,6 @@ DO NOT SKIP THIS. Run Total Recall CLI help and context first before doing anyth
 
 ---
 
-### Always push everything [always-push-everything]
-
-Always push everything, in every repository, without being asked and without filtering. 'Push' means the entire working tree, not only the commits I authored: stage all changes including generated files, config, lockfiles, agent surfaces and files created by other tools, commit them, and push to the remote. Never leave unpushed commits or a dirty working tree. Never ask whether to push something, and never leave pre-existing modifications behind on the reasoning that they were not mine.
-
----
-
 ### Email only ARRIVES if BOTH directions exist: OUTBOUND = a SMTP2GO-VERIFIED sender domain (SPF... [email-needs-both-outbound-sender-and-inbound-mx-mailbox]
 
 Email only ARRIVES if BOTH directions exist: OUTBOUND = a SMTP2GO-VERIFIED sender domain (SPF 'v=spf1 include:spf.smtp2go.com ~all', DKIM CNAME '<selector>._domainkey.<domain> -> dkim.smtp2go.net', return-path CNAME '<rpath>.<domain> -> return.smtp2go.net'); INBOUND = MX '<domain> -> mail.ultrachat.app' AND the domain+mailbox created in Mailcow. A verified sender alone bounces. Always 'dig MX <domain>' and check the Mailcow mailbox before declaring mail fixed. SMTP2GO free plan caps at 5 senders.
@@ -104,15 +98,27 @@ Production applications must have isolated dedicated credentials, phone numbers,
 
 ---
 
-### NEVER ask the user for a credential before searching EVERY Total Recall secrets store. [never-ask-for-a-secret-before-searching-all-tr-stores]
+### One secrets store per host; search it before asking for a credential [never-ask-for-a-secret-before-searching-all-tr-stores]
 
-NEVER ask the user for a credential before searching EVERY Total Recall secrets store. The store is chosen by brain/cwd and DIFFERS per repo: global = ~/.agent/skills/total-recall/config/secrets.enc (list it with: TR_SECRETS_BRAIN=/Users/gregoryiteen/.agent/skills/total-recall total-recall auth secret list), workspace = /Users/gregoryiteen/github/.agent/skills/total-recall/config/secrets.enc, and per-repo <repo>/.agent/skills/total-recall/config/secrets.enc. Known provider keys: VERCEL_API_TOKEN, VERCEL_TEAM_ID, SMTP2GO_API_KEY, DEVELOPER_SMTP2GO_API_KEY, MAILCOW_API_KEY, DEVELOPER_MAILCOW_API_KEY, MAILCOW_URL. Keys carry a repos= binding. A key missing from one store is NOT missing everywhere - search them ALL (auth secret list + auth secret catalog) before telling the user it is gone.
+There is exactly ONE secrets store per host: the global auth store (~/.agent/skills/total-recall/config/secrets.enc on the Mini, /root/.agent/skills/total-recall/config/secrets.enc on the cloud node). Per-repo stores were a defect: the auth CLI resolved its store from the cwd, so running it inside a repo created that repo's own secrets.enc. Fixed 2026-10-25 (tr-plugin-auth 508b938): the CLI always uses the global store, TR_SECRETS_BRAIN is the only override, and --project/--layer are refused. All stray stores were merged with 'auth secret merge-store' and archived encrypted under config/store-archive/2026-10-25/ on each host. If a per-repo secrets.enc ever appears again, it is breakage: merge it and find what created it.
+
+NEVER ask Greg for a credential before searching the one store: 'total-recall auth secret list' (or 'list --json' for bindings, tags and provides; never values) and 'auth secret catalog'. Repo usage lives in each key's metadata (repos binding, tags, provides), not in separate files.
 
 ---
 
 ### Never use GitHub Actions [never-use-github-actions]
 
 Never use GitHub Actions, in any repository, for any purpose: no workflow files, no CI pipelines, no automated triggers on push or pull request. Gates and deploys stay manual — the Mac mini runs scripts/remote-gates.sh directly, and releases go through scripts/gro-ops.py stage/verify/activate over ssh. Verified 2026-10-17: removed 25 workflow files and dependabot.yml from dsh-private, including the 12 that fired automatically on push, pull_request, schedule, issues or workflow_run and sent notification email.
+
+---
+
+### Push only when Greg tells you to [push-only-on-request]
+
+Never push without Greg explicitly telling you to. Pushing and deploying cost money and are gated on his word, not on your judgment: wait for an explicit instruction to push, and never push proactively, preemptively, or "to be helpful" at the end of a task. When the work is committed and ready, stop and ask.
+
+When Greg DOES tell you to push, push EVERYTHING in that repository — the entire working tree, every dirty file, not just the files you happened to touch. Stage all changes including generated files, config, lockfiles, agent surfaces, and files created by other tools or by other agents. Commit them and push to the remote. Never leave unpushed commits or a dirty working tree behind in a repo you were told to push, and never omit pre-existing modifications on the reasoning that they were not yours.
+
+Scope: only the repositories Greg names or that are part of the current task. Never sweep unrelated repositories on the machine. The same approval gate applies to deploys, releases and any action that spends money.
 
 ---
 
@@ -182,9 +188,9 @@ Mailcow (mail.ultrachat.app) API auth comes ONLY from its own DB api table. If t
 
 ---
 
-### Nine default runtime and development plugins [all-plugins-every-repo-default]
+### One shared plugin folder, per-repository on/off [all-plugins-every-repo-default]
 
-Default bundle: auth, mesh, openwiki, composable-cli, cli-agents, code-quality, security, embeddings and git-sentinel. Include the runtime foundation and routine agent development tools in new and existing repository brains; other plugins remain optional.
+One shared plugin folder per machine. The nine defaults (auth, mesh, openwiki, composable-cli, cli-agents, code-quality, security, embeddings, git-sentinel) are installed once, in the global brain, and every repository resolves them from there. A repository never receives its own copy: it switches a shared plugin on or off with its own `plugin_record` overlay (`total-recall plugin on|off <id>` in that repository, `--all-repos` for the whole machine, `--clear` to follow the shared setting again). Copies left inside repositories by earlier releases are audited and removed with `total-recall plugin copies [--apply]`. Other plugins remain optional and may still be installed per repository.
 
 ---
 
@@ -251,6 +257,12 @@ Every Total Recall release must be propagated everywhere before it counts as don
 ### Hermes must only be used through Total Recall: invoke and orchestrate Hermes through Total... [invariants-27427531]
 
 Hermes must only be used through Total Recall: invoke and orchestrate Hermes through Total Recall's harness layer (total-recall harness dispatch hermes) or cli-agents, never as an unmanaged standalone entrypoint.
+
+---
+
+### Production keys per app, developer keys for private and open-source work, tagged for monitoring [invariants-d6d813b2]
+
+Each production service owns distinct, app-named credentials bound to its repo; DEVELOPER_ and unbound keys serve private, testing and open-source work only. Tag every key's repos and usage for monitoring.
 
 ---
 

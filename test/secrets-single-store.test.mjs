@@ -23,7 +23,7 @@ function fixture() {
   return { root, home, project, globalBrain: path.join(home, '.agent', 'skills', 'total-recall'), projectBrain };
 }
 
-function run(f, args) {
+function run(f, args, overrides = {}) {
   // No AGENT_DIR or TR_SECRETS_BRAIN: those pin the store and would hide the bug.
   return spawnSync(process.execPath, ['--input-type=module', '-e', `const m = await import(${JSON.stringify(CLI)}); await m.default(${JSON.stringify(args)});`], {
     cwd: f.project,
@@ -35,6 +35,7 @@ function run(f, args) {
       TR_SECRETS_PASSWORD: 'single-store-fixture-password',
       TR_SECRETS_NO_KEYCHAIN: '1',
       TR_ENV_FILE: '/nonexistent/single-store.env',
+      ...overrides,
     },
   });
 }
@@ -49,6 +50,19 @@ test('a project brain in the cwd never gets its own secrets store', () => {
   } finally {
     fs.rmSync(f.root, { recursive: true, force: true });
   }
+});
+
+test('project-pinned AGENT_DIR and TR_BRAIN cannot redirect the host secret store', () => {
+  const f = fixture();
+  try {
+    const r = run(f, ['set', 'HOST_STORE_FIXTURE_KEY', 'isolated-selector-fixture-value'], {
+      AGENT_DIR: path.join(f.project, '.agent'),
+      TR_BRAIN: f.projectBrain,
+    });
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(fs.existsSync(path.join(f.globalBrain, 'config', 'secrets.enc')));
+    assert.equal(fs.existsSync(path.join(f.projectBrain, 'config', 'secrets.enc')), false);
+  } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
 });
 
 test('--project and --layer are refused for secrets', () => {

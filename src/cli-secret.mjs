@@ -58,7 +58,8 @@ import {
   deployKeyToRemotes,
 } from './secrets-remote-deploy.mjs';
 import { listProviders, getProvider } from './provider-catalog.mjs';
-import { resolveBrainDir, parseLayerFlag, detectProjectBrain } from './agent-dir.mjs';
+import { parseLayerFlag, detectProjectBrain } from './agent-dir.mjs';
+import { hostSecretsBrainDir } from './host-secrets-store.mjs';
 import fs from 'node:fs';
 import { ensureProjectId } from './project-id.mjs';
 import path from 'node:path';
@@ -663,7 +664,7 @@ function parseArgs(args) {
 
 /** The host's single secrets store; TR_SECRETS_BRAIN is the only override (deploy/ops/tests). */
 export function secretsStoreDir() {
-  return process.env.TR_SECRETS_BRAIN || resolveBrainDir('global');
+  return hostSecretsBrainDir();
 }
 
 /** Name of the repo the command runs in (its project root's directory name), or null outside one. */
