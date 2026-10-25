@@ -28,7 +28,7 @@ Composed commands: `total-recall composable-cli library --json`.
 - **dsh** v1.1.2 · active · `total-recall dsh` [status | sessions | tools | models | model | plugins]: DeepSeek Harness (DSH) integra
 - **embeddings** v0.1.0 · active · `total-recall embeddings` [status | models | pull | benchmark | coverage]: Local embedding model manageme
 - **git-sentinel** v1.1.2 · active · `total-recall git-sentinel` [audit | diff]: Worktree hygiene, branch inspe
-- **hermes** v0.1.0 · active · `total-recall hermes` [status | dispatch | gateway | skills | plugins | auth]: Hermes Agent runtime: monitor
+- **hermes** v0.2.0 · active · `total-recall hermes` [status | dispatch | gateway | skills | plugins | tools | model | config | auth]: Hermes Agent runtime: monitor
 - **image-generator** v0.1.2 · active · `total-recall image-generator` [generate | models]: Visual asset studio for brandi
 - **maps** v0.1.2 · active · `total-recall maps` [status | geocode | reverse | places | route | probe | token]: Location and mapping tools for
 - **marketing** v0.1.0 · active · `total-recall marketing` [status | brand | lint | seo-audit | links | campaigns]: Brand vision, copy compliance
