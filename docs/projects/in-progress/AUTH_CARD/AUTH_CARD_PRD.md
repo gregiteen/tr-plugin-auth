@@ -1,0 +1,60 @@
+# AUTH_CARD — Product Requirements Document
+
+> **Project Prefix**: `AUTH_CARD`
+> **Kanban State**: 🏗️ In Progress
+> **Author**: Antigravity
+> **Date**: 2026-10-25
+> **Audit Reference**: `docs/projects/in-progress/AUTH_CARD/AUTH_CARD_AUDIT.md`
+
+---
+
+## 1. Executive Summary
+The Auth & Secrets plugin manages biometric WebAuthn FIDO2 authenticators, Google OAuth identity bridges, hardware security key registrations, and the single global encrypted secrets store. This document formalizes product requirements for the bespoke `<tr-auth-card>` interface.
+
+## 2. Problem Statement
+Authentication interfaces frequently rely on generic administration tables and raw text dumps. The `<tr-auth-card>` interface must present access security, secret rotation horizons, and session health through an intentional, tokenized surface.
+
+## 3. Goals and Non-Goals
+### Goals
+- Present four operational views: Passkeys, Google OAuth, Secrets Enclave, and Audit & Sessions.
+- Implement tokenized palette styling (`--face-*`) bound to Emerald Enclave branding.
+- Consume host tokens (`--text-primary`, `--border`) for seamless dashboard integration.
+- Ensure all interactive touch targets meet or exceed 44px height.
+- Respect reduced motion accessibility preferences.
+- Maintain 100% clean validator status in `record.mjs`.
+
+### Non-Goals
+- Modifying underlying WebAuthn ceremony protocols or cryptographic functions.
+- Transmitting secrets across UI event channels.
+- Backing up encrypted secrets stores to external databases.
+
+## 4. User Personas & Core Journeys
+### Persona
+- **Operator (Greg)**: Authenticates across mesh nodes, registers biometric passkeys, monitors Google OAuth tokens, and audits secret rotation deadlines.
+
+### User Journeys
+1. **Passkey Management**: Operator registers a hardware security key or inspects authenticated passkey credentials.
+2. **Google OAuth Health**: Operator inspects token freshness and triggers identity synchronization.
+3. **Secrets Audit**: Operator verifies that all secrets are bound and zero rotation schedules are overdue.
+
+## 5. Functional Requirements
+- **FR-1**: The card must declare an explicit `--face-*` custom property block at `:host`.
+- **FR-2**: Dashboard host properties (`--text-primary`, `--border`) must govern text and border styling.
+- **FR-3**: Missing or pending metrics must render as em dashes (`—`) without reassuring defaults.
+- **FR-4**: Re-read actions must disable controls and indicate active progress.
+- **FR-5**: All buttons and interactive inputs must satisfy the 44px minimum height rule.
+
+## 6. Non-Functional Requirements
+- **Performance**: Status renders within 25ms of payload receipt.
+- **Security**: The interface must never receive, display, or transmit raw secret values.
+- **Accessibility**: Full keyboard tab order and focus-visible indicators.
+
+## 7. Success Criteria & Metrics
+- `record.mjs` returns 0 errors and 0 card warnings.
+- `node --test test/card-logic.test.mjs` passes 100% of tests.
+- UI renders seamlessly across desktop and mobile screens.
+
+### FR-Legacy: Legacy Code & Template Eradication
+- Eradicate legacy copied template markup including metric strips, terminal deck readouts, and card layout wrappers.
+- Prohibit simulated metrics or synthetic interval timers; all values must derive from authentic host execution channels.
+- Enforce full design token integration declared in the design specification.

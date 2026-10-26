@@ -24,7 +24,7 @@ Composed commands: `total-recall composable-cli library --json`.
 - **decision** v0.1.2 · active · `total-recall decision` [status | run | sets | log | test]: Typed decisions (choice, binar
 - **deploy** v0.2.0 · active · `total-recall deploy` [status | stage | switch | release | rollback | retire | providers | hosts | probe | token | optimize | optimize-clean]: Zero-downtime multi-provider d
 - **design** v0.2.1 · active · `total-recall design` [status | tokens | css | tailwind]: Design system synthesis, token
-- **domains** v0.3.1 · active · `total-recall domains` [status | check | token | settings | view | set | list | info | add | update | remove | config | verification | claim | apex-projects | records | record | record-add | record-update | record-rm | search | availability | availability-bulk | price | price-bulk | buy | buy-many | renew | transfer-in | transfer-status | auth-code | auto-renew | nameservers | contact-schema | contact-status | order | tlds | tld | tld-price | project-list | project-get | project-add | project-update | project-remove | project-verify | project-move | certs | cert | cert-issue | cert-upload | cert-rm]: Unified Vercel DNS management,
+- **domains** v0.3.1 · active · `total-recall domains` [status | setup | mail | agent | billing | check | token | settings | view | set | list | info | add | update | remove | config | verification | claim | apex-projects | records | record | record-add | record-update | record-rm | search | availability | availability-bulk | price | price-bulk | buy | buy-many | renew | transfer-in | transfer-status | auth-code | auto-renew | nameservers | contact-schema | contact-status | order | tlds | tld | tld-price | project-list | project-get | project-add | project-update | project-remove | project-verify | project-move | certs | cert | cert-issue | cert-upload | cert-rm]: Unified DNS management, domain
 - **dsh** v1.1.2 · active · `total-recall dsh` [status | sessions | tools | models | model | plugins]: DeepSeek Harness (DSH) integra
 - **embeddings** v0.1.0 · active · `total-recall embeddings` [status | models | pull | benchmark | coverage]: Local embedding model manageme
 - **git-sentinel** v1.1.2 · active · `total-recall git-sentinel` [audit | diff]: Worktree hygiene, branch inspe
@@ -87,9 +87,39 @@ Email only ARRIVES if BOTH directions exist: OUTBOUND = a SMTP2GO-VERIFIED sende
 
 ---
 
+### Always web search current documentation before planning or implementation [invariants-23eff2fb]
+
+Always search the web for current official documentation before beginning any planning, architecture, project documentation, or implementation task. Never create project documents or plan integrations without verifying the latest documentation first.
+
+---
+
+### The skill manager plugin (tr-plugin-skill-manager) manages skills and is an autonomous plugin... [invariants-720ec67b]
+
+The skill manager plugin (tr-plugin-skill-manager) manages skills and is an autonomous plugin just like every other plugin in the fleet; no skills reside within repositories.
+
+---
+
+### Use project specification documents for everything: document every finding, requirement,... [invariants-b4576bf8]
+
+Use project specification documents for everything: document every finding, requirement, architectural decision, development task, and verification entry inside the active five-file project documents before making source code modifications.
+
+---
+
 ### Production applications must have isolated dedicated credentials, phone numbers, and telephony... [invariants-c6a55341]
 
 Production applications must have isolated dedicated credentials, phone numbers, and telephony resources; never share credentials or numbers across production applications such as Festech, UltraChat, or Gro CRM.
+
+---
+
+### Never perform code modifications or updates outside of documented project plans; follow the... [invariants-d7ce0394]
+
+Never perform code modifications or updates outside of documented project plans; follow the strict five-file project specification order (AUDIT, PRD, ARCHITECTURE, DEVELOPMENT_PLAN, PROJECT_TRACKER) with rigorous methodology.
+
+---
+
+### Save all operator directives, rules, and architectural decisions directly into Total Recall... [invariants-fae0ada5]
+
+Save all operator directives, rules, and architectural decisions directly into Total Recall canonical memory; use Total Recall for everything without exception.
 
 ---
 

@@ -32,7 +32,7 @@ test('AuthCard declares exactly four task-focused screens', () => {
   assert.equal(screens.length, 4);
   assert.deepEqual(
     screens.map((s) => s.id),
-    ['passkeys', 'google', 'secrets', 'audit']
+    ['secrets', 'google', 'passkeys', 'audit']
   );
 });
 
@@ -64,5 +64,5 @@ test('AuthCard computes accurate verdicts across operational states', () => {
   // State: all systems healthy and sealed
   card.secretsData = { keys: [{ key: 'FRESH_KEY', rotation_overdue: false }] };
   assert.equal(card.computeVerdict().tone, 'ok');
-  assert.equal(card.computeVerdict().label, 'Enclave Secure');
+  assert.equal(card.computeVerdict().label, 'Secure');
 });

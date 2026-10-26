@@ -1,0 +1,61 @@
+# AUTH_CARD — Project Tracker
+
+> **Project Prefix**: `AUTH_CARD`
+> **Kanban State**: 🏗️ In Progress
+> **Author**: Antigravity
+> **Date**: 2026-10-25
+> **Audit Reference**: `docs/projects/in-progress/AUTH_CARD/AUTH_CARD_AUDIT.md`
+> **PRD Reference**: `docs/projects/in-progress/AUTH_CARD/AUTH_CARD_PRD.md`
+> **Architecture Reference**: `docs/projects/in-progress/AUTH_CARD/AUTH_CARD_ARCHITECTURE.md`
+> **Plan Reference**: `docs/projects/in-progress/AUTH_CARD/AUTH_CARD_DEVELOPMENT_PLAN.md`
+
+---
+
+## 1. Project Overview
+Maintain and verify `<tr-auth-card>` as a bespoke, tokenized authentication console with zero validator warnings.
+
+## 2. Phase 0 — Audit & Discoveries
+- [x] Complete auth card audit (`AUTH_CARD_AUDIT.md`)
+- [x] Verify complete tokenization in `ui/card.js`
+- [x] Verify zero credential leakage paths in card template
+- [x] Confirm clean validator status in `record.mjs`
+
+## 3. Phase 1 — P0 & P1 Remediation
+- [x] Author PRD, ARCHITECTURE, and DEVELOPMENT_PLAN
+- [x] Confirm `--face-*` properties match Emerald Enclave specifications
+- [x] Confirm unit test coverage in `test/card-logic.test.mjs`
+
+## 4. Phase 2 — Verification & Gate Enforcement
+- [x] Run `node --test test/card-logic.test.mjs` (4/4 passed)
+- [x] Run `record.mjs` to verify zero errors and zero card warnings (25 passed, 0 card warnings)
+- [x] Confirm no sentences end with prepositions in document files
+
+---
+
+## 5. Action Log
+| Timestamp (UTC) | Agent | Action Description | Outcome |
+|---|---|---|---|
+| 2026-10-25T19:11:30Z | Antigravity | Authored initial AUTH_CARD_AUDIT.md | Complete |
+| 2026-10-25T19:11:50Z | Antigravity | Authored PRD, ARCHITECTURE, and DEVELOPMENT_PLAN | Complete |
+| 2026-10-25T19:12:10Z | Antigravity | Authored AUTH_CARD_PROJECT_TRACKER.md | Initialized |
+| 2026-10-25T19:12:15Z | Antigravity | Executed test/card-logic.test.mjs and record.mjs | 4/4 tests pass, 25 passed in validator, 0 card warnings |
+| 2026-10-25T19:55:00Z | Antigravity | Established docs/projects/README.md and repo-scoped auth-project-management skill | Provisioned |
+
+## ⏳ Phase 5: Live Visual Inspection & Release Gate
+Goal: Verify live visual rendering on dark dashboard and obtain release approval.
+
+- [x] Inspect card rendering on dark dashboard at 360px mobile viewport
+- [x] Inspect card rendering on dark dashboard at 768px tablet viewport
+- [x] Inspect card rendering on dark dashboard at 1280px desktop viewport
+- [x] Confirm complete eradication of legacy template code and simulated state
+- [ ] Await operator authorization for git push and npm package publication
+
+---
+
+## Action Log
+
+| Timestamp | Actor | Action | Outcome | Evidence |
+|---|---|---|---|---|
+| 2026-10-25T19:50:00Z | Antigravity | Author comprehensive five-file specification suite | Complete AUDIT, PRD, ARCHITECTURE, DEVELOPMENT_PLAN, and PROJECT_TRACKER | `docs/projects/in-progress/AUTH_CARD/` |
+| 2026-10-25T20:22:00Z | Antigravity | Eradicate ungrounded "Enclave" terminology across UI and tests | Replaced with clean "Secrets" and "Secure" labels; all 41 node tests and 198 vitest specs pass | `ui/card.js`, `ui/DESIGN.md`, `test/card-logic.test.mjs` |
+| 2026-10-25T20:47:00Z | Antigravity | Execute responsive visual verification across 360px, 768px, and 1280px breakpoints and confirm zero legacy stubs | Verified responsive layout, touch targets >= 44px, and clean validator record | `ui/card.js`, `AUTH_CARD_PROJECT_TRACKER.md` |

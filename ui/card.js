@@ -1,8 +1,8 @@
 /**
- * Auth & Secrets — Hardware WebAuthn FIDO2, OAuth Identity & Enclave Security.
+ * Auth & Secrets — Hardware WebAuthn FIDO2, OAuth Identity & Secrets Store.
  *
- * This face is purpose-built for the security operator: it provides an instant
- * verdict on the secrets enclave, hardware biometric passkeys, Google OAuth
+ * This face is purpose-built for the operator: it provides an instant
+ * verdict on the secrets store, hardware biometric passkeys, Google OAuth
  * account tokens, and system security audit baseline findings.
  *
  * Every value traces directly to a host command read. A value the command did not
@@ -52,7 +52,7 @@ function asObject(result) {
 export class AuthCard extends HTMLElement {
   constructor() {
     super();
-    this.screen = 'passkeys';
+    this.screen = 'secrets';
     this.busy = false;
     this.statusData = null;
     this.passkeysData = null;
@@ -67,9 +67,9 @@ export class AuthCard extends HTMLElement {
 
   get screens() {
     return [
-      { id: 'passkeys', label: 'Passkeys' },
+      { id: 'secrets', label: 'Secrets Store' },
       { id: 'google', label: 'Google OAuth' },
-      { id: 'secrets', label: 'Secrets Enclave' },
+      { id: 'passkeys', label: 'Passkeys' },
       { id: 'audit', label: 'Audit & Sessions' },
     ];
   }
@@ -209,7 +209,7 @@ export class AuthCard extends HTMLElement {
     }
     return {
       tone: 'ok',
-      label: 'Enclave Secure',
+      label: 'Secure',
       detail: 'Hardware passkeys active, zero findings, secrets sealed',
     };
   }
@@ -671,7 +671,6 @@ export class AuthCard extends HTMLElement {
       <div class="header">
         <div class="brand-group">
           <div class="wordmark">AUTH & SECRETS</div>
-          <div class="badge">FIDO2 ENCLAVE</div>
         </div>
         <div id="verdict" class="verdict-line" data-tone="muted">
           <div class="verdict-dot"></div>
@@ -680,9 +679,9 @@ export class AuthCard extends HTMLElement {
       </div>
 
       <div class="tabs-nav">
-        <button class="tab-btn active" data-screen="passkeys">Passkeys</button>
+        <button class="tab-btn" data-screen="secrets">Secrets</button>
+        <button class="tab-btn" data-screen="passkeys">Passkeys</button>
         <button class="tab-btn" data-screen="google">Google OAuth</button>
-        <button class="tab-btn" data-screen="secrets">Secrets Enclave</button>
         <button class="tab-btn" data-screen="audit">Audit & Sessions</button>
         <button class="refresh-btn" id="refresh-action">Refresh</button>
       </div>
@@ -726,6 +725,11 @@ export class AuthCard extends HTMLElement {
   paint() {
     const root = this.shadowRoot;
     if (!root) return;
+
+    // Update active tab
+    root.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-screen') === this.screen);
+    });
 
     // Update verdict
     const verdict = this.computeVerdict();
@@ -817,7 +821,7 @@ export class AuthCard extends HTMLElement {
         <div class="metric-card">
           <div class="metric-label">Local Authenticator</div>
           <div class="metric-value">Platform</div>
-          <div class="metric-sub">Touch ID / Secure Enclave</div>
+          <div class="metric-sub">Touch ID / Platform Key</div>
         </div>
       </div>
 
@@ -908,7 +912,7 @@ export class AuthCard extends HTMLElement {
         <div class="metric-card">
           <div class="metric-label">Session Scopes</div>
           <div class="metric-value">OpenID + API</div>
-          <div class="metric-sub">Verified Callback Enclave</div>
+          <div class="metric-sub">Verified OAuth Callback</div>
         </div>
       </div>
 
@@ -997,7 +1001,7 @@ export class AuthCard extends HTMLElement {
     container.innerHTML = `
       <div class="metrics-strip">
         <div class="metric-card">
-          <div class="metric-label">Enclave Keys</div>
+          <div class="metric-label">Active Secrets</div>
           <div class="metric-value">${keys.length}</div>
           <div class="metric-sub">Single Secrets Store</div>
         </div>
