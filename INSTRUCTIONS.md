@@ -39,7 +39,7 @@ Composed commands: `total-recall composable-cli library --json`.
 - **operator-alerts** v1.0.2 · active · `total-recall alerts` [send | test | config | log]: Operator alert dispatcher acro
 - **phone** v0.1.1 · active · `total-recall phone` [session | numbers | status | jobs | health | run | call | message | contact | voicemail | agent | settings | compliance]: Telephony, direct line invento
 - **phone-companion** v0.3.1 · active · `total-recall phone-companion` [status | download | start | notify]: Gro CRM mobile companion (http
-- **security** v0.3.2 · active · `total-recall security` [platforms | device | android | machine | network | fleet | status | audit | scan | harden | plugins | secure-all | encrypt | decrypt | probe | token | challenge | bot-mitigate | site-audit | site-shield]: Machine and device security as
+- **security** v0.3.3 · active · `total-recall security` [platforms | device | android | machine | network | fleet | status | audit | scan | harden | plugins | secure-all | encrypt | decrypt | probe | token | challenge | bot-mitigate | site-audit | site-shield]: Machine and device security as
 - **signing** v0.2.2 · active · `total-recall signing` [status | admin-api | account | token]: Digital agreement signing engi
 - **skill-manager** v1.1.3 · active · `total-recall skill-manager` [configure | status | audit | optimize | route]: Conservative skill optimizatio
 - **sticker-generator** v1.0.1 · active · `total-recall sticker-generator` [status | catalog | generate | upscale | quote | submit | orders]: High-quality sticker generator
