@@ -12,12 +12,12 @@ function serverPort() {
   return Number.isInteger(value) && value > 0 && value <= 65535 ? value : 3000;
 }
 
-function meshUrl(ip, route) {
+function meshUrl(ip, route, port = serverPort()) {
   const octets = String(ip || '').split('.').map(Number);
   if (octets.length !== 4 || octets.some((part) => !Number.isInteger(part) || part < 0 || part > 255) || octets[0] !== 100 || octets[1] < 64 || octets[1] > 127) {
     throw new Error('Leader IP is outside the Tailscale CGNAT range');
   }
-  return `http://${ip}:${serverPort()}${route}`;
+  return `http://${ip}:${port}${route}`;
 }
 
 export function getSecretsChecksum() {
@@ -39,9 +39,17 @@ export function secretsSyncMode(env = process.env) {
  * anything. The node's store is never replaced wholesale and the node keeps
  * its own master password.
  */
-export async function syncGrantedSecrets(leaderIp, { dir = brainDir, fetchImpl = fetch } = {}) {
-  const base = meshUrl(leaderIp, '/api/secrets/mesh');
-  const listResponse = await fetchImpl(base, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+export async function syncGrantedSecrets(leaderIp, { dir = brainDir, fetchImpl = fetch, port } = {}) {
+  // The leader's port, never this node's: the droplet serves on 3900 while devices
+  // default to 3000, and assuming our own port made every sync fail.
+  const base = meshUrl(leaderIp, '/api/secrets/mesh', port || serverPort());
+  let listResponse;
+  try {
+    listResponse = await fetchImpl(base, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  } catch (err) {
+    // "fetch failed" alone named neither the address nor the reason.
+    throw new Error(`No Total Recall server answered at ${base}: ${err.cause?.code || err.message}`);
+  }
   if (!listResponse.ok) throw new Error(`Leader returned ${listResponse.status}`);
   const { keys } = await listResponse.json();
   if (!Array.isArray(keys)) throw new Error('Invalid grant list');
@@ -76,6 +84,6 @@ export async function syncLoop() {
   if (await isLeader()) return;
   const leaderInfo = await getLeaderInfo();
   if (!leaderInfo?.ip) return;
-  try { await syncGrantedSecrets(leaderInfo.ip); }
+  try { await syncGrantedSecrets(leaderInfo.ip, { port: leaderInfo.port }); }
   catch (err) { logger.error('secrets-sync', 'Failed to sync granted secrets', { error: err.message }); }
 }

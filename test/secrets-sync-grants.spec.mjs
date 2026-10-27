@@ -52,6 +52,19 @@ describe('grant-based node sync', () => {
     expect((await loadSecrets(dir)).A).toBe('rotated');
   });
 
+  it('reaches the leader on the leader\'s port, not this node\'s', async () => {
+    const seen = [];
+    const fetchImpl = async (url) => { seen.push(String(url)); return leader({})(url); };
+    await syncGrantedSecrets('100.64.0.1', { dir, fetchImpl, port: 3900 });
+    expect(seen[0]).toBe('http://100.64.0.1:3900/api/secrets/mesh');
+  });
+
+  it('names the address when the leader does not answer', async () => {
+    const down = async () => { throw Object.assign(new Error('fetch failed'), { cause: { code: 'ECONNREFUSED' } }); };
+    await expect(syncGrantedSecrets('100.64.0.1', { dir, fetchImpl: down, port: 3900 }))
+      .rejects.toThrow('No Total Recall server answered at http://100.64.0.1:3900/api/secrets/mesh: ECONNREFUSED');
+  });
+
   it('changes nothing when the leader is unreachable', async () => {
     await syncGrantedSecrets('100.64.0.1', { dir, fetchImpl: leader({ A: '1' }) });
     const down = async () => {
