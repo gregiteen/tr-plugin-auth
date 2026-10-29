@@ -201,6 +201,7 @@ function printHelp() {
     generate <key>        Generate a random secret for outside integrations
     get <key> [--json]    Read selected-store value (audited); JSON reports found/value
     list                  List keys + metadata only (no values)
+    prune                 Read-only report: unbound, errored and duplicate keys
     rotate <key>          Replace value and mark rotated. Prompts for the value;
                            --stdin reads fd0, --from-clipboard reads the OS
                            clipboard (use the browser you are already signed
@@ -1049,6 +1050,18 @@ export default async function secretCli(argv) {
       }
       console.log('');
       if (!health.healthy || !shared.healthy) process.exit(1);
+      return;
+    }
+
+    if (opts.command === 'prune') {
+      const { pruneCandidates, pruneSummary } = await import('./secrets-prune.mjs');
+      const rows = (await listSecretsMeta(brainDir)).filter((r) => r.set);
+      const candidates = pruneCandidates(rows);
+      const sum = pruneSummary(rows, candidates);
+      console.log(`\n  prune report (read-only): ${sum.candidates} of ${sum.total} keys worth a look`);
+      console.log(`     unbound=${sum.unbound}  error=${sum.errored}  duplicated=${sum.duplicated}\n`);
+      for (const c of candidates) console.log(`  • ${c.key.padEnd(38)} ${c.provider || '-'}  [${c.reasons.join('; ')}]`);
+      console.log('\n  Nothing was deleted. Remove a key with: auth secret delete <key>\n');
       return;
     }
 

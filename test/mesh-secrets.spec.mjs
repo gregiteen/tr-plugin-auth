@@ -12,7 +12,7 @@ vi.mock('../src/mesh-identity.mjs', () => ({
   loadPolicy: async () => ({ grants: [] }),
 }));
 
-const { createMeshIdentityMiddleware, createMeshListHandler, createMeshSecretHandler, getMeshSecret } = await import('../src/mesh-secrets.mjs');
+const { createMeshIdentityMiddleware, createMeshListHandler, createMeshSecretHandler, getMeshSecret, expandRepoGrants } = await import('../src/mesh-secrets.mjs');
 
 function fakeRes() {
   const res = { headers: {}, statusCode: 200, body: null };
@@ -149,5 +149,30 @@ describe('node side cache', () => {
     fs.appendFileSync(path.join(dir, 'mesh-secret-cache.enc'), 'junk');
     clock += 60 * 60_000;
     await expect(getMeshSecret('K', opts(down))).rejects.toThrow('ECONNREFUSED');
+  });
+});
+
+describe('repo grants', () => {
+  const rows = [
+    { key: 'STRIPE_KEY', repos: ['portfolio-site'] },
+    { key: 'TELNYX_KEY', repos: ['portfolio-site', 'gro-crm'] },
+    { key: 'OTHER_APP_KEY', repos: ['festech.live'] },
+    { key: 'UNBOUND', repos: [] },
+  ];
+
+  it('expands repo:<name> into the keys bound to that repository', () => {
+    const policy = { grants: [{ node: 'macmini', keys: ['repo:portfolio-site', 'github_token'] }] };
+    expect(expandRepoGrants(policy, rows).grants[0].keys).toEqual(['STRIPE_KEY', 'TELNYX_KEY', 'github_token']);
+  });
+
+  it('grants nothing for a repository no key is bound to, and leaves other patterns alone', () => {
+    const policy = { grants: [{ node: 'a', keys: ['repo:nope', 'GITHUB_*'] }] };
+    expect(expandRepoGrants(policy, rows).grants[0].keys).toEqual(['GITHUB_*']);
+  });
+
+  it('never exposes unbound keys through a repo grant', () => {
+    const out = expandRepoGrants({ grants: [{ node: 'a', keys: ['repo:portfolio-site', 'repo:gro-crm'] }] }, rows);
+    expect(out.grants[0].keys).not.toContain('UNBOUND');
+    expect(out.grants[0].keys).not.toContain('OTHER_APP_KEY');
   });
 });

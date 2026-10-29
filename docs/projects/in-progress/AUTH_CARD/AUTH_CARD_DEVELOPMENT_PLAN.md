@@ -36,6 +36,6 @@ Finding: the leader (cloud) holds 130 secrets: 97 bound to a repo, 33 unbound, 3
 Planned, in order:
 1. Revocation deletes only keys the sync created (`mesh_synced`), never keys the node already held. Done in `src/secrets-sync.mjs`, spec added.
 2. Parallel key fetch (8 at a time) so a laptop sync takes under a minute. Done.
-3. Grant by repo: `mesh grants add --node <n> --repo <name>` resolves to the keys whose `repos` metadata names that repo, evaluated on the leader. Not started; needs a per-node list of which repos run there.
-4. `auth secret prune --dry-run`: list unbound, errored or duplicate keys for deletion or consolidation. Not started.
-5. Default grants are named keys, never `*`; the CLI warns on `*`. Not started.
+3. Grant by repo: `mesh grants add --node <n> --repo <name>` (stored as `repo:<name>`, expanded on the leader). Done.
+4. `auth secret prune`: read-only report of unbound, errored and duplicate keys. Done.
+5. The mesh grants CLI warns on `*`. Done.
