@@ -28,3 +28,14 @@ This plan defines the steps required to finalize documentation for `<tr-auth-car
 ## 3. Risk Mitigation
 - **Secret leakage**: Ensure no testing artifact references plain secrets.
 - **Component isolation**: Verify that Shadow DOM encapsulation prevents style bleed.
+
+## Least-privilege secret grants (2026-10-29)
+
+Finding: the leader (cloud) holds 130 secrets: 97 bound to a repo, 33 unbound, 39 that share a value with another key, 65 reporting an error status. A `*` grant sends all of them to a node, so one compromised node means rotating all of them.
+
+Planned, in order:
+1. Revocation deletes only keys the sync created (`mesh_synced`), never keys the node already held. Done in `src/secrets-sync.mjs`, spec added.
+2. Parallel key fetch (8 at a time) so a laptop sync takes under a minute. Done.
+3. Grant by repo: `mesh grants add --node <n> --repo <name>` resolves to the keys whose `repos` metadata names that repo, evaluated on the leader. Not started; needs a per-node list of which repos run there.
+4. `auth secret prune --dry-run`: list unbound, errored or duplicate keys for deletion or consolidation. Not started.
+5. Default grants are named keys, never `*`; the CLI warns on `*`. Not started.

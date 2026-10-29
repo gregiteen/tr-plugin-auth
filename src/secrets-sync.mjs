@@ -7,6 +7,7 @@ import { resolveSecretsPath, loadSecrets, saveSecrets, ensureMeta, appendAudit, 
 import { projectGithubLogin } from './login-projections.mjs';
 
 const REQUEST_TIMEOUT_MS = 10_000;
+const FETCH_CONCURRENCY = 8;
 
 function serverPort() {
   const value = Number(process.env.TR_SERVER_PORT || process.env.PORT || 3000);
@@ -55,16 +56,27 @@ export async function syncGrantedSecrets(leaderIp, { dir = brainDir, fetchImpl =
   const { keys } = await listResponse.json();
   if (!Array.isArray(keys)) throw new Error('Invalid grant list');
 
+  // Each key costs the leader a store decryption plus a mesh round trip (2-3 s from a laptop),
+  // so a few at a time keeps a full sync under a minute instead of several.
   const fetched = {};
-  for (const key of keys) {
-    const response = await fetchImpl(`${base}/${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-    if (!response.ok) throw new Error(`Leader returned ${response.status} for ${key}`);
-    fetched[key] = (await response.json()).value;
-  }
+  let next = 0;
+  const worker = async () => {
+    while (next < keys.length) {
+      const key = keys[next++];
+      const response = await fetchImpl(`${base}/${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+      if (!response.ok) throw new Error(`Leader returned ${response.status} for ${key}`);
+      fetched[key] = (await response.json()).value;
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(FETCH_CONCURRENCY, keys.length) }, worker));
 
   const secrets = ensureMeta(await loadSecrets(dir));
-  const previous = Array.isArray(secrets[META_KEY].mesh_granted) ? secrets[META_KEY].mesh_granted : [];
-  const removed = previous.filter((key) => !(key in fetched) && key in secrets);
+  // Only keys this sync created may be removed when their grant is revoked. A key the node
+  // already held before it was ever granted is the node's own: revoking the grant must not
+  // delete it (on the node that owns the full store, that would wipe its secrets).
+  const previouslySynced = Array.isArray(secrets[META_KEY].mesh_synced) ? secrets[META_KEY].mesh_synced : [];
+  const created = Object.keys(fetched).filter((key) => !(key in secrets));
+  const removed = previouslySynced.filter((key) => !(key in fetched) && key in secrets);
   for (const key of removed) {
     delete secrets[key];
     delete secrets[META_KEY].keys?.[key];
@@ -75,6 +87,7 @@ export async function syncGrantedSecrets(leaderIp, { dir = brainDir, fetchImpl =
     secrets[key] = value;
   }
   secrets[META_KEY].mesh_granted = Object.keys(fetched);
+  secrets[META_KEY].mesh_synced = [...new Set([...previouslySynced.filter((key) => key in fetched), ...created])];
   await saveSecrets(dir, secrets);
   appendAudit(dir, { action: 'mesh_grant_sync', key: `(${keys.length} granted, ${removed.length} revoked)`, actor: 'mesh-sync' });
   return { granted: keys.length, updated, removed: removed.length };

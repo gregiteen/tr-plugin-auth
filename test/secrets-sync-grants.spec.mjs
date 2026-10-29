@@ -45,6 +45,17 @@ describe('grant-based node sync', () => {
     expect(secrets).toMatchObject({ A: '1', LOCAL_ONLY: 'mine' });
   });
 
+  it('never deletes a key the node already held when its grant is revoked', async () => {
+    await saveSecrets(dir, { LOCAL_ONLY: 'mine', OWNED: 'own-value' });
+    await syncGrantedSecrets('100.64.0.1', { dir, fetchImpl: leader({ OWNED: 'leader-value', FETCHED: 'x' }) });
+    const result = await syncGrantedSecrets('100.64.0.1', { dir, fetchImpl: leader({}) });
+    expect(result.removed).toBe(1);
+    const secrets = await loadSecrets(dir);
+    expect(secrets.FETCHED).toBeUndefined();
+    expect(secrets.OWNED).toBe('leader-value');
+    expect(secrets.LOCAL_ONLY).toBe('mine');
+  });
+
   it('updates a rotated value', async () => {
     await syncGrantedSecrets('100.64.0.1', { dir, fetchImpl: leader({ A: '1' }) });
     const result = await syncGrantedSecrets('100.64.0.1', { dir, fetchImpl: leader({ A: 'rotated' }) });
@@ -93,5 +104,23 @@ describe('grant-based node sync', () => {
     expect(secretsSyncMode({})).toBe('mesh-identity');
     expect(() => secretsSyncMode({ TR_SECRETS_SYNC_MODE: 'legacy' })).toThrow(/Only explicit mesh identity/);
     expect(secretsSyncMode({ TR_SECRETS_SYNC_MODE: 'mesh-identity' })).toBe('mesh-identity');
+  });
+
+  it('fetches granted keys concurrently, never more than a handful at once', async () => {
+    const names = Array.from({ length: 30 }, (_, i) => `K${i}`);
+    let active = 0, peak = 0;
+    const slowLeader = async (url) => {
+      const u = String(url);
+      if (u.endsWith('/api/secrets/mesh')) return { ok: true, status: 200, json: async () => ({ keys: names }) };
+      active += 1; peak = Math.max(peak, active);
+      await new Promise((r) => setTimeout(r, 5));
+      active -= 1;
+      return { ok: true, status: 200, json: async () => ({ value: `v-${u.split('/').pop()}` }) };
+    };
+    const result = await syncGrantedSecrets('100.64.0.1', { dir, fetchImpl: slowLeader, port: 3900 });
+    expect(result.granted).toBe(30);
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThanOrEqual(8);
+    expect((await loadSecrets(dir)).K29).toBe('v-K29');
   });
 });
