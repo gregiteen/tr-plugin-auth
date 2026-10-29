@@ -4,6 +4,7 @@ import { getLeaderInfo, isLeader } from './leader-election.mjs';
 import { logger } from './logger.mjs';
 import { brainDir } from './config.mjs';
 import { resolveSecretsPath, loadSecrets, saveSecrets, ensureMeta, appendAudit, META_KEY } from './secrets-store.mjs';
+import { projectGithubLogin } from './login-projections.mjs';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -79,11 +80,25 @@ export async function syncGrantedSecrets(leaderIp, { dir = brainDir, fetchImpl =
   return { granted: keys.length, updated, removed: removed.length };
 }
 
+/** Sign in the tools that use synced secrets (today: gh from github_token). */
+export async function projectLogins({ dir = brainDir, run } = {}) {
+  const secrets = await loadSecrets(dir);
+  const github = await projectGithubLogin({ token: secrets.github_token || secrets.GITHUB_TOKEN, run });
+  if (github.status === 'logged-in') appendAudit(dir, { action: 'login_projection', key: 'github_token -> gh', actor: 'mesh-sync' });
+  if (github.status === 'failed') logger.error('secrets-sync', 'gh login from github_token failed', { error: github.error });
+  return { github };
+}
+
 export async function syncLoop() {
   secretsSyncMode();
-  if (await isLeader()) return;
-  const leaderInfo = await getLeaderInfo();
-  if (!leaderInfo?.ip) return;
-  try { await syncGrantedSecrets(leaderInfo.ip, { port: leaderInfo.port }); }
-  catch (err) { logger.error('secrets-sync', 'Failed to sync granted secrets', { error: err.message }); }
+  if (!(await isLeader())) {
+    const leaderInfo = await getLeaderInfo();
+    if (leaderInfo?.ip) {
+      try { await syncGrantedSecrets(leaderInfo.ip, { port: leaderInfo.port }); }
+      catch (err) { logger.error('secrets-sync', 'Failed to sync granted secrets', { error: err.message }); }
+    }
+  }
+  // Even when the leader is unreachable, the last synced token should still be signed in.
+  try { await projectLogins(); }
+  catch (err) { logger.error('secrets-sync', 'Login projection failed', { error: err.message }); }
 }
