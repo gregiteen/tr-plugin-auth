@@ -58,3 +58,9 @@ Authentication interfaces frequently rely on generic administration tables and r
 - Eradicate legacy copied template markup including metric strips, terminal deck readouts, and card layout wrappers.
 - Prohibit simulated metrics or synthetic interval timers; all values must derive from authentic host execution channels.
 - Enforce full design token integration declared in the design specification.
+
+## Auth CLI and runtime acceptance — 2026-11-05
+
+**AU-R1 (AU-B01/AU-B02).** Verify host dispatch for auth status, scoped key issue/list/revoke, password/session revocation, passkey registration and login, secret metadata and verified writes, and explicit OAuth account actions. Inventory responses must distinguish available configuration, verified access and failure. Authorization, origin/state/challenge failures and wrong-store reads must return explicit errors without disclosing secret values.
+
+**AU-R2.** A card may show credential metadata and supported actions after the same owner-backed operations pass. A card test or fixture-generated identity cannot certify a real account, device or mesh member.

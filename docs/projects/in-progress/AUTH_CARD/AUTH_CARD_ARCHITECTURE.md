@@ -57,3 +57,7 @@ Host tokens `--text-primary` and `--border` override default face variables when
 - Zero plaintext secret values ever enter the DOM.
 - Passwords and recovery keys are never accepted through component inputs.
 - Failures clear operational status rows and display informative alerts.
+
+## Auth CLI and runtime acceptance — 2026-11-05
+
+Route CLI, authenticated routes and card actions to the single auth owner. Use the host store selector for shared credentials, native scoped operations for keys and session state, and the store's opaque ciphertext adapter. Keep WebAuthn challenge verification in the browser/server exchange. Accept secret input through the approved sensitive channel and pass back redacted status. An independent app integration must document its own actual dependency boundary before claiming a standalone brick.

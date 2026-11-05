@@ -39,3 +39,9 @@ Planned, in order:
 3. Grant by repo: `mesh grants add --node <n> --repo <name>` (stored as `repo:<name>`, expanded on the leader). Done.
 4. `auth secret prune`: read-only report of unbound, errored and duplicate keys. Done.
 5. The mesh grants CLI warns on `*`. Done.
+
+## Auth CLI and runtime acceptance — 2026-11-05
+
+1. Run the auth suite in a disposable host/brain and map each CLI operation, supported route and card action to the owning module and required grant.
+2. Exercise scoped grants and session invalidation with throwaway keys. Verify allowed and denied passkey/OAuth paths against a configured test origin and account. Record metadata only and revoke disposable tokens after the authorized test.
+3. Prove direct installation and native host version compatibility, then verify the card against the same operations.

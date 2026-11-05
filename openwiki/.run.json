@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "runId": "8af7211f-6b53-42b3-b23e-62f160142abd",
   "mode": "update",
-  "phase": "planning",
+  "phase": "generating",
   "startedAt": "2026-11-05T08:30:17.740Z",
   "language": "en",
   "languageChanged": false,
   "requiredRewritePages": [],
   "initialPages": [],
-  "sourceFingerprint": "sha256:cd4eae0c4cf8d341d102306096bc7b837ea64664580dac649879f5fa585b938d",
-  "targetGitHead": "4ce7a525492c3eebeca4bc1b365b9122d81fafef",
+  "sourceFingerprint": "sha256:ff5504b1e8ffdf9ec8141aa853163591b47c23cd18a5a94f5952f52951726417",
+  "targetGitHead": "434bea569601db58039879076a3440e050037fac",
   "actor": {
     "producerActor": "openwiki/0.7.3",
     "metadataModel": "deepseek/deepseek-chat"
@@ -24,5 +24,76 @@
   "beforeContentSnapshot": "fcc772c3f9b4ade7d21f107a82498e7cff43cbab5f6ca67325eb126b387a806b",
   "preparedWiki": {
     "generatedProvenance": []
+  },
+  "plan": {
+    "pages": [
+      {
+        "id": "ac0e08de-4e7a-4126-9b45-aa0b880e687f",
+        "path": "/openwiki/architecture/agent-runtime.md",
+        "title": "Agent Runtime",
+        "purpose": "Document the runtime environment and execution flow of agents, including initialization, execution, and termination.",
+        "seedPaths": [
+          "src/agent/index.ts",
+          "src/agent/runtime.ts"
+        ],
+        "relatedPages": [
+          "/openwiki/concepts/skills-system.md",
+          "/openwiki/workflows/agent-interaction.md"
+        ],
+        "instructions": [],
+        "status": "skipped"
+      },
+      {
+        "id": "44e18669-a9e1-4d6e-897e-d331cd40a4ec",
+        "path": "/openwiki/concepts/skills-system.md",
+        "title": "Skills System",
+        "purpose": "Explain the skills system, including how skills are loaded, managed, and executed within the agent runtime.",
+        "seedPaths": [
+          "skills/",
+          "src/skills/index.ts"
+        ],
+        "relatedPages": [
+          "/openwiki/architecture/agent-runtime.md",
+          "/openwiki/workflows/agent-interaction.md"
+        ],
+        "instructions": [],
+        "status": "pending"
+      },
+      {
+        "id": "44dfd4a1-b97e-421d-bb3f-c8c8602a7224",
+        "path": "/openwiki/workflows/agent-interaction.md",
+        "title": "Agent Interaction",
+        "purpose": "Describe the workflow for agent interactions, including input handling, processing, and output generation.",
+        "seedPaths": [
+          "src/agent/handler.ts",
+          "src/agent/interaction.ts"
+        ],
+        "relatedPages": [
+          "/openwiki/architecture/agent-runtime.md",
+          "/openwiki/concepts/skills-system.md"
+        ],
+        "instructions": [],
+        "status": "pending"
+      },
+      {
+        "id": "1e7f46e5-db46-4e23-bf45-7c9110cdc564",
+        "path": "/openwiki/quickstart.md",
+        "title": "Quickstart",
+        "purpose": "Guide to navigating the OpenWiki for this repository, providing an overview of key systems and workflows.",
+        "seedPaths": [
+          "AGENTS.md",
+          "README.md",
+          "package.json"
+        ],
+        "relatedPages": [
+          "/openwiki/architecture/agent-runtime.md",
+          "/openwiki/concepts/skills-system.md",
+          "/openwiki/workflows/agent-interaction.md"
+        ],
+        "instructions": [],
+        "status": "pending"
+      }
+    ],
+    "deletePages": []
   }
 }

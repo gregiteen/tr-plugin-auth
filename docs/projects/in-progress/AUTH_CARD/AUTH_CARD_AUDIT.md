@@ -5,7 +5,7 @@
 > **Author**: Antigravity
 > **Date**: 2026-10-25
 > **Audit Status**: Complete
-> **Audited commit**: `4cbcfdf117aa5ff52b75a133d8383833b37bc9d9`
+> **Audited commit**: 4cbcfdf117aa5ff52b75a133d8383833b37bc9d9
 
 ---
 
@@ -40,7 +40,7 @@ None. Audit is authored first before any subsequent documents or code changes.
 | `google status` | CLI | Operator / UI | `cli.mjs:180` | OAuth identity and token freshness |
 
 ### Scheduled jobs and background processes
-Background daemon refreshes Google OAuth tokens and audits secret rotation schedules.
+The owner manifest declares no scheduled job. OAuth refresh is an explicit CLI or scoped server operation. Shared daemon and mesh projections require separate runtime evidence.
 
 ### Environment variables
 None ambient. Secrets resolve strictly through encrypted local stores.
@@ -98,3 +98,13 @@ Authoring the required 5-file project set ensures full documentation compliance 
 - [x] All sections completed without omissions
 - [x] Baseline test results recorded
 - [x] Preposition rule verified across all sentences
+
+## Auth CLI and runtime acceptance — 2026-11-05
+
+Current Mac mini baseline from a disposable copy of the working source (base `434bea5` with local changes) and already installed dependencies. `npm test` exited 0. 44 Node tests and 224 Vitest tests passed. Installed-host, hardware and provider receipts remain separate.
+
+**AU-B01 (P1)**. The auth owner manifest declares `cli.mjs`, auth/session/key/credential runtime modules and the secrets runtime router, with no scheduled job or separable capability. The original card audit's Google refresh daemon description is unsupported by this manifest. `cli.mjs:152–203` and `src/routes/auth.mjs:143–156` expose explicit Google account actions. Shared mesh credential projections and daemon placement require their own evidence.
+
+**AU-B02 (P1)**. Distinguish configured inventory from verified login. `src/host-secrets-store.mjs:10–18` selects one machine store. `src/routes/auth.mjs:32–33` restricts password changes, and `src/routes/webauthn.mjs:30–62` restricts registration and verifies a challenge. The owner tests cover controlled cases. Physical passkeys, browser-bound OAuth, prior-session invalidation and a restricted-key round trip through the selected installed host are still separate acceptance checks.
+
+Current references reviewed on November 5. [W3C WebAuthn](https://www.w3.org/TR/webauthn-3/) and [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect).

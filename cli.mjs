@@ -10,6 +10,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { hostSecretsBrainDir } from './src/host-secrets-store.mjs';
+import { HOST_RUNTIME_REQUIRED } from './src/host-runtime.mjs';
 
 function resolveTrPath() {
   const localTr = path.join(process.cwd(), 'bin', 'total-recall.mjs');
@@ -572,5 +573,12 @@ export async function run(argv = []) {
 export default run;
 
 if (process.argv[1]?.endsWith('cli.mjs')) {
-  run(process.argv).catch(() => { console.error(JSON.stringify({ error: 'Auth operation failed; verify store access and arguments. No success established.' })); process.exitCode = 1; });
+  // Other errors stay generic because they can carry credential material; this one is a fixed string.
+  run(process.argv).catch((err) => {
+    const error = err?.message === HOST_RUNTIME_REQUIRED
+      ? 'This CLI needs the Total Recall host. Run it as: total-recall auth <command>'
+      : 'Auth operation failed; verify store access and arguments. No success established.';
+    console.error(JSON.stringify({ error }));
+    process.exitCode = 1;
+  });
 }

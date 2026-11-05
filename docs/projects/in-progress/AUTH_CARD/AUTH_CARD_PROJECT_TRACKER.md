@@ -52,6 +52,12 @@ Goal: Verify live visual rendering on dark dashboard and obtain release approval
 
 ---
 
+## Auth CLI and runtime acceptance — 2026-11-05
+
+- [ ] AU-B01. Publish an operation and authority matrix for the installed CLI/routes, including explicit OAuth refresh and mesh projection ownership. Prove clean install and dependency compatibility.
+- [ ] AU-B02. Record CLI, API and real browser authentication evidence on authorized disposable accounts. Include denied/expired grants, password change followed by logout/re-login, secret metadata and no credential exposure.
+- [ ] Close the remaining card acceptance against the verified owner operations.
+
 ## Action Log
 
 | Timestamp | Actor | Action | Outcome | Evidence |
@@ -63,3 +69,5 @@ Goal: Verify live visual rendering on dark dashboard and obtain release approval
 | 2026-10-29T17:43:28Z | Claude (Sonnet 5.5) | Greg questioned syncing all 130 secrets everywhere. Analysis via `auth secret list` on the leader (counts above); granted `*` to three nodes earlier at his request for all secrets, then narrowed the MacBook and Chromebook grants to `github_token` and stopped a MacBook sync before it wrote. Fixed revocation so it cannot delete a node's own keys (`mesh_synced`), added bounded parallel fetch | 16 vitest specs pass (secrets-sync-grants, login-projections). Mac mini grant is still `*` because it already holds the full store; grants 3-5 in the development plan are open |
 | 2026-10-29T17:47:40Z | Claude (Sonnet 5.5) | Least-privilege grants: `repo:<name>` grants resolve on the leader to the keys bound to that repository (`expandRepoGrants`, wired into both mesh routes); read-only `auth secret prune` report (`src/secrets-prune.mjs`); the mesh CLI gained `--repo` and a warning on `*` (tr-plugin-mesh) | 22 specs in the touched files pass; plugin and mesh suites run before commit. Registered repos per node: Mac mini 60, MacBook 0, cloud 1 (total-recall), so the MacBook and Chromebook get `github_token` only and the Mac mini gets repo grants instead of `*` once the leader runs this code |
 | 2026-11-04T19:56:33Z | Claude (Opus 5.5) | Pipe truncation: every report ending in `process.exit(1)` in `src/cli-secret.mjs` lost output past 64 KiB when read through a pipe, which is how the host reads this CLI. Added `src/exit-after-flush.mjs` and replaced all 39 such exits with `await exitAfterFlush(1)`; the raw-mode Ctrl-C exit stays. The reported `secret list --json` cut itself lived in the host (`total-recall` `bin/total-recall.mjs`, fixed there). Installed the declared dev dependencies, which were missing and stopped the suite running. | Test failed before ("lost output: got 65536 bytes") and passes after; full suite 44 node tests and 217 vitest tests pass. Uncommitted, not published. | `src/exit-after-flush.mjs`, `src/cli-secret.mjs`, `test/stdout-pipe.test.mjs` |
+| 2026-11-05T22:29:09Z | Codex | Audited the current plugin backend and CLI, ran the owner suite on the Mac mini, and updated the five project documents in order | 44 Node tests and 224 Vitest tests passed, exit 0. Runtime acceptance remains open. | [Audit](AUTH_CARD_AUDIT.md) |
+| 2026-11-05T22:31:46Z | Claude (Opus 5.5) | On Greg's word: release 1.2.6 with the pipe flush fix. Direct `node cli.mjs` runs now name the host requirement instead of a generic store failure. | Direct-run test failed before and passes after; full suite 46 node and 224 vitest tests pass, exit 0. | `cli.mjs`, `src/host-runtime.mjs`, `test/direct-run.test.mjs` |
