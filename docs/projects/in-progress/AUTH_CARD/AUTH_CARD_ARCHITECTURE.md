@@ -61,3 +61,5 @@ Host tokens `--text-primary` and `--border` override default face variables when
 ## Auth CLI and runtime acceptance — 2026-11-05
 
 Route CLI, authenticated routes and card actions to the single auth owner. Use the host store selector for shared credentials, native scoped operations for keys and session state, and the store's opaque ciphertext adapter. Keep WebAuthn challenge verification in the browser/server exchange. Accept secret input through the approved sensitive channel and pass back redacted status. An independent app integration must document its own actual dependency boundary before claiming a standalone brick.
+
+Derive Google configuration and availability from the same host-store service and evaluate the current allowlist again when verified identity returns. Passkey registration and login use the selected dashboard brain's credential registry. Keep initial setup on its separate trusted loopback path and require the dashboard session type before password rotation.

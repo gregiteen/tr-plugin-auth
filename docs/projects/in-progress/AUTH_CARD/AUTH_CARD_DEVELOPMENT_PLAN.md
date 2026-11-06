@@ -45,3 +45,5 @@ Planned, in order:
 1. Run the auth suite in a disposable host/brain and map each CLI operation, supported route and card action to the owning module and required grant.
 2. Exercise scoped grants and session invalidation with throwaway keys. Verify allowed and denied passkey/OAuth paths against a configured test origin and account. Record metadata only and revoke disposable tokens after the authorized test.
 3. Prove direct installation and native host version compatibility, then verify the card against the same operations.
+
+4. Repair OAuth's empty-allowlist and incomplete discovery behavior and the password rotation scope in the owning router. Add denied callback and bearer-token regressions before running the isolated owner suite.

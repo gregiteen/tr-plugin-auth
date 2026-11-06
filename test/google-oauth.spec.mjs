@@ -34,6 +34,20 @@ describe('Google OAuth lifecycle', () => {
     await expect(f.service.complete({ code: 'code', state: new URL(attempt.url).searchParams.get('state'), browser: attempt.browser })).rejects.toThrow(/expired/);
     expect(f.fetchImpl).not.toHaveBeenCalled();
   });
+  it('disables sign-in with no allowlist and rechecks it after receiving the profile', async () => {
+    const settings = { ...cfg, GOOGLE_ALLOWED_EMAILS: ' , ' };
+    const f = fixture({ load: () => ({ ...settings }) });
+    expect(() => f.service.begin()).toThrow(/allowlist/);
+    expect(f.fetchImpl).not.toHaveBeenCalled();
+    settings.GOOGLE_ALLOWED_EMAILS = user.email;
+    const attempt = f.service.begin();
+    f.fetchImpl.mockReset().mockImplementationOnce(() => ok(token)).mockImplementationOnce(() => {
+      settings.GOOGLE_ALLOWED_EMAILS = 'someone-else@example.test';
+      return ok(user);
+    });
+    await expect(f.service.complete({ code: 'code', state: new URL(attempt.url).searchParams.get('state'), browser: attempt.browser })).rejects.toThrow(/not authorized/);
+    expect(f.rows()).toEqual({});
+  });
   it('fails closed on unavailable, unverified or unauthorized identities', async () => {
     for (const profile of [{ ...user, email_verified: false }, { ...user, email: 'other@example.test' }, { email_verified: true, email: user.email }]) {
       const f = fixture(); f.fetchImpl.mockReset().mockResolvedValueOnce(ok(token)).mockResolvedValueOnce(ok(profile));

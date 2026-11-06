@@ -27,9 +27,10 @@ Integration and whole-ecosystem migration remain in progress. Fixture tests do n
 Install the source through `total-recall plugin install ./tr-plugin-auth`. Use `total-recall auth --help` to discover the supported command groups. Auth uses the Total Recall host's native state and request contracts. The manifest does not declare a standalone application brick.
 
 Current integration work and its evidence are tracked in the [Auth project tracker](docs/projects/in-progress/AUTH_CARD/AUTH_CARD_PROJECT_TRACKER.md).
+
 ### Google connections and scoped access keys
 
-Google OAuth credentials use the selected auth brain's encrypted store. Configure `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, a registered `GOOGLE_REDIRECT_URI` ending in `/auth/google/callback`, and `GOOGLE_ALLOWED_EMAILS` (comma-separated dashboard account allowlist) through `auth secret set --stdin`. The CLI's connection link opens the server initiation endpoint so the browser receives an HttpOnly state cookie. Callbacks require browser-bound one-use state, PKCE and a verified authorized identity; failed profile lookup never creates a placeholder session.
+Google OAuth credentials use the host Auth store. Configure `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, a registered `GOOGLE_REDIRECT_URI` ending in `/auth/google/callback`, and a non-empty `GOOGLE_ALLOWED_EMAILS` dashboard allowlist through `auth secret set --stdin`. The CLI opens the server initiation endpoint so the browser receives an HttpOnly state cookie. Callbacks require browser-bound one-use state, PKCE and a verified identity on the current allowlist. Discovery reports local configuration only. A signed dashboard session is required for dashboard password changes.
 
 `auth google accounts --json` returns secret-free connection metadata. `auth google refresh <subject> --json` refreshes expired access while preserving an existing refresh token when Google omits it; revoked grants require reconnection. `auth google disconnect <subject> --json` confirms provider revocation before dropping credentials. Transient failures retain the connection. OAuth API tokens and signed dashboard sessions have separate lifetimes; refreshing Google access does not extend the dashboard login session.
 
@@ -58,6 +59,9 @@ total-recall auth secret list --json
 total-recall auth secret get <KEY>
 total-recall auth secret set <KEY> --stdin
 total-recall auth secret rotate-auto <KEY>
+total-recall auth secret revoke <KEY> --yes
 ```
+
+`revoke` ends a key at its provider using the key itself, where the provider's catalog entry declares how. It removes the store entry only once the provider rejects the key, and refuses a value another store key shares. Without `--yes` it reports the plan and sends nothing.
 
 Raw command this plugin owns: `security find-generic-password`.
