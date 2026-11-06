@@ -48,9 +48,9 @@ Use Total Recall for everything, always: recall before every decision, and use i
 
 ---
 
-### Finish Meta Harness before routing all tasks through it [all-tasks-through-meta-harness]
+### Prefer Total Recall Meta Harness for agent dispatch [all-tasks-through-meta-harness]
 
-Finish and verify Meta Harness using direct tooling and parallel agents before using it. Once accepted, route every task through it and dispatch independent work concurrently.
+Route every task through Total Recall and prefer Meta Harness for delegation. Direct GPT subagents are allowed with fresh Total Recall context, instructions, preflight and CLI inventory. Repair failed dispatch at its owner.
 
 ---
 
@@ -216,6 +216,12 @@ Never perform code modifications or updates outside of documented project plans;
 
 ---
 
+### Agents are never bound to one repo. [invariants-da28d07e]
+
+Agents are never bound to one repo. Greg's apps are related and compatible, and every repo has its own brain and skills, so an agent moves between repos freely and gets each repo's context on arrival. The gate must never lock an agent out for changing repo.
+
+---
+
 ### When user gives a prompt, requirement, or feature idea, ALWAYS save it to Total Recall rules... [invariants-e6211b2d]
 
 When user gives a prompt, requirement, or feature idea, ALWAYS save it to Total Recall rules first and add it to the project management plan in the appropriate place instead of immediately trying to implement it.
@@ -225,6 +231,12 @@ When user gives a prompt, requirement, or feature idea, ALWAYS save it to Total 
 ### Save all operator directives, rules, and architectural decisions directly into Total Recall... [invariants-fae0ada5]
 
 Save all operator directives, rules, and architectural decisions directly into Total Recall canonical memory; use Total Recall for everything without exception.
+
+---
+
+### Verify every mesh update and use blue/green swaps in production [mesh-verified-updates-blue-green]
+
+Propagate every update to every enrolled mesh node and verify each node. Retry failed or offline nodes until current. For live production, use a zero-downtime blue/green swap: verify green before switching traffic, then drain blue and keep rollback available through live verification.
 
 ---
 
@@ -334,33 +346,33 @@ Namespaces below run as `total-recall <namespace> [command]`; declarations do no
 
 Composed commands: run `total-recall composable-cli library --json` or `total-recall <command> --help`.
 
-- **auth** v1.2.5 · active · `total-recall auth`: Hardware WebAuthn biometric FIDO2 passkeys, OAuth session security, and access control.
-- **code-quality** v0.2.2 · active · `total-recall code-quality`: Run this repository's quality gates; Read the latest gate report; Set up or change a repository's gates.
-- **composable-cli** v0.2.2 · active · `total-recall composable-cli`: Turn a repeated sequence into a reusable command; List, test or roll back a composed command.
+- **auth** v1.2.8 · active · `total-recall auth`: Read, store or rotate a credential; Issue or revoke API keys; Passkeys, passwords and sign-in sessions; Audit where secrets are used.
+- **code-quality** v0.2.4 · active · `total-recall code-quality`: Run this repository's quality gates; Read the latest gate report; Set up or change a repository's gates.
+- **composable-cli** v0.2.4 · active · `total-recall composable-cli`: Turn a repeated sequence into a reusable command; List, test or roll back a composed command.
 - **creative-search** v2.1.1 · active · `total-recall csearch`: Search the web through your own metasearch instance; Run deep research across search engines; Save search findings to memory.
 - **decision** v0.1.2 · active · `total-recall decision`: Choose, classify or rank with a typed decision; Read the decision log.
-- **deploy** v0.2.0 · active · `total-recall deploy`: Stage, switch or release a deployment with zero downtime; Roll back a release; Check deploy hosts and providers.
+- **deploy** v0.2.1 · active · `total-recall deploy`: Stage, switch or release a deployment with zero downtime; Roll back a release; Check deploy hosts and providers; Run doctl with a token from the auth store.
 - **design** v0.2.1 · active · `total-recall design`: Read a project's design tokens; Export design tokens as CSS or Tailwind.
 - **domains** v0.3.1 · active · `total-recall domains`: Change DNS records or domain settings; Search, buy, renew or transfer a domain; Set up mailboxes and mail routing; Issue or check certificates.
-- **dsh** v1.1.2 · active · `total-recall dsh`: Check the DSH runtime, sessions, tools and models; Change DSH's model.
-- **embeddings** v0.1.0 · active · `total-recall embeddings`: Check embedding models and index coverage; Pull or benchmark a local embedding model.
-- **git-sentinel** v1.1.2 · active · `total-recall git-sentinel`: Check a repository's state before committing or pushing; Review what changed in a working tree; Read the commit identity.
+- **dsh** v1.1.2 · active · `total-recall dsh`: Check the DSH runtime, sessions, tools and models; Record DSH model configuration in memory.
+- **embeddings** v0.1.2 · active · `total-recall embeddings`: Check embedding models and index coverage; Pull or benchmark a local embedding model.
+- **git-sentinel** v1.1.4 · active · `total-recall git-sentinel`: Check a repository's state before committing or pushing; Review what changed in a working tree; Read the commit identity.
 - **hermes** v0.3.0 · active · `total-recall hermes`: Check whether the Hermes gateway is up on any machine; Start, stop or restart the Hermes gateway; Refresh Hermes's keys from the auth store; Wire Hermes to Total Recall on a machine; Rebuild a broken Hermes install.
 - **image-generator** v0.1.2 · active · `total-recall image-generator`: Generate an image; List image models and providers; Track or cancel an image job.
 - **maps** v0.1.2 · active · `total-recall maps`: Turn an address into coordinates, or coordinates into an address; Search for places; Get a route between locations.
 - **marketing** v0.1.0 · active · `total-recall marketing`: Check copy against brand rules; Audit a page's SEO and social tags; Check UTM links and campaigns.
-- **mesh** v0.2.6 · active · `total-recall mesh`: Run a command on another machine; Copy a file to another machine; Check or enroll machines on the mesh; Mesh access, policy and the control server.
-- **meta-harness** v0.3.0 · active · `total-recall meta-harness`: Run work in another agent harness; Choose which harness takes a task; Check harness versions, sign-in and quota; Read a harness's official documentation.
+- **mesh** v0.2.8 · active · `total-recall mesh`: Run a command on another machine; Copy a file to another machine; Check or enroll machines on the mesh; Mesh access, policy and the control server.
+- **meta-harness** v0.3.4 · active · `total-recall meta-harness`: Run work in another agent harness; Choose which harness takes a task; Check harness versions, sign-in and quota; Read a harness's official documentation.
 - **okf** v0.1.1 · active · `total-recall okf`: Validate Open Knowledge Framework documents; Export or import a portable memory bundle.
-- **openclaw** v0.2.0 · active · `total-recall openclaw`: Start, stop or restart the OpenClaw gateway; Check OpenClaw's version, model, workspace and channels; Refresh OpenClaw's keys from the auth store; Check which Telegram bot OpenClaw uses; Copy project instructions into the OpenClaw workspace.
-- **openwiki** v0.1.7 · active · `total-recall openwiki`: Multi-repo knowledge graph and documentation wiki engine for Total Recall.
+- **openclaw** v0.2.1 · active · `total-recall openclaw`: Start, stop or restart the OpenClaw gateway; Check OpenClaw's version, model, workspace and channels; Refresh OpenClaw's keys from the auth store; Check which Telegram bot OpenClaw uses; Copy project instructions into the OpenClaw workspace.
+- **openwiki** v0.1.9 · active · `total-recall openwiki`: Search or read a repository's wiki; Generate or refresh wiki pages; Ingest documentation into memory.
 - **operator-alerts** v1.0.2 · active · `total-recall alerts`: Send the operator an alert; Test alert channels; Read the alert log.
 - **phone** v0.1.1 · active · `total-recall phone`: Manage phone numbers and lines; Place calls and read voicemail; Check carrier compliance and phone settings.
 - **phone-companion** v0.3.1 · active · `total-recall phone-companion`: Run or pair the mobile companion app; Send a device notification.
-- **security** v0.3.3 · active · `total-recall security`: Audit a machine, network or the fleet; Scan installed plugins or a source folder; Harden SSH permissions; Audit or protect a website you are authorized to test.
+- **security** v0.3.5 · active · `total-recall security`: Audit a machine, network or the fleet; Scan installed plugins or a source folder; Harden SSH permissions; Audit or protect a website you are authorized to test.
 - **signing** v0.2.2 · active · `total-recall signing`: Check the signing service and its account; Manage the signing admin API.
 - **skill-manager** v1.1.3 · active · `total-recall skill-manager`: Audit or optimize skills; Find which skill fits a task; Configure scheduled skill optimization.
-- **ssss** v0.1.0 · active · `total-recall ssss`: Canonical SSSS distribution, scaffolding and validation for Total Recall installations.
+- **ssss** v0.1.1 · active · `total-recall ssss`: Validate SSSS documents and registries; Scaffold a standalone SSSS project; Run the SSSS conformance suites; Restore a missing SSSS skill or scaffold.
 - **stripe** v0.1.3 · active · `total-recall stripe`: Create a checkout session or payment intent; Issue a refund; Verify a webhook event.
 - **system-monitor** v1.1.3 · active · `total-recall system-monitor`: Check a machine's load and memory; Compare resources across the mesh.
 - **text** v0.1.1 · active · `total-recall text`: Send or read SMS and MMS; Manage numbers and message threads; Check message delivery.
@@ -477,6 +489,12 @@ Mailcow (mail.ultrachat.app) API auth comes ONLY from its own DB api table. If t
 
 ---
 
+### Keep the shared brain in local github and launch Meta Harness from home [global-brain-local-github]
+
+Keep this Mac mini's global Total Recall brain and shared skills under the local ~/github folder. Keep each repository's project brain separate. Start Meta Harness from home and resolve repository work against the selected repo.
+
+---
+
 ### One shared plugin folder, per-repository on/off [all-plugins-every-repo-default]
 
 One shared plugin folder per machine. The nine defaults (auth, mesh, openwiki, composable-cli, cli-agents, code-quality, security, embeddings, git-sentinel) are installed once, in the global brain, and every repository resolves them from there. A repository never receives its own copy: it switches a shared plugin on or off with its own `plugin_record` overlay (`total-recall plugin on|off <id>` in that repository, `--all-repos` for the whole machine, `--clear` to follow the shared setting again). Copies left inside repositories by earlier releases are audited and removed with `total-recall plugin copies [--apply]` -- that command removes only copies that are byte-identical to the bundled source. This is about CAPABILITY copies only and never licenses touching a repository's own brain: every repository, including every tr-plugin-* owner repo, keeps its own registered project brain, its own memory and its own compiled instructions, and its own memory is never merged into the global vault (see invariants-6382d135). Recursion is fixed at its source in detectProjectBrain, never by unregistering a repo or deleting its brain. Other plugins remain optional and may still be installed per repository.
@@ -573,6 +591,12 @@ Never shell out to the total-recall CLI from an HTTP request path: resolve crede
 
 ---
 
+### OpenClaw holds no cloud credentials and no skills that call a vendor API directly. [invariants-61c22650]
+
+OpenClaw holds no cloud credentials and no skills that call a vendor API directly. Its gateway gets only the model and Telegram keys from the auth plugin; DigitalOcean and other cloud work goes through total-recall deploy and auth. Greg, 2026-11-05.
+
+---
+
 ### Every repository, including every tr-plugin-* owner repo, is a separate project with its own... [invariants-6382d135]
 
 Every repository, including every tr-plugin-* owner repo, is a separate project with its own brain, its own compiled instructions and skills, and its own plugins. Never unregister plugin repos or delete their brains to stop nested-brain recursion; fix recursion at its source (detectProjectBrain guard) and keep brain private state gitignored. Never merge a repo's memory into the global vault. Greg, 2026-10-25.
@@ -636,6 +660,12 @@ Design from first principles for the requested outcome. Treat existing code as e
 ### Production keys per app, developer keys for private and open-source work, tagged for monitoring [invariants-d6d813b2]
 
 Each production service owns distinct, app-named credentials bound to its repo; DEVELOPER_ and unbound keys serve private, testing and open-source work only. Tag every key's repos and usage for monitoring.
+
+---
+
+### doctl lives in the deploy plugin: total-recall deploy doctl installs it and runs it with a token... [invariants-def9d5a5]
+
+doctl lives in the deploy plugin: total-recall deploy doctl installs it and runs it with a token from the auth store, so no doctl login file holds a key. Greg, 2026-11-05.
 
 ---
 

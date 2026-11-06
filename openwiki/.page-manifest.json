@@ -1,4 +1,12 @@
 {
   "schemaVersion": 1,
-  "pages": {}
+  "pages": {
+    "/openwiki/concepts/security.md": {
+      "pageVersion": "sha256:df6a006839beeeb326c025fe080c27e08301235185f5f196ae256dd295541634",
+      "completedBy": "openwiki/0.7.3",
+      "completedRunId": "8af7211f-6b53-42b3-b23e-62f160142abd",
+      "gitHead": "6273a0b5baee97007b0b3f8c52076a1032f1e67b",
+      "sourceFingerprint": "sha256:3d029f49174e97e1a8e98ce3f1af7b102556db6d784743c04f1c9de6e3c77446"
+    }
+  }
 }

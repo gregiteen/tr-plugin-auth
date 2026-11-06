@@ -8,8 +8,8 @@
   "languageChanged": false,
   "requiredRewritePages": [],
   "initialPages": [],
-  "sourceFingerprint": "sha256:ff5504b1e8ffdf9ec8141aa853163591b47c23cd18a5a94f5952f52951726417",
-  "targetGitHead": "434bea569601db58039879076a3440e050037fac",
+  "sourceFingerprint": "sha256:3d029f49174e97e1a8e98ce3f1af7b102556db6d784743c04f1c9de6e3c77446",
+  "targetGitHead": "6273a0b5baee97007b0b3f8c52076a1032f1e67b",
   "actor": {
     "producerActor": "openwiki/0.7.3",
     "metadataModel": "deepseek/deepseek-chat"
@@ -28,67 +28,79 @@
   "plan": {
     "pages": [
       {
-        "id": "ac0e08de-4e7a-4126-9b45-aa0b880e687f",
-        "path": "/openwiki/architecture/agent-runtime.md",
-        "title": "Agent Runtime",
-        "purpose": "Document the runtime environment and execution flow of agents, including initialization, execution, and termination.",
+        "id": "a5b9a8da-d5a8-471b-baac-b86ced8d6f7f",
+        "path": "/openwiki/architecture/auth-plugin.md",
+        "title": "Auth Plugin Architecture",
+        "purpose": "Understand the core architecture and security model of the Auth plugin.",
         "seedPaths": [
-          "src/agent/index.ts",
-          "src/agent/runtime.ts"
+          "src/secrets-gateway.mjs",
+          "src/secrets-store.mjs"
         ],
         "relatedPages": [
-          "/openwiki/concepts/skills-system.md",
-          "/openwiki/workflows/agent-interaction.md"
+          "/openwiki/workflows/google-oauth.md",
+          "/openwiki/workflows/passkey-management.md"
         ],
         "instructions": [],
         "status": "skipped"
       },
       {
-        "id": "44e18669-a9e1-4d6e-897e-d331cd40a4ec",
-        "path": "/openwiki/concepts/skills-system.md",
-        "title": "Skills System",
-        "purpose": "Explain the skills system, including how skills are loaded, managed, and executed within the agent runtime.",
+        "id": "4662512b-bf66-4b24-a3a1-17cbeeff7c60",
+        "path": "/openwiki/concepts/security.md",
+        "title": "Security Concepts",
+        "purpose": "Core security principles and implementations in the Auth plugin.",
         "seedPaths": [
-          "skills/",
-          "src/skills/index.ts"
+          "src/crypto.mjs",
+          "src/secrets-rotate.mjs"
         ],
         "relatedPages": [
-          "/openwiki/architecture/agent-runtime.md",
-          "/openwiki/workflows/agent-interaction.md"
+          "/openwiki/architecture/auth-plugin.md"
+        ],
+        "instructions": [],
+        "status": "complete",
+        "completedBy": "openwiki/0.7.3"
+      },
+      {
+        "id": "d954cd51-43c0-4d93-b0ad-16d2ba7bb7f5",
+        "path": "/openwiki/workflows/google-oauth.md",
+        "title": "Google OAuth Integration",
+        "purpose": "Detailed guide on setting up and using Google OAuth2 authentication.",
+        "seedPaths": [
+          "src/google-oauth.mjs",
+          "src/provider-api-rotation.mjs"
+        ],
+        "relatedPages": [
+          "/openwiki/architecture/auth-plugin.md",
+          "/openwiki/workflows/passkey-management.md"
         ],
         "instructions": [],
         "status": "pending"
       },
       {
-        "id": "44dfd4a1-b97e-421d-bb3f-c8c8602a7224",
-        "path": "/openwiki/workflows/agent-interaction.md",
-        "title": "Agent Interaction",
-        "purpose": "Describe the workflow for agent interactions, including input handling, processing, and output generation.",
+        "id": "153aa225-1db1-46ad-99f9-bea652075371",
+        "path": "/openwiki/workflows/passkey-management.md",
+        "title": "Passkey Management",
+        "purpose": "Learn how passkey-based authentication is implemented and managed.",
         "seedPaths": [
-          "src/agent/handler.ts",
-          "src/agent/interaction.ts"
+          "src/secrets-carriers.mjs",
+          "src/webauthn-store.mjs"
         ],
         "relatedPages": [
-          "/openwiki/architecture/agent-runtime.md",
-          "/openwiki/concepts/skills-system.md"
+          "/openwiki/architecture/auth-plugin.md"
         ],
         "instructions": [],
         "status": "pending"
       },
       {
-        "id": "1e7f46e5-db46-4e23-bf45-7c9110cdc564",
+        "id": "4de24b2f-60e6-43b4-9a22-e16ce9802f42",
         "path": "/openwiki/quickstart.md",
-        "title": "Quickstart",
-        "purpose": "Guide to navigating the OpenWiki for this repository, providing an overview of key systems and workflows.",
+        "title": "Quickstart Guide",
+        "purpose": "Get started with the Total Recall Auth plugin, covering installation, basic usage, and key configuration steps.",
         "seedPaths": [
-          "AGENTS.md",
-          "README.md",
-          "package.json"
+          "README.md"
         ],
         "relatedPages": [
-          "/openwiki/architecture/agent-runtime.md",
-          "/openwiki/concepts/skills-system.md",
-          "/openwiki/workflows/agent-interaction.md"
+          "/openwiki/architecture/auth-plugin.md",
+          "/openwiki/workflows/google-oauth.md"
         ],
         "instructions": [],
         "status": "pending"
