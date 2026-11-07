@@ -69,7 +69,7 @@ Authentication interfaces frequently rely on generic administration tables and r
 
 ## `gh` login projection — 2026-11-07
 
-**AU-R4 (AU-B04).** A token rotated once still lands on every machine. A `gh` login changed on a machine is never overwritten silently: the sync leaves it alone and tells the operator, once, what it holds that the store does not. Overwriting is allowed only when nothing is lost: `gh` holds no login, `gh`'s token is rejected by GitHub, or `gh`'s token has the same account and scopes as the store's. A rotation in the store still wins over a local login, and says so.
+**AU-R4 (AU-B04).** A token rotated once still lands on every machine. A `gh` login changed on a machine is never overwritten silently: the sync leaves it alone and tells the operator, once, what it holds that the store does not. Overwriting is allowed only when nothing is lost: `gh` holds no login, `gh`'s token is rejected by GitHub, or a known local login has returned to the store's account and scopes. A rotation in the store still wins over a local login, and says so.
 
 **AU-R5.** The sync never widens a credential across the mesh on its own. Sharing a `gh` token with every machine takes an explicit operator command that shows the scope change first.
 

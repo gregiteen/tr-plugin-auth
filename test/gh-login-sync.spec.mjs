@@ -97,6 +97,17 @@ describe('the sync and a changed gh login', () => {
     expect(gh.alerts()[0].args).toContain(`gh-login-kept-${fp(LOCAL).slice(0, 12)}`);
   });
 
+  it('keeps a same-scope refresh long enough to adopt it, across sync cycles', async () => {
+    await projectLogins({ dir, run: fakeGh({ current: STORED }).run });
+    const gh = fakeGh({ current: LOCAL, scopes: { [LOCAL]: BASE, [STORED]: BASE } });
+    const start = audit().length;
+    for (let cycle = 0; cycle < 3; cycle += 1) await projectLogins({ dir, run: gh.run });
+    expect(gh.state.current).toBe(LOCAL);
+    expect(gh.signedIn()).toBe(false);
+    const kept = sinceStart(audit(), start).filter((row) => row.action === 'login_projection_kept');
+    expect(kept.map((row) => row.key)).toEqual(['gh differs from github_token (a new token with the same scopes)']);
+  });
+
   it('never sends a token to the audit log, the daemon log or an alert', async () => {
     const gh = fakeGh({ current: LOCAL });
     await projectLogins({ dir, run: gh.run });

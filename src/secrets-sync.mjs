@@ -122,6 +122,7 @@ async function saveGithubRecord(dir, record) {
 function describeDifference({ reason, login, store_login: storeLogin, added = [], removed = [] }) {
   if (reason === 'store-token-rejected') return 'GitHub rejects the stored token';
   if (reason === 'different-account') return `gh is signed in as ${login}, the stored token belongs to ${storeLogin}`;
+  if (reason === 'new-token') return 'a new token with the same scopes';
   return [added.length ? `adds ${added.join(', ')}` : '', removed.length ? `drops ${removed.join(', ')}` : ''].filter(Boolean).join('; ');
 }
 

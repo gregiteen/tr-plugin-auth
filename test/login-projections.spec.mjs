@@ -174,6 +174,24 @@ describe("an operator's gh login is not silently undone", () => {
   });
 });
 
+describe('a new token with the same scopes, asked for on purpose', () => {
+  const SAME = { [LOCAL]: { login: 'gregiteen', scopes: BASE_SCOPES }, [TOKEN]: { login: 'gregiteen', scopes: BASE_SCOPES } };
+
+  it('keeps a plain refresh, so it can be saved as the rotated token', async () => {
+    const gh = fakeGh({ current: LOCAL, tokens: SAME });
+    const r = await projectGithubLogin({ token: TOKEN, record: inStep(TOKEN), run: gh.run });
+    expect(r).toMatchObject({ status: 'diverged', first: true, reason: 'new-token', added: [], removed: [] });
+    expect(gh.signedIn()).toBe(false);
+    expect(gh.state.current).toBe(LOCAL);
+  });
+
+  it('keeps it on a first look too, before any record exists', async () => {
+    const gh = fakeGh({ current: LOCAL, tokens: SAME });
+    expect(await projectGithubLogin({ token: TOKEN, run: gh.run })).toMatchObject({ status: 'diverged', reason: 'new-token' });
+    expect(gh.signedIn()).toBe(false);
+  });
+});
+
 describe('overwriting only when nothing is lost', () => {
   it('replaces a token GitHub rejects', async () => {
     const gh = fakeGh({ current: LOCAL, tokens: { [LOCAL]: 'rejected', [TOKEN]: { login: 'gregiteen', scopes: BASE_SCOPES } } });

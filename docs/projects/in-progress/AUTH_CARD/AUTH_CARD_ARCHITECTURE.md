@@ -76,7 +76,7 @@ The store's meta keeps one record per node, `login_projections.gh`: the fingerpr
 | unchanged | unchanged | known difference | none, no network |
 | changed or first look | any | someone else wrote it | check both tokens with GitHub |
 
-The check uses `gh api --include user` with `GH_TOKEN` set for that child only, never argv. Rejected `gh` token: sign in. Unreachable or unclear: touch nothing, keep the record and look again next cycle. Rejected store token, different account or different scopes: leave it, record the pair, report once through the audit log, the daemon log and a desktop alert. Same account and scopes: sign in, because nothing is lost; this also ends a temporary grant cleanly after `gh auth refresh --remove-scopes`.
+The check uses `gh api --include user` with `GH_TOKEN` set for that child only, never argv. Rejected `gh` token: sign in. Unreachable or unclear: touch nothing, keep the record and look again next cycle. Rejected store token, different account or different scopes: leave it, record the pair, report once through the audit log, the daemon log and a desktop alert. Same account and scopes after a known local login: sign in, because nothing is lost and a temporary grant has ended cleanly after `gh auth refresh --remove-scopes`. Same account and scopes from an in-step login: keep it and report it, because a new token was asked for on purpose, usually to rotate.
 
 `gh` runs without `GH_TOKEN` or `GITHUB_TOKEN` from the daemon's environment, because they outrank the stored login and would be read as the login.
 

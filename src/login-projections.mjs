@@ -136,9 +136,11 @@ export async function projectGithubLogin({ token, record, run = defaultRun } = {
   if (store.state === 'rejected') return keep('store-token-rejected');
   if (gh.login !== store.login) return keep('different-account');
   const scopes = compareScopes(gh, store);
-  // Same account, same powers: nothing to lose, and it ends a temporary grant cleanly.
-  if (!scopes.added.length && !scopes.removed.length) return signIn('same-scopes');
-  return keep('different-scopes', scopes);
+  const sameScopes = !scopes.added.length && !scopes.removed.length;
+  // A local grant was removed again: same account, same powers, so nothing to lose.
+  if (sameScopes && record && record.gh !== record.store) return signIn('same-scopes');
+  // Otherwise someone asked for this new token on purpose, usually to rotate. Keep it.
+  return keep(sameScopes ? 'new-token' : 'different-scopes', scopes);
 }
 
 /** Read-only comparison for operators. Holds fingerprints only, never a token. */
