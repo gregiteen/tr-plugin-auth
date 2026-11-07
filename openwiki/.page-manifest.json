@@ -1,12 +1,19 @@
 {
   "schemaVersion": 1,
   "pages": {
-    "/openwiki/concepts/security.md": {
-      "pageVersion": "sha256:df6a006839beeeb326c025fe080c27e08301235185f5f196ae256dd295541634",
+    "/openwiki/quickstart.md": {
+      "pageVersion": "sha256:a2a9363df80e33e3201613d0715be53b75365080d182c957a02967e14cddc7ca",
       "completedBy": "openwiki/0.7.3",
-      "completedRunId": "8af7211f-6b53-42b3-b23e-62f160142abd",
-      "gitHead": "6273a0b5baee97007b0b3f8c52076a1032f1e67b",
-      "sourceFingerprint": "sha256:3d029f49174e97e1a8e98ce3f1af7b102556db6d784743c04f1c9de6e3c77446"
+      "completedRunId": "4de86f66-ebbc-496b-9d33-037463097d40",
+      "gitHead": "f01d54662908d81e03806ed0c6bcdc772b7382ee",
+      "sourceFingerprint": "sha256:f6e4d9791b2898d7a91604718182ac33c1fd6f348cf3166dbe15ad487c300a51"
+    },
+    "/openwiki/workflows/secrets-sync.md": {
+      "pageVersion": "sha256:b1926d709e250faee36b9e7f044ae568925a72745aee0b621e3954cbbbad04e9",
+      "completedBy": "openwiki/0.7.3",
+      "completedRunId": "4de86f66-ebbc-496b-9d33-037463097d40",
+      "gitHead": "f01d54662908d81e03806ed0c6bcdc772b7382ee",
+      "sourceFingerprint": "sha256:f6e4d9791b2898d7a91604718182ac33c1fd6f348cf3166dbe15ad487c300a51"
     }
   }
 }

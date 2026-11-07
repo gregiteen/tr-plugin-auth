@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:a2a9363df80e33e3201613d0715be53b75365080d182c957a02967e14cddc7ca",
+  "claims": [
+    {
+      "id": "claim_a95911f34abe482c84af6fbc3d9593ab",
+      "statement": "OpenWiki pages use frontmatter for metadata including type, title, description and tags",
+      "evidence": [
+        {
+          "resource": "repo://README.md",
+          "version": "repo-file-v1:sha256:7666c8cfc3038d223b149037f599bb760a393edc4f021d5dee17c72299dcf3cc"
+        }
+      ]
+    },
+    {
+      "id": "claim_782bc7a666714ea683778eebbc8097be",
+      "statement": "OpenWiki uses relative paths for linking between pages",
+      "evidence": [
+        {
+          "resource": "repo://README.md",
+          "version": "repo-file-v1:sha256:7666c8cfc3038d223b149037f599bb760a393edc4f021d5dee17c72299dcf3cc"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.3",
+    "at": "2026-11-07T06:30:41.267Z"
+  }
+}
