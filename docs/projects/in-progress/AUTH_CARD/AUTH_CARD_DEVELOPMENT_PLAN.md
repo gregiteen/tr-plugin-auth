@@ -55,6 +55,6 @@ Planned, in order:
 3. Add `auth secret gh-login status|adopt|use-store`, with `adopt --revoke-old`, a plan shown unless `--yes`, and refusal of unknown options.
 4. Cover each table row, the store record, the real child-process environment and the CLI in tests.
 5. Raise the version, then document changing `gh` scopes in the auth reference and README.
-6. After Greg's word, end the exposed token (AU-B05) and verify every node by fingerprint. Install 1.2.9 on the Mac mini first, then take one of two routes:
+6. After Greg's word, end the exposed token (AU-B05) and verify every node by fingerprint. Install 1.2.9 on the Mac mini with `total-recall plugin install <checkout> --replace`, then run `total-recall daemon ensure --restart`, because the running daemon keeps the old code loaded until it restarts. Then take one of two routes:
    - **All `gh` tokens (recommended).** Revoke the GitHub CLI app under GitHub's Authorized OAuth Apps settings, run `gh auth login -h github.com -p https -w`, then `auth secret gh-login adopt --yes`. This also ends the two `workflow` tokens below. `gh` stops working on every node until `adopt` finishes.
    - **The exposed token only.** Run `gh auth refresh -h github.com`, then `auth secret gh-login adopt --yes --revoke-old`. No gap, but the two `workflow` tokens stay valid, and GitHub does not document whether this revoke ends one token or the whole grant.
