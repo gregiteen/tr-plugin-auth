@@ -66,3 +66,11 @@ Authentication interfaces frequently rely on generic administration tables and r
 **AU-R2.** A card may show credential metadata and supported actions after the same owner-backed operations pass. A card test or fixture-generated identity cannot certify a real account, device or mesh member.
 
 **AU-R3 (AU-B02).** Disable Google sign-in unless the host Auth store supplies complete callback configuration and an explicit account allowlist. Require an authenticated dashboard session for a password change. A scoped API token must never acquire dashboard password authority.
+
+## `gh` login projection — 2026-11-07
+
+**AU-R4 (AU-B04).** A token rotated once still lands on every machine. A `gh` login changed on a machine is never overwritten silently: the sync leaves it alone and tells the operator, once, what it holds that the store does not. Overwriting is allowed only when nothing is lost: `gh` holds no login, `gh`'s token is rejected by GitHub, or `gh`'s token has the same account and scopes as the store's. A rotation in the store still wins over a local login, and says so.
+
+**AU-R5.** The sync never widens a credential across the mesh on its own. Sharing a `gh` token with every machine takes an explicit operator command that shows the scope change first.
+
+**AU-R6 (AU-B05).** An operator can rotate `github_token` from a signed-in `gh` in one command, including ending the old token, without handling the value.

@@ -63,3 +63,21 @@ Host tokens `--text-primary` and `--border` override default face variables when
 Route CLI, authenticated routes and card actions to the single auth owner. Use the host store selector for shared credentials, native scoped operations for keys and session state, and the store's opaque ciphertext adapter. Keep WebAuthn challenge verification in the browser/server exchange. Accept secret input through the approved sensitive channel and pass back redacted status. An independent app integration must document its own actual dependency boundary before claiming a standalone brick.
 
 Derive Google configuration and availability from the same host-store service and evaluate the current allowlist again when verified identity returns. Passkey registration and login use the selected dashboard brain's credential registry. Keep initial setup on its separate trusted loopback path and require the dashboard session type before password rotation.
+
+## `gh` login projection — 2026-11-07
+
+The store's meta keeps one record per node, `login_projections.gh`: the fingerprints of the store token and the `gh` token last looked at. It is never synced between nodes, and it holds fingerprints only. Each sync compares both tokens with that pair:
+
+| `gh` token | Store token | Meaning | Action |
+| --- | --- | --- | --- |
+| same as store | any | in step | none |
+| none | any | fresh machine | sign in |
+| unchanged | changed | rotation | sign in, and report any local login it replaces |
+| unchanged | unchanged | known difference | none, no network |
+| changed or first look | any | someone else wrote it | check both tokens with GitHub |
+
+The check uses `gh api --include user` with `GH_TOKEN` set for that child only, never argv. Rejected `gh` token: sign in. Unreachable or unclear: touch nothing, keep the record and look again next cycle. Rejected store token, different account or different scopes: leave it, record the pair, report once through the audit log, the daemon log and a desktop alert. Same account and scopes: sign in, because nothing is lost; this also ends a temporary grant cleanly after `gh auth refresh --remove-scopes`.
+
+`gh` runs without `GH_TOKEN` or `GITHUB_TOKEN` from the daemon's environment, because they outrank the stored login and would be read as the login.
+
+`auth secret gh-login status|adopt|use-store` is the operator surface. `adopt` writes to the store that reaches the mesh: directly on the leader, and over `execMeshCommand` stdin into `auth secret rotate --stdin` from a follower, followed by a sync that proves the value came back and a `gh` sign-in on the leader, which runs no sync of its own. It refuses first if this machine holds no grant for the key, so the leader never changes while this machine cannot catch up. `--revoke-old` then ends the previous token through `POST /credentials/revoke`, using only a later 401 as proof, and confirms the new token still works.

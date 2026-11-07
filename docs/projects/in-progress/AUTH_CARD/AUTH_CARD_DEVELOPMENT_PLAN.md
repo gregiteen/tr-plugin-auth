@@ -47,3 +47,12 @@ Planned, in order:
 3. Prove direct installation and native host version compatibility, then verify the card against the same operations.
 
 4. Repair OAuth's empty-allowlist and incomplete discovery behavior and the password rotation scope in the owning router. Add denied callback and bearer-token regressions before running the isolated owner suite.
+
+## `gh` login projection — 2026-11-07
+
+1. Record the pair and apply the decision table in `src/login-projections.mjs`; strip ambient GitHub tokens from `gh`'s environment.
+2. Persist the record, audit and alert from `projectLogins` in `src/secrets-sync.mjs`.
+3. Add `auth secret gh-login status|adopt|use-store`, with `adopt --revoke-old`, a plan shown unless `--yes`, and refusal of unknown options.
+4. Cover each table row, the store record, the real child-process environment and the CLI in tests.
+5. Raise the version, then document changing `gh` scopes in the auth reference and README.
+6. After Greg's word: install 1.2.9, rotate `github_token` once with `adopt --yes --revoke-old` (AU-B05), and verify every node.
