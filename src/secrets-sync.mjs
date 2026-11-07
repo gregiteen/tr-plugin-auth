@@ -210,7 +210,8 @@ export async function adoptGithubLogin({ dir = brainDir, yes = false, revokeOld 
     target: leader ? 'this machine' : leaderInfo.ip,
     gh: { fingerprint: fingerprint.slice(0, 12), scopes: gh.scopes },
     store: { fingerprint: tokenFingerprint(previous).slice(0, 12), state: store.state, scopes: store.scopes },
-    ...compareScopes(gh, store),
+    // A rejected token reports no scopes, which is not the same as holding none.
+    ...(store.state === 'ok' ? compareScopes(gh, store) : { added: [], removed: [] }),
     revoke_old: revokeOld,
   };
   if (!yes) return { ok: true, planned: true, ...plan };

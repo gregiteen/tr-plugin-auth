@@ -15,7 +15,8 @@ function tokenLine(label, token) {
   return `    ${label}  ${token.fingerprint}  ${token.login}  ${scopeList(token.scopes)}`;
 }
 
-function scopeChange({ added = [], removed = [] }) {
+function scopeChange({ added = [], removed = [], store }) {
+  if (store && store.state !== 'ok') return ['    the stored token is already rejected by GitHub, so there is no scope change to compare'];
   const lines = [];
   if (added.length) lines.push(`    gains: ${added.join(', ')}`);
   if (removed.length) lines.push(`    loses: ${removed.join(', ')}`);
@@ -51,7 +52,7 @@ function adoptText(result) {
       '  Every machine granted this key receives it on its next sync, with these scopes:',
       `    ${scopeList(result.gh.scopes)}`,
       ...scopeChange(result),
-      ...(result.revoke_old ? ['  Then ends the old token at GitHub. That cannot be undone.'] : []),
+      ...(result.revoke_old && result.store.state === 'ok' ? ['  Then ends the old token at GitHub. That cannot be undone.'] : []),
       '  Run again with --yes to do it.',
       '',
     ];

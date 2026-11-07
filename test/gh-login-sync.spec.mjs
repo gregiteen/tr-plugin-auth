@@ -295,6 +295,24 @@ describe('auth secret gh-login', () => {
       expect((await loadSecrets(dir)).github_token).toBe(STORED);
     });
 
+    it('replaces a dead stored token without claiming a scope change or revoking anything', async () => {
+      const leaderStore = { github_token: STORED };
+      const restore = fetchFrom(leaderStore);
+      try {
+        const gh = fakeGh({ current: LOCAL, scopes: { [LOCAL]: BASE }, rejected: [STORED] });
+        const { exec } = mesh(leaderStore);
+        const fetchImpl = vi.fn();
+        const result = await adoptGithubLogin({ dir, yes: true, revokeOld: true, run: gh.run, exec, fetchImpl });
+        expect(result).toMatchObject({ ok: true, adopted: true, added: [], removed: [], store: { state: 'rejected' } });
+        expect(result.revocation).toBeUndefined();
+        expect(fetchImpl).not.toHaveBeenCalled();
+        expect(audit().at(-1)).toMatchObject({ action: 'login_adopted', key: 'gh -> github_token' });
+        expect((await loadSecrets(dir)).github_token).toBe(LOCAL);
+      } finally {
+        restore();
+      }
+    });
+
     it('has nothing to do when gh already uses the stored token', async () => {
       expect(await adoptGithubLogin({ dir, run: fakeGh({ current: STORED }).run })).toMatchObject({ ok: true, adopted: false, state: 'same' });
     });

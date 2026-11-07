@@ -152,7 +152,8 @@ export async function inspectGithubLogin({ token, run = defaultRun } = {}) {
   if (held.state === 'none') return { state: 'no-login', store };
   if (held.token === wanted) return { state: 'same', store };
   const gh = { fingerprint: tokenFingerprint(held.token).slice(0, 12), ...(await probeGithubToken(held.token, run)) };
-  return { state: 'diverged', gh, store, ...compareScopes(gh, store) };
+  // A rejected or unreachable token reports no scopes, which is not the same as holding none.
+  return { state: 'diverged', gh, store, ...(gh.state === 'ok' && store.state === 'ok' ? compareScopes(gh, store) : { added: [], removed: [] }) };
 }
 
 /**

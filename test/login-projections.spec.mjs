@@ -227,6 +227,13 @@ describe('inspecting without changing anything', () => {
   });
 });
 
+describe('inspecting a dead token', () => {
+  it('does not report scopes a rejected token merely failed to show', async () => {
+    const gh = fakeGh({ current: LOCAL, tokens: { [LOCAL]: { login: 'gregiteen', scopes: BASE_SCOPES }, [TOKEN]: 'rejected' } });
+    expect(await inspectGithubLogin({ token: TOKEN, run: gh.run })).toMatchObject({ state: 'diverged', added: [], removed: [], store: { state: 'rejected' } });
+  });
+});
+
 describe('revoking a token', () => {
   it('sends it unauthenticated and trusts only a later rejection', async () => {
     const fetchImpl = vi.fn(async () => ({ status: 202 }));
