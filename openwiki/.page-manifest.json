@@ -2,18 +2,18 @@
   "schemaVersion": 1,
   "pages": {
     "/openwiki/quickstart.md": {
-      "pageVersion": "sha256:a2a9363df80e33e3201613d0715be53b75365080d182c957a02967e14cddc7ca",
+      "pageVersion": "sha256:e8b423d210a431c5b64b9682091a5c1f16de35108dc060447c945842b7b097d5",
       "completedBy": "openwiki/0.7.3",
-      "completedRunId": "4de86f66-ebbc-496b-9d33-037463097d40",
-      "gitHead": "f01d54662908d81e03806ed0c6bcdc772b7382ee",
-      "sourceFingerprint": "sha256:f6e4d9791b2898d7a91604718182ac33c1fd6f348cf3166dbe15ad487c300a51"
+      "completedRunId": "725cbebe-c78d-4034-a3a4-7c438a997ace",
+      "gitHead": "3a68824a18a40b062e7b8f428091d90eba93b13f",
+      "sourceFingerprint": "sha256:9028b282e7bacf7250bbffef1014336ef5eded8adeaa42ae5a4009b8ca1e444b"
     },
     "/openwiki/workflows/secrets-sync.md": {
+      "gitHead": "f01d54662908d81e03806ed0c6bcdc772b7382ee",
+      "sourceFingerprint": "sha256:f6e4d9791b2898d7a91604718182ac33c1fd6f348cf3166dbe15ad487c300a51",
       "pageVersion": "sha256:b1926d709e250faee36b9e7f044ae568925a72745aee0b621e3954cbbbad04e9",
       "completedBy": "openwiki/0.7.3",
-      "completedRunId": "4de86f66-ebbc-496b-9d33-037463097d40",
-      "gitHead": "f01d54662908d81e03806ed0c6bcdc772b7382ee",
-      "sourceFingerprint": "sha256:f6e4d9791b2898d7a91604718182ac33c1fd6f348cf3166dbe15ad487c300a51"
+      "completedRunId": "4de86f66-ebbc-496b-9d33-037463097d40"
     }
   }
 }
