@@ -81,3 +81,13 @@ The check uses `gh api --include user` with `GH_TOKEN` set for that child only, 
 `gh` runs without `GH_TOKEN` or `GITHUB_TOKEN` from the daemon's environment, because they outrank the stored login and would be read as the login.
 
 `auth secret gh-login status|adopt|use-store` is the operator surface. `adopt` writes to the store that reaches the mesh: directly on the leader, and over `execMeshCommand` stdin into `auth secret rotate --stdin` from a follower, followed by a sync that proves the value came back and a `gh` sign-in on the leader, which runs no sync of its own. It refuses first if this machine holds no grant for the key, so the leader never changes while this machine cannot catch up. `--revoke-old` then ends the previous token through `POST /credentials/revoke`, using only a later 401 as proof, and confirms the new token still works.
+
+## AU-B06 Native Auth Home and portable blocks
+
+Declare `home` as a panel backed by `ui/home.js`. It uses `host.run` for the existing Auth reads. Project only the passkey count, local OAuth configuration, session signing presence, and the baseline verdict and findings. Treat malformed responses as unavailable. The panel accepts no credential input and calls no browser-network routes.
+
+The root `DESIGN.md` defines the shared typography and green access-console palette. Independent Markdown blocks live under `ui/chunks/`. The access overview binds the native Home. Other blocks describe the operational workflow and bind only approved output fields. The `agent`, `secret` and `key` blocks carry operation metadata only, and their commands declare sensitive output. Jev receives catalog metadata through the host's existing Decision path.
+
+The passkey owner exposes its state document through `PluginStateStore.documentPath`. Baseline audit reads the same owner passkey state as sign-in readiness and checks permissions on that document. Preserve the existing finding target name for CLI readers. A parse or authority error produces a severe finding without including filesystem paths or stored values.
+
+Native Home supersedes the retired card and its old design. Keep the distinct account panel and browser Auth routes.

@@ -58,3 +58,14 @@ Planned, in order:
 6. After Greg's word, end the exposed token (AU-B05) and verify every node by fingerprint. Install 1.2.9 on the Mac mini with `total-recall plugin install <checkout> --replace`, then run `total-recall daemon ensure --restart`, because the running daemon keeps the old code loaded until it restarts. Then take one of two routes:
    - **All `gh` tokens (recommended).** Revoke the GitHub CLI app under GitHub's Authorized OAuth Apps settings, run `gh auth login -h github.com -p https -w`, then `auth secret gh-login adopt --yes`. This also ends the two `workflow` tokens below. `gh` stops working on every node until `adopt` finishes.
    - **The exposed token only.** Run `gh auth refresh -h github.com`, then `auth secret gh-login adopt --yes --revoke-old`. No gap, but the two `workflow` tokens stay valid, and GitHub does not document whether this revoke ends one token or the whole grant.
+
+## AU-B06 Native Auth Home and portable blocks
+
+1. Compare the owner manifest, route implementations and candidate frame against the documented Auth flows.
+2. Add a native Home with live local readiness, a refresh control and the real baseline audit. Preserve structured failed audit results without rendering raw output.
+3. Hand-author the root design and one SSSS block per declared operation. Bind the Home to the overview block and verify each safe response pointer. Keep credential output in its owner flow.
+4. Run the candidate plugin creator Home check, the installed SSSS validator, owner tests and package inspection on the Mini. Exercise the Home against the candidate frame with disposable local state and verify failure states without live credential mutations.
+
+5. Remove card metadata, module, card-only tests and its obsolete design file. Keep the account panel and credential route implementations.
+6. Point baseline audit to the canonical passkey state. Verify a stale legacy JSON file is ignored, canonical insecure permissions are flagged, and malformed canonical state returns a structured finding. Repeat the native browser check against that state.
+7. Classify agent sign-in as sensitive so the generic command UI keeps approval data in the owner terminal.

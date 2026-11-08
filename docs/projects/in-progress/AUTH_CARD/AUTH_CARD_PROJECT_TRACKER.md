@@ -12,7 +12,7 @@
 ---
 
 ## 1. Project Overview
-Maintain and verify `<tr-auth-card>` as a bespoke, tokenized authentication console with zero validator warnings.
+Track Auth dashboard access, credential workflows and the portable Home.
 
 ## 2. Phase 0 — Audit & Discoveries
 - [x] Complete auth card audit (`AUTH_CARD_AUDIT.md`)
@@ -41,14 +41,12 @@ Maintain and verify `<tr-auth-card>` as a bespoke, tokenized authentication cons
 | 2026-10-25T19:12:15Z | Antigravity | Executed test/card-logic.test.mjs and record.mjs | 4/4 tests pass, 25 passed in validator, 0 card warnings |
 | 2026-10-25T19:55:00Z | Antigravity | Established docs/projects/README.md and repo-scoped auth-project-management skill | Provisioned |
 
-## ⏳ Phase 5: Live Visual Inspection & Release Gate
-Goal: Verify live visual rendering on dark dashboard and obtain release approval.
+## Legacy card verification
 
 - [x] Inspect card rendering on dark dashboard at 360px mobile viewport
 - [x] Inspect card rendering on dark dashboard at 768px tablet viewport
 - [x] Inspect card rendering on dark dashboard at 1280px desktop viewport
 - [x] Confirm complete eradication of legacy template code and simulated state
-- [ ] Await operator authorization for git push and npm package publication
 
 ---
 
@@ -58,11 +56,18 @@ Goal: Verify live visual rendering on dark dashboard and obtain release approval
 - [ ] AU-B02. Record CLI, API and real browser authentication evidence on authorized disposable accounts. Include denied/expired grants, password change followed by logout/re-login, secret metadata and no credential exposure.
 
 - [x] AU-B02 source control. Require explicit Google account authorization and the dashboard-session credential type. Verify redacted discovery and negative cases in disposable tests.
-- [ ] Close the remaining card acceptance against the verified owner operations.
 
 - [x] AU-B04 source. `gh` login changes survive the sync and are reported; scope changes documented. 46 Node and 278 Vitest tests pass.
 - [ ] AU-B04 live. After Greg's word, install 1.2.9 on each node, and show a real `gh auth refresh` surviving two sync cycles.
 - [ ] AU-B05. End the `github_token` printed into a transcript on 2026-11-07, and decide whether to end the two unheld `workflow` tokens with it (development plan, step 6). Waits on Greg's word.
+
+## Native Auth Home and portable blocks
+
+- [x] AU-B06 audit. Inventory the owner CLI and compare the legacy browser panel with the authenticated native frame.
+- [x] Build the native Home and hand-author portable coverage for every owner operation.
+- [x] Retire the Auth card and check the active passkey document in baseline audit.
+- [x] Verify terminal-only treatment of secret, key and agent sign-in output.
+- [x] Verify owner tests, SSSS validation, package contents, and isolated preview behavior.
 
 ## Action Log
 
@@ -86,3 +91,6 @@ Goal: Verify live visual rendering on dark dashboard and obtain release approval
 | 2026-11-07T06:38:00Z | Claude Code (Opus 5.5) | Greg's timing for AU-B05, relayed by the session pushing the history rewrite: "When the fix is ready". Timing only: the install, the route and any push or release still need his word. Found that the daemon imports plugin code once, so the install also needs a daemon restart. | Read-only checks: commits in place, `gh` and store both still `f35099fe1e40`, installed plugin still 1.2.8. |
 | 2026-11-07T06:40:00Z | Claude Code (Opus 5.5) | Flaw found while Greg started the sign-in: a new token with the same scopes as the store was re-projected over, which would have undone a rotation before `adopt` ran. The sync now keeps it unless a known local login has returned to the store's scopes. | `npm test` on the Mac mini, exit 0: 46 Node and 283 Vitest tests. |
 | 2026-11-07T22:28:25Z | Claude Code (Opus 5.5) | AU-B05 closed on Greg's "Keep workflow" and "make sure gh is logged in everywhere". The exposed `f35099fe1e40` is rejected by GitHub. Ran `auth secret gh-login adopt --yes` (no `--revoke-old`: already dead), so `github_token` is `6d5bb3353010` with gist, read:org, repo, workflow. **Found and fixed: the MacBook had never synced.** Its `config/leader.json` named the leader with no port, so its sync asked port 3000 while the leader answers on 3900; `mesh leader-pin 100.64.0.1 --port 3900` fixed it. Its store held a third token, `0e0a61fe8ed6`, without read:org. The MacBook runs with `DISABLE_DAEMON=true` by design (the cloud owns the daemon), so no follower sync ever runs there; the plugin's own `syncLoop` was run once by hand. **Open: a follower with no daemon has no CLI to sync (`auth secret sync` does not exist), so the next rotation will not reach the MacBook on its own.** | Fingerprints match on all three reachable machines: Mac mini, cloud and MacBook `gh` and store `6d5bb3353010`, and each reads a private repo with `git ls-remote`. Chromebook offline. iPhone cannot run `gh`. Auth 1.2.9 is bundled in Total Recall 3.44.0; the cloud daemon still runs older auth code until its server is replaced. |
+| 2026-11-08T08:50:56Z | Codex | AU-B06 audited Auth 1.2.9 and recorded the Home, safe command bindings and coverage plan in the five project documents. | Ready preflight and Codex route. Found 11 operations, no declared Home and a legacy panel requiring direct browser access. | [Audit](AUTH_CARD_AUDIT.md) |
+| 2026-11-08T08:59:48Z | Codex | Added the card retirement and canonical passkey audit fix to AU-B06 after the browser exercised the real readiness and audit bridge. | The legacy path can create false results. Native Home, SSSS and package gates passed before the added fixes. | [Audit](AUTH_CARD_AUDIT.md) |
+| 2026-11-08T09:03:47Z | Codex | AU-B06 retired the Auth card, repaired the canonical passkey audit, and verified the owner package on the Mini. | 43 Node and 283 Vitest tests pass, with 15 targeted Auth tests passing after the final sensitive-operation assertions. Candidate manifest and Home checks passed 19 of 19. The SSSS CLI accepted 11 blocks, all 11 operations are covered and 11 safe pointers matched real responses. A disposable Chrome frame verified readiness, refresh, clean and flagged audits, a partial read failure and a 360px viewport. The package contains both native panels and all blocks. | [Development plan](AUTH_CARD_DEVELOPMENT_PLAN.md) |

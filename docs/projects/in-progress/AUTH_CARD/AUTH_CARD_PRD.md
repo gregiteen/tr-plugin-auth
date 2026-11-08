@@ -74,3 +74,12 @@ Authentication interfaces frequently rely on generic administration tables and r
 **AU-R5.** The sync never widens a credential across the mesh on its own. Sharing a `gh` token with every machine takes an explicit operator command that shows the scope change first.
 
 **AU-R6 (AU-B05).** An operator can rotate `github_token` from a signed-in `gh` in one command, including ending the old token, without handling the value.
+
+## AU-B06 Native Auth Home and portable blocks
+
+- Show registered passkey count, Google OAuth configuration, session signing setup and the result of an operator-requested baseline audit in Auth Home.
+- Publish an owner-designed page block for each of the 11 declared Auth operations. Use portable SSSS with exact operation bindings and verified, non-sensitive JSON pointers.
+- Keep the configuration and verification states distinct. Indicate unavailable reads explicitly. Describe the owner terminal or browser flow for sensitive operations and require explicit operator action for every change.
+- Package the owner Home, root design and blocks together.
+- Retire the card package and metadata. The account panel, Auth routes and CLI continue to own credential operations.
+- Audit permissions and validity of the active passkey state. Report severe findings through the established nonzero exit and structured result.
