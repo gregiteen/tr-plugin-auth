@@ -84,6 +84,15 @@ describe('secrets-store', () => {
     expect(dirty.keys).toContain('leak_key');
   });
 
+  it('does not treat a one-word setting as a credential, but still checks short mixed passwords', async () => {
+    await setSecret(brain, 'DEPLOY_ENV', 'production');
+    await setSecret(brain, 'SHORT_PASSWORD', 'Pa55word!');
+    const text = 'deploy to production with Pa55word!';
+    const result = await textContainsSecrets(brain, text);
+    expect(result.keys).not.toContain('DEPLOY_ENV');
+    expect(result.keys).toContain('SHORT_PASSWORD');
+  });
+
   it('allows binding one credential to several repos', async () => {
     await setSecret(brain, 'SHARED_KEY', 'value-long-enough-xx', { provider: 'openai' });
     const { updateSecretMeta, normalizeReposBinding } = await import('../src/secrets-store.mjs');

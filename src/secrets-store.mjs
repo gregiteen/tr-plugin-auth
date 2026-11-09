@@ -777,7 +777,9 @@ export async function textContainsSecrets(brainDir, text) {
   const leaked = [];
   for (const [key, val] of Object.entries(secrets)) {
     if (key === META_KEY) continue;
-    if (typeof val === 'string' && val.length >= 8 && text.includes(val)) {
+    // A single lowercase word (for example DEPLOY_ENV=production) is a setting, not a credential;
+    // matching it would refuse ordinary text. Every other value of 8 or more characters is checked.
+    if (typeof val === 'string' && val.length >= 8 && !/^[a-z]+$/.test(val) && text.includes(val)) {
       leaked.push(key);
     }
   }
