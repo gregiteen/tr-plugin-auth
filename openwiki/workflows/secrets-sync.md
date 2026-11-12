@@ -3,13 +3,15 @@ type: workflow
 title: Secrets Sync Workflow
 description: Detailed workflow for synchronizing secrets across systems, including error handling and recovery.
 tags: [secrets, synchronization, security]
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-07T06:30:41.267Z
 sources:
+  - id: openwiki-source-5f5b95b3d6a215fa02ceb945
+    resource: repo://.env.example
   - id: openwiki-source-a7d8a093a1582fb9424aee28
     resource: repo://src/secrets-sync.mjs
 generated: { by: "openwiki/0.7.3", at: "2026-11-07T06:30:41.267Z" }
+verified:
+  - by: openwiki/0.7.3
+    at: 2026-11-10T20:31:28.724Z
 ---
 
 ## Overview

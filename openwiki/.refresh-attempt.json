@@ -1,0 +1,12 @@
+{
+  "startedAt": "2026-11-10T20:31:27.651Z",
+  "completedAt": "2026-11-10T20:34:08.182Z",
+  "sourceCommit": "612d00382bf125ec4b9be2223825f9098611938d",
+  "action": "refreshed",
+  "mode": "update",
+  "exitCode": 0,
+  "signal": null,
+  "error": "",
+  "stdout": "Ingesting from LangSmith…\nLangSmith is not configured for this repository.\nPlanning repository wiki\nDocumenting page 1 of 4 · /openwiki/architecture/agents.md\nDocumenting page 2 of 4 · /openwiki/architecture/auth-plugin.md\nDocumenting page 3 of 4 · /openwiki/workflows/secrets-sync.md\nDocumenting page 4 of 4 · /openwiki/quickstart.md\nFinalizing repository wiki\n",
+  "stderr": ""
+}

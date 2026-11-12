@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:6ffa6603957bc67ca8456c247afc443fe213178e45378661cb7315b8a8ea6bd9",
+  "claims": [
+    {
+      "id": "claim_949ff93a46eb462391991aed7ee60c34",
+      "statement": "The auth plugin handles authentication mechanisms including Google OAuth and WebAuthn passkeys.",
+      "evidence": [
+        {
+          "resource": "repo://cli.mjs",
+          "version": "repo-file-v1:sha256:6e96858f7dcd90b114f13a879c43f9ad595380934b7f9f054578fad858902ff5"
+        },
+        {
+          "resource": "repo://src/agent-login.mjs",
+          "version": "repo-file-v1:sha256:1eaadb8accdc1d2d71314b962fb45522346cac123950d5f124193f284aacfc35"
+        },
+        {
+          "resource": "repo://src/google-oauth.mjs",
+          "version": "repo-file-v1:sha256:a98983d8bbd19442a4af900287f3cc89cddd42eb1869fdfe75f9710a269d665d"
+        }
+      ]
+    },
+    {
+      "id": "claim_aad40ebb87534173a1574143d40fa98d",
+      "statement": "The agent login component handles authentication for agent CLIs through OAuth consent flows and session verification.",
+      "evidence": [
+        {
+          "resource": "repo://src/agent-login.mjs",
+          "version": "repo-file-v1:sha256:1eaadb8accdc1d2d71314b962fb45522346cac123950d5f124193f284aacfc35"
+        }
+      ]
+    },
+    {
+      "id": "claim_77dcbc35ec0d407fbfd7d497d7a4b9ed",
+      "statement": "The auth plugin implements Google OAuth with PKCE security, token management, and email allowlisting",
+      "evidence": [
+        {
+          "resource": "repo://src/google-oauth.mjs",
+          "version": "repo-file-v1:sha256:a98983d8bbd19442a4af900287f3cc89cddd42eb1869fdfe75f9710a269d665d"
+        }
+      ]
+    },
+    {
+      "id": "claim_1fd03370f011412da649188e8c93c604",
+      "statement": "Server authentication handles session management, rate limiting, and security policy enforcement",
+      "evidence": [
+        {
+          "resource": "repo://src/server-auth.mjs",
+          "version": "repo-file-v1:sha256:afebc28d233da1794374130647ddd5aeb3671a9fd21afa0dfa2fe30c4aa460ef"
+        }
+      ]
+    },
+    {
+      "id": "claim_280ce7d9c0714b28993cc0a920bda974",
+      "statement": "All credentials are stored encrypted with AES-256-GCM and include lifecycle auditing",
+      "evidence": [
+        {
+          "resource": "repo://src/google-oauth.mjs#L20-L48",
+          "version": "repo-lines-v1:sha256:6352769bcaa9bb30aa0bd042305bb536d3f9773ef7dcbed5aa33f7e90d8d9812:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExZTJhMjhmOGQ3ZWRhMzc2ZjNmZWQ5ZTNlYzFlMTQ2ZDFmMGRkMzM4MjU0NGUyNTY3YjZhMzAxY2IyMDgwNzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzNDc3MzQyYzFlMmVjOGNkNmQ1MjIwNmQyNTg3YTRjMWY5MGE2YmQyZWM3ZDk2MmE2MjdkMzk4MzZhNGRmNmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ2YmMwYWQ3ZjA5ZDdkNzljOGFmNjcwM2M5NDdkMjA1NjU3ZDNmN2EyZGM2YTA0NzQ3YWE5OTYzMjYxY2Q1MjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhZGFmYTg3MjcyMTNhY2RmYzI1ZWY3NGFmMDg1YTc0YmJkYzdkMWJmNDlkOWQwYmQ2YWNhNTQ0ZGExMDc4NjcifQ"
+        },
+        {
+          "resource": "repo://src/server-auth.mjs#L40-L82",
+          "version": "repo-lines-v1:sha256:dd29e5f1c1e9e86ffb164d5e2f81979c5daed69ea6226244d5e2b14630d7e818:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0NzkyMzBmMjE5YTY4NGNjNzhlZWZjZTBjZmFmNTQ3ODU0NzJhOWI5YmJiNmZiOTkyMTcxNmY3NWQzMTZkZTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwMjZhOTE1ZGZjZTM5ODU3ZTYzNjZjOWQxN2VmYzMxMTkwYzU1ZDczODE0MDEzMDZhZTJmNmVlYWIzMGVjODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwYWM0NmNmNjIwNWRiYzQwMGFlMmFkOTE1ZWQ5OTliZWZhZWI2MWU5NTZiMDVkMDhkMjU5ODc0MTE0MDdiNWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhOTllODc4MDJhNGI2Y2ZhZjM5NDk5ZmRjY2VmMDA1ODFjYTZjYThiZjk2NzI0YWEwZTBhOTJiMjU2MWRmMDYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_60f2b2db96d749ddaf17a5f4ce36ed4e",
+      "statement": "Configuration combines environment variables for secrets and a security.yml file for policies",
+      "evidence": [
+        {
+          "resource": "repo://plugin.json",
+          "version": "repo-file-v1:sha256:a32ce2f3c0b8e5273ce750c0195aff4b9e0ec1293ef76ec21510e7aed8f85e13"
+        },
+        {
+          "resource": "repo://src/server-auth.mjs#L20-L48",
+          "version": "repo-lines-v1:sha256:33c1ecce26dd0eb74465303a39946c79a1654e69dc5f0cea106a8e485b4970d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwYmRlNDcwOTZhMWE4ODBlMzA1NjhhMzhmMzgzZTZjMmJlYTJjZWZkZjMzNGNmMDM4NGRhZjJkM2FlYjk5MmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzY2E3ODc0MTgzZmQ4MjA4ZjFhYzEwNGNkODU1MzJkM2JkNzgxOWM4M2ZlZjhiMjNkNGFmYWVmZGY0ZjBkZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxY2U5YmY5OTJkMDFlZWVjMjQ4NGU5MTA5OTkzOGY3OWIwZjZkNjUxNWVkNTRmNGE5N2I2YTNlM2I0NjRhZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhNzNkNGY4YTU5ZTNhZTk2MjYwMDI4YmJjMDA0NWNkZTZiYTA1YWU2N2I4Mzk0MDE3M2E5ZWIxNzU2NjkwNWIifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.3",
+    "at": "2026-11-10T20:31:28.724Z"
+  }
+}

@@ -84,6 +84,25 @@ describe('secrets-store', () => {
     expect(dirty.keys).toContain('leak_key');
   });
 
+  it('does not treat a one-word setting as a credential, but still checks short mixed passwords', async () => {
+    await setSecret(brain, 'DEPLOY_ENV', 'production');
+    await setSecret(brain, 'SHORT_PASSWORD', 'Pa55word!');
+    const text = 'deploy to production with Pa55word!';
+    const result = await textContainsSecrets(brain, text);
+    expect(result.keys).not.toContain('DEPLOY_ENV');
+    expect(result.keys).toContain('SHORT_PASSWORD');
+  });
+
+  it('does not treat a hostname, email or plain URL as a credential, but checks a URL with a password', async () => {
+    await setSecret(brain, 'MAIL_HOST', 'mail.example.org');
+    await setSecret(brain, 'OPERATOR_EMAIL', 'ops@example.org');
+    await setSecret(brain, 'API_BASE', 'https://api.example.org/v1');
+    await setSecret(brain, 'DB_URL', 'postgres://app:S3cretPass@db.example.org/app');
+    const text = 'mail.example.org ops@example.org https://api.example.org/v1 postgres://app:S3cretPass@db.example.org/app';
+    const result = await textContainsSecrets(brain, text);
+    expect(result.keys).toEqual(['DB_URL']);
+  });
+
   it('allows binding one credential to several repos', async () => {
     await setSecret(brain, 'SHARED_KEY', 'value-long-enough-xx', { provider: 'openai' });
     const { updateSecretMeta, normalizeReposBinding } = await import('../src/secrets-store.mjs');
