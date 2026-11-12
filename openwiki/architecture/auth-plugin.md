@@ -6,14 +6,18 @@ tags: [authentication, security, plugin]
 sources:
   - id: openwiki-source-6e6e0516c7e2cc93dd718b69
     resource: repo://cli.mjs
+  - id: openwiki-source-4fac6d67bc4ae44403aedb90
+    resource: repo://plugin.json
   - id: openwiki-source-0990335ba4d04b0f27dc847b
     resource: repo://src/agent-login.mjs
   - id: openwiki-source-f25339a803fdc4e4056b5163
     resource: repo://src/google-oauth.mjs
-generated: { by: "openwiki/0.7.3", at: "2026-11-08T04:00:57.773Z" }
+  - id: openwiki-source-d20d5bea85ff53ccadbce1a5
+    resource: repo://src/server-auth.mjs
+generated: { by: "openwiki/0.7.3", at: "2026-11-10T20:01:08.239Z" }
 verified:
   - by: openwiki/0.7.3
-    at: 2026-11-09T22:34:23.461Z
+    at: 2026-11-10T20:31:28.724Z
 ---
 
 ## Overview
@@ -32,8 +36,7 @@ The Google OAuth component handles authentication via Google accounts. Key funct
 - Validating Google account emails against an allowlist
 
 Evidence:  
-<!-- openwiki: broken internal link [../src/google-oauth.mjs] file "../src/google-oauth.mjs" does not exist. Fix the href or restore the target, then delete this comment. -->
-- [Google OAuth Implementation](../src/google-oauth.mjs)
+- [Google OAuth Implementation](repo://src/google-oauth.mjs)
 
 ### WebAuthn Passkeys 
 
@@ -70,8 +73,7 @@ The agent login component handles authentication for agent CLIs. It supports:
 - Running login probes to verify session status
 
 Evidence:  
-<!-- openwiki: broken internal link [../src/agent-login.mjs] file "../src/agent-login.mjs" does not exist. Fix the href or restore the target, then delete this comment. -->
-- [Agent Login Implementation](../src/agent-login.mjs)
+- [Agent Login Implementation](repo://src/agent-login.mjs)
 
 ## Key Workflows
 
@@ -113,8 +115,7 @@ The plugin is configured via environment variables:
 - `BRAIN_DIR`: Path to secrets vault directory
 
 Evidence:  
-<!-- openwiki: broken internal link [../cli.mjs] file "../cli.mjs" does not exist. Fix the href or restore the target, then delete this comment. -->
-- [Configuration Handling](../cli.mjs)
+- [Configuration Handling](repo://cli.mjs)
 
 ## Security Considerations
 

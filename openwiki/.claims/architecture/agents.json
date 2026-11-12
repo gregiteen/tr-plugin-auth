@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:4b8444d8e4d848ae181bace9d35bd00687b4b8872140a2de33ff525e6d84b03a",
+  "claims": [
+    {
+      "id": "claim_f59e4de625be4dcd889b8e74360022a4",
+      "statement": "The agents system provides interactive capabilities by combining specialized components and domain knowledge.",
+      "evidence": [
+        {
+          "resource": "repo://src/agent-login.mjs#L10-L12",
+          "version": "repo-lines-v1:sha256:5185eff87aff35849a0681731aae563eb3243d36fa96dcc26bdea500a3952ebf:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDgwYTc4ZTNlYjVlN2JkNjcwMzc5YjAzNjhiOTQ0MWM3MjlmZWFiZTAxOTdiYzA3ZTAyZGUzMmE5MjE2MmY3YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzMyNzNhNDk0NGIwYjMzMmY1MWNmMzg2MGRkMjg1MDliM2Y1MDdkMmVhMzA5Y2MxZDgyN2RjMmVhYTY1ZDdiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2M4MzJlNThhYTFmMTRmZDEzODgwZTI0YzkwMzQwNGMxNzNiNGQ1NjY4YzYyYWY1YTlhNzY0ODRhYTRiM2E2MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODA1Nzc3MjUzNzdlMTY5ZTI5NmRkNTA4ZGYyNWE5NTViNGFjMGIzMjY3OTU1ZjcyNzYzYWFkOGNlMDkyYjI3MiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6445ee7d411c4e0abd50eb965f61fc90",
+      "statement": "The agents system is responsible for identifying applicable skills based on user tasks.",
+      "evidence": [
+        {
+          "resource": "repo://src/agent-login.mjs#L10-L12",
+          "version": "repo-lines-v1:sha256:5185eff87aff35849a0681731aae563eb3243d36fa96dcc26bdea500a3952ebf:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDgwYTc4ZTNlYjVlN2JkNjcwMzc5YjAzNjhiOTQ0MWM3MjlmZWFiZTAxOTdiYzA3ZTAyZGUzMmE5MjE2MmY3YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzMyNzNhNDk0NGIwYjMzMmY1MWNmMzg2MGRkMjg1MDliM2Y1MDdkMmVhMzA5Y2MxZDgyN2RjMmVhYTY1ZDdiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2M4MzJlNThhYTFmMTRmZDEzODgwZTI0YzkwMzQwNGMxNzNiNGQ1NjY4YzYyYWY1YTlhNzY0ODRhYTRiM2E2MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODA1Nzc3MjUzNzdlMTY5ZTI5NmRkNTA4ZGYyNWE5NTViNGFjMGIzMjY3OTU1ZjcyNzYzYWFkOGNlMDkyYjI3MiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_d447b416d4e248d986f719c3d7113449",
+      "statement": "The agents system executes skill workflows to complete complex tasks.",
+      "evidence": [
+        {
+          "resource": "repo://src/agent-login.mjs#L47-L120",
+          "version": "repo-lines-v1:sha256:b6f2ae064884b9d5f0aa92254a155e9010d8eadd82e210ff4bb86c93710f60ad:eyJzZWxlY3RlZExpbmVDb3VudCI6NzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhYWYyMjAxZWY2MDk2YjFlNTgzYjQ3NDI4OTc2NGE5MmFhOTA0OTdlNzJmMjliNDhlYzgyNjY0ODNkNjA5ODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlMWE0MTE4NTVjMDA2MzQzMDAyN2U5NTY2MTJjMzRhOWJhMDQ0ZjY0Mjg4NmY5MmY3Y2M4OTU2MDk4MzU4ODgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRhMDgwZTZiOTY0ZTI1MjViYjk4MzRlZTJmNDQyMDAyZmM5NTUwNzZjNDU5MWVjYWRhNzVhNzdjNTUyYzI0OTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiMTliYzk3NDU3ODM5MGUwMjY5ZThmZGY4ZDVhOWExM2FlMjY2ODY5ZTMzYjQzMmFhYzAxNjdjYzI3OGY1ZjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_77e55b37aadd436a87602235a60af697",
+      "statement": "The agents system manages skill lifecycle and dependencies.",
+      "evidence": [
+        {
+          "resource": "repo://src/agent-dir.mjs#L2-L3",
+          "version": "repo-lines-v1:sha256:bf405326ab77404ebacffe6a33b3ffd5d9860b7a12c56515575f221bd62db20f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2MzOWNmMjk3ODk3ODBlOWNhNzQzNmM0ZTk3OWUzYTNjMDdhZTI1MGI1NTM4ODcwMmE3YWU4NTk5MzM3MGI1NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjlhZjJiY2JiMmZhMzM2NDkxNTMxNTgxMDdmMTk0MDY0MzZmOGVlYTE0Y2U5Yzk2Njg5YmY3NGE1YjdiNmFiMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2Q3ODMwYjNmNDU5YjA1YjA2Y2EzNjU5YmFkYzFmZjkwOGE4ODQwZjE5M2Q2OGIyMGFjMjhkYmYxNTk3MTZiOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.3",
+    "at": "2026-11-10T20:31:28.724Z"
+  }
+}

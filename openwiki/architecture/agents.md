@@ -3,6 +3,14 @@ type: agent-system
 title: Agents Architecture
 description: The design and architecture of the agents system that powers interactive capabilities.
 tags: [architecture, agents]
+verified:
+  - by: openwiki/0.7.3
+    at: 2026-11-10T20:31:28.724Z
+sources:
+  - id: openwiki-source-32360615bac8863caa0a35b7
+    resource: repo://src/agent-dir.mjs
+  - id: openwiki-source-0990335ba4d04b0f27dc847b
+    resource: repo://src/agent-login.mjs
 ---
 
 ## Agents Architecture
