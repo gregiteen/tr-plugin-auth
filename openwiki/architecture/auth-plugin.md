@@ -15,9 +15,6 @@ sources:
   - id: openwiki-source-d20d5bea85ff53ccadbce1a5
     resource: repo://src/server-auth.mjs
 generated: { by: "openwiki/0.7.3", at: "2026-11-10T20:01:08.239Z" }
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-10T20:31:28.724Z
 ---
 
 ## Overview

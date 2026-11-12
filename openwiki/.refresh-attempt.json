@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-11-10T20:31:27.651Z",
-  "completedAt": "2026-11-10T20:34:08.182Z",
-  "sourceCommit": "612d00382bf125ec4b9be2223825f9098611938d",
-  "action": "refreshed",
+  "startedAt": "2026-11-12T21:31:40.661Z",
+  "completedAt": "2026-11-12T21:33:34.102Z",
+  "sourceCommit": "e314cee34afc7f2373ba20a86646c71484debb3f",
+  "action": "partial",
   "mode": "update",
   "exitCode": 0,
   "signal": null,
   "error": "",
-  "stdout": "Ingesting from LangSmith…\nLangSmith is not configured for this repository.\nPlanning repository wiki\nDocumenting page 1 of 4 · /openwiki/architecture/agents.md\nDocumenting page 2 of 4 · /openwiki/architecture/auth-plugin.md\nDocumenting page 3 of 4 · /openwiki/workflows/secrets-sync.md\nDocumenting page 4 of 4 · /openwiki/quickstart.md\nFinalizing repository wiki\n",
+  "stdout": "Ingesting from LangSmith…\nLangSmith is not configured for this repository.\nResuming repository wiki planning\nDocumenting page 1 of 4 · /openwiki/architecture/agents.md\nDocumenting page 2 of 4 · /openwiki/architecture/auth-plugin.md\n/openwiki/architecture/auth-plugin.md was restored after its worker exited without submitting. It was skipped for this update and will be reconsidered on the next update.\nDocumenting page 3 of 4 · /openwiki/workflows/secrets-sync.md\n/openwiki/workflows/secrets-sync.md was restored after its worker exited without submitting. It was skipped for this update and will be reconsidered on the next update.\nDocumenting page 4 of 4 · /openwiki/quickstart.md\nFinalizing repository wiki\n",
   "stderr": ""
 }

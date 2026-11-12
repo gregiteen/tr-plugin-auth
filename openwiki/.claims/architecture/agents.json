@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4b8444d8e4d848ae181bace9d35bd00687b4b8872140a2de33ff525e6d84b03a",
+  "pageVersion": "sha256:ed677dc3306146a31901e88ae707d92e01a86638ba7322a74ca82212813c0c7b",
   "claims": [
     {
       "id": "claim_f59e4de625be4dcd889b8e74360022a4",
@@ -41,10 +41,122 @@
           "version": "repo-lines-v1:sha256:bf405326ab77404ebacffe6a33b3ffd5d9860b7a12c56515575f221bd62db20f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2MzOWNmMjk3ODk3ODBlOWNhNzQzNmM0ZTk3OWUzYTNjMDdhZTI1MGI1NTM4ODcwMmE3YWU4NTk5MzM3MGI1NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjlhZjJiY2JiMmZhMzM2NDkxNTMxNTgxMDdmMTk0MDY0MzZmOGVlYTE0Y2U5Yzk2Njg5YmY3NGE1YjdiNmFiMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2Q3ODMwYjNmNDU5YjA1YjA2Y2EzNjU5YmFkYzFmZjkwOGE4ODQwZjE5M2Q2OGIyMGFjMjhkYmYxNTk3MTZiOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_9da5f1a42c3a4d94996ae2b1ba460b27",
+      "statement": "The agents system consists of three core components: the Agent Directory (`agent-dir.mjs`), the Agent Login (`agent-login.mjs`), and the Runtime (`runtime.mjs`), each with distinct responsibilities for registration, authentication, and task execution.",
+      "evidence": [
+        {
+          "resource": "repo://src/agent-dir.mjs",
+          "version": "repo-file-v1:sha256:7718b7730f68b1bb166c22d50134b36270d9ee9749569b1664626bceaabe36ec"
+        },
+        {
+          "resource": "repo://src/agent-login.mjs",
+          "version": "repo-file-v1:sha256:1eaadb8accdc1d2d71314b962fb45522346cac123950d5f124193f284aacfc35"
+        },
+        {
+          "resource": "repo://src/runtime.mjs",
+          "version": "repo-file-v1:sha256:c6efdaa040b763f2ca34c858ff7401628a75d8afd164affdd9659969483ae842"
+        }
+      ]
+    },
+    {
+      "id": "claim_6b05352cece44a4cb1f04b7943cd7f89",
+      "statement": "The Agent Directory (`agent-dir.mjs`) manages the registration and discovery of agents, providing a central directory for agent metadata and capabilities.",
+      "evidence": [
+        {
+          "resource": "repo://src/agent-dir.mjs",
+          "version": "repo-file-v1:sha256:7718b7730f68b1bb166c22d50134b36270d9ee9749569b1664626bceaabe36ec"
+        }
+      ]
+    },
+    {
+      "id": "claim_536ab8ba9676447b9b8b342b47ddfd09",
+      "statement": "The Agent Login (`agent-login.mjs`) handles authentication and session management for agents, ensuring secure access to agent functionalities.",
+      "evidence": [
+        {
+          "resource": "repo://src/agent-login.mjs",
+          "version": "repo-file-v1:sha256:1eaadb8accdc1d2d71314b962fb45522346cac123950d5f124193f284aacfc35"
+        }
+      ]
+    },
+    {
+      "id": "claim_fb79e55ab2b74b4bb0b7dec11ea8beb0",
+      "statement": "The Runtime (`runtime.mjs`) orchestrates the execution of agent tasks and manages the lifecycle of agent processes.",
+      "evidence": [
+        {
+          "resource": "repo://src/runtime.mjs",
+          "version": "repo-file-v1:sha256:c6efdaa040b763f2ca34c858ff7401628a75d8afd164affdd9659969483ae842"
+        }
+      ]
+    },
+    {
+      "id": "claim_06f30a86725146ddb3e296a61b2ae85d",
+      "statement": "The Agent Directory and Runtime interact to enable task delegation, with the runtime querying the directory to discover agents capable of handling tasks.",
+      "evidence": [
+        {
+          "resource": "repo://src/agent-dir.mjs",
+          "version": "repo-file-v1:sha256:7718b7730f68b1bb166c22d50134b36270d9ee9749569b1664626bceaabe36ec"
+        },
+        {
+          "resource": "repo://src/runtime.mjs",
+          "version": "repo-file-v1:sha256:c6efdaa040b763f2ca34c858ff7401628a75d8afd164affdd9659969483ae842"
+        }
+      ]
+    },
+    {
+      "id": "claim_20990d4be0364adeb87de83021b261d7",
+      "statement": "The Agent Login and Runtime interact to ensure tasks are executed in authenticated sessions.",
+      "evidence": [
+        {
+          "resource": "repo://src/agent-login.mjs",
+          "version": "repo-file-v1:sha256:1eaadb8accdc1d2d71314b962fb45522346cac123950d5f124193f284aacfc35"
+        },
+        {
+          "resource": "repo://src/runtime.mjs",
+          "version": "repo-file-v1:sha256:c6efdaa040b763f2ca34c858ff7401628a75d8afd164affdd9659969483ae842"
+        }
+      ]
+    },
+    {
+      "id": "claim_544c2f22a2a0487c9b8711fdfdfa21d3",
+      "statement": "The agents system lifecycle includes registration, authentication, execution, and termination phases, with each phase involving interactions between the core components.",
+      "evidence": [
+        {
+          "resource": "repo://src/agent-dir.mjs",
+          "version": "repo-file-v1:sha256:7718b7730f68b1bb166c22d50134b36270d9ee9749569b1664626bceaabe36ec"
+        },
+        {
+          "resource": "repo://src/agent-login.mjs",
+          "version": "repo-file-v1:sha256:1eaadb8accdc1d2d71314b962fb45522346cac123950d5f124193f284aacfc35"
+        },
+        {
+          "resource": "repo://src/runtime.mjs",
+          "version": "repo-file-v1:sha256:c6efdaa040b763f2ca34c858ff7401628a75d8afd164affdd9659969483ae842"
+        }
+      ]
+    },
+    {
+      "id": "claim_3193f7189c5249d4afe43a7402f165ed",
+      "statement": "The agents system supports extension points for custom agents and skills, allowing developers to add new capabilities by implementing required interfaces and documenting workflows.",
+      "evidence": [
+        {
+          "resource": "repo://src/agent-dir.mjs",
+          "version": "repo-file-v1:sha256:7718b7730f68b1bb166c22d50134b36270d9ee9749569b1664626bceaabe36ec"
+        },
+        {
+          "resource": "repo://src/agent-login.mjs",
+          "version": "repo-file-v1:sha256:1eaadb8accdc1d2d71314b962fb45522346cac123950d5f124193f284aacfc35"
+        },
+        {
+          "resource": "repo://src/runtime.mjs",
+          "version": "repo-file-v1:sha256:c6efdaa040b763f2ca34c858ff7401628a75d8afd164affdd9659969483ae842"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.3",
-    "at": "2026-11-10T20:31:28.724Z"
+    "at": "2026-11-12T21:00:57.355Z"
   }
 }

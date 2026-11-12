@@ -2,32 +2,32 @@
   "schemaVersion": 1,
   "pages": {
     "/openwiki/architecture/agents.md": {
-      "pageVersion": "sha256:4b8444d8e4d848ae181bace9d35bd00687b4b8872140a2de33ff525e6d84b03a",
+      "pageVersion": "sha256:ed677dc3306146a31901e88ae707d92e01a86638ba7322a74ca82212813c0c7b",
       "completedBy": "openwiki/0.7.3",
-      "completedRunId": "e1bad57c-8afb-4ebd-9149-a75705a0cc7a",
-      "gitHead": "612d00382bf125ec4b9be2223825f9098611938d",
-      "sourceFingerprint": "sha256:bc23b9ef929bf9a5619d72377f8621226250fb01e571e55e754828dab22e915f"
+      "completedRunId": "cbc19af8-5b1e-4038-bb5a-8e27efa79252",
+      "gitHead": "e314cee34afc7f2373ba20a86646c71484debb3f",
+      "sourceFingerprint": "sha256:045898fc2172b611f48830c59e6848b175c24a4e5a30778c773d01bf224b2a34"
     },
     "/openwiki/architecture/auth-plugin.md": {
-      "pageVersion": "sha256:6ffa6603957bc67ca8456c247afc443fe213178e45378661cb7315b8a8ea6bd9",
+      "gitHead": "e314cee34afc7f2373ba20a86646c71484debb3f",
+      "sourceFingerprint": "sha256:045898fc2172b611f48830c59e6848b175c24a4e5a30778c773d01bf224b2a34",
+      "pageVersion": "sha256:ffc5bc04c87eb4a6a885a3ba7ab93ad09b52fb3d645c60d8c2a57052cabb3f68",
       "completedBy": "openwiki/0.7.3",
-      "completedRunId": "e1bad57c-8afb-4ebd-9149-a75705a0cc7a",
-      "gitHead": "612d00382bf125ec4b9be2223825f9098611938d",
-      "sourceFingerprint": "sha256:bc23b9ef929bf9a5619d72377f8621226250fb01e571e55e754828dab22e915f"
+      "completedRunId": "1fd2726c-2dca-4b7b-af7f-695f6141b535"
     },
     "/openwiki/quickstart.md": {
-      "pageVersion": "sha256:1b1b78e85629d7364aadf5e9315af4e5f53e314f33d4c4e50a7b6a71b87e8df1",
+      "pageVersion": "sha256:209b802c1e66e81038a28d7e39461eaf97c051cdb0ef6e7c65cae52276a875a5",
       "completedBy": "openwiki/0.7.3",
-      "completedRunId": "e1bad57c-8afb-4ebd-9149-a75705a0cc7a",
-      "gitHead": "612d00382bf125ec4b9be2223825f9098611938d",
-      "sourceFingerprint": "sha256:bc23b9ef929bf9a5619d72377f8621226250fb01e571e55e754828dab22e915f"
+      "completedRunId": "cbc19af8-5b1e-4038-bb5a-8e27efa79252",
+      "gitHead": "e314cee34afc7f2373ba20a86646c71484debb3f",
+      "sourceFingerprint": "sha256:045898fc2172b611f48830c59e6848b175c24a4e5a30778c773d01bf224b2a34"
     },
     "/openwiki/workflows/secrets-sync.md": {
+      "gitHead": "612d00382bf125ec4b9be2223825f9098611938d",
+      "sourceFingerprint": "sha256:bc23b9ef929bf9a5619d72377f8621226250fb01e571e55e754828dab22e915f",
       "pageVersion": "sha256:626708531276fcce186824795d334c5cc993abe49227e8866dca4a2fe1f9c916",
       "completedBy": "openwiki/0.7.3",
-      "completedRunId": "e1bad57c-8afb-4ebd-9149-a75705a0cc7a",
-      "gitHead": "612d00382bf125ec4b9be2223825f9098611938d",
-      "sourceFingerprint": "sha256:bc23b9ef929bf9a5619d72377f8621226250fb01e571e55e754828dab22e915f"
+      "completedRunId": "e1bad57c-8afb-4ebd-9149-a75705a0cc7a"
     }
   }
 }
