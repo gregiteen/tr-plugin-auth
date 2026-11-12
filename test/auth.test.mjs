@@ -17,37 +17,30 @@ Object.assign(process.env, { TR_PACKAGE_ROOT: path.join(PLUGIN_ROOT, 'node_modul
 after(() => { fs.rmSync(fixtureRoot, { recursive: true, force: true }); for (const [key,value] of Object.entries(oldEnv)) if (value === undefined) delete process.env[key]; else process.env[key] = value; });
 
 describe('Auth Plugin Contract & Manifest', () => {
-  it('has a valid plugin.json with card_face configuration', () => {
+  it('declares the native Auth Home and no legacy card', () => {
     assert.ok(fs.existsSync(PLUGIN_JSON));
     const manifest = JSON.parse(fs.readFileSync(PLUGIN_JSON, 'utf8'));
     assert.equal(manifest.id, 'auth');
-    assert.ok(manifest.card_face);
-    // The winamp-classic skin was deliberately purged from every manifest
-    // (8f8dc57): card faces are themed by design tokens, not a retro skin.
-    assert.equal(manifest.card_face.skin, undefined);
-    assert.ok(manifest.card_face.theme);
-    assert.ok(manifest.card_face.quick_actions.length >= 4);
+    assert.equal(manifest.card_face, undefined);
+    assert.equal(manifest.ui.elements.some(element => element.kind === 'card'), false);
+    assert.equal(manifest.ui.design_tokens, 'DESIGN.md');
+    assert.ok(manifest.ui.elements.some(element => element.id === manifest.ui.home && element.kind === 'panel' && element.tag === 'tr-auth-home'));
     const subNames = manifest.cli.subcommands.map((s) => s.name);
     assert.ok(subNames.includes('status'));
     assert.ok(subNames.includes('audit'));
     assert.ok(subNames.includes('rotate'));
     assert.ok(subNames.includes('passkey'));
     assert.ok(subNames.includes('google'));
+    for (const command of ['agent', 'key', 'secret']) {
+      assert.equal(manifest.cli.subcommands.find(operation => operation.name === command)?.sensitive_output, true);
+    }
   });
 
-  it('exposes executable ui/card.js and ui/panel.js', () => {
-    const cardJs = path.join(PLUGIN_ROOT, 'ui', 'card.js');
-    const panelJs = path.join(PLUGIN_ROOT, 'ui', 'panel.js');
-    assert.ok(fs.existsSync(cardJs));
-    assert.ok(fs.existsSync(panelJs));
-
-    const cardContent = fs.readFileSync(cardJs, 'utf8');
-    assert.ok(cardContent.includes('tr-auth-card'));
-    assert.ok(cardContent.includes('AuthCard'));
-
-    const panelContent = fs.readFileSync(panelJs, 'utf8');
-    assert.ok(panelContent.includes('tr-auth-panel'));
-    assert.ok(panelContent.includes('AuthPanel'));
+  it('ships the Home and the separate browser account panel', () => {
+    const home = fs.readFileSync(path.join(PLUGIN_ROOT, 'ui', 'home.js'), 'utf8');
+    const panel = fs.readFileSync(path.join(PLUGIN_ROOT, 'ui', 'panel.js'), 'utf8');
+    assert.ok(home.includes("customElements.define('tr-auth-home', AuthHome)"));
+    assert.ok(panel.includes("customElements.define('tr-auth-panel', AuthPanel)"));
   });
 });
 
@@ -117,6 +110,37 @@ describe('Auth CLI Operations', () => {
     const json = JSON.parse(res.stdout);
     assert.equal(json.audit, 'Total Recall Auth Security Baseline');
     assert.ok(Array.isArray(json.findings));
+  });
+
+  it('audits the canonical passkey state rather than a leftover JSON file', async () => {
+    const brain = path.join(fixtureRoot, 'audit-canonical');
+    const { authState } = await import('../src/metadata-state.mjs');
+    const { resolveWebAuthnPath } = await import('../src/webauthn-store.mjs');
+    const legacyPath = resolveWebAuthnPath(brain);
+    const state = authState(legacyPath);
+    state.write({ version: 1, credentials: [] });
+    fs.writeFileSync(legacyPath, '{}', { mode: 0o644 });
+
+    const audit = () => {
+      const result = spawnSync('node', [CLI_PATH, 'audit', '--json'], {
+        encoding: 'utf8', env: { ...process.env, TR_SECRETS_BRAIN: brain },
+      });
+      const report = JSON.parse(result.stdout);
+      return { exit: result.status, passkey: report.findings.find(finding => finding.target === 'webauthn.json') };
+    };
+
+    assert.deepEqual(audit(), { exit: 0, passkey: undefined });
+    fs.chmodSync(state.documentPath, 0o644);
+    const insecure = audit();
+    assert.equal(insecure.exit, 1);
+    assert.match(insecure.passkey.message, /permissions are 644/);
+
+    fs.chmodSync(state.documentPath, 0o600);
+    fs.writeFileSync(state.documentPath, 'malformed fixture');
+    const corrupt = audit();
+    assert.equal(corrupt.exit, 1);
+    assert.equal(corrupt.passkey.severity, 'HIGH');
+    assert.match(corrupt.passkey.message, /validate the Auth passkey state/);
   });
 
   it('runs auth rotate --json to cycle session credentials safely', () => {
