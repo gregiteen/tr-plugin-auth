@@ -83,3 +83,6 @@ Authentication interfaces frequently rely on generic administration tables and r
 - Package the owner Home, root design and blocks together.
 - Retire the card package and metadata. The account panel, Auth routes and CLI continue to own credential operations.
 - Audit permissions and validity of the active passkey state. Report severe findings through the established nonzero exit and structured result.
+
+- AU-B07. Make stored credentials the default Auth Home view. Show searchable real credential records, their repository bindings and rotation state, registered brains, and machines from Mesh. Move sign-in and audit into a separate view. Show per-source failures and preserve sensitive operations in authorized owner flows.
+- AU-B08. Let the operator edit a credential label or repository binding, replace its value, and delete its stored record after explicit confirmation. Display errors and refresh the real inventory after a successful write.

@@ -94,3 +94,15 @@ Track Auth dashboard access, credential workflows and the portable Home.
 | 2026-11-08T08:50:56Z | Codex | AU-B06 audited Auth 1.2.9 and recorded the Home, safe command bindings and coverage plan in the five project documents. | Ready preflight and Codex route. Found 11 operations, no declared Home and a legacy panel requiring direct browser access. | [Audit](AUTH_CARD_AUDIT.md) |
 | 2026-11-08T08:59:48Z | Codex | Added the card retirement and canonical passkey audit fix to AU-B06 after the browser exercised the real readiness and audit bridge. | The legacy path can create false results. Native Home, SSSS and package gates passed before the added fixes. | [Audit](AUTH_CARD_AUDIT.md) |
 | 2026-11-08T09:03:47Z | Codex | AU-B06 retired the Auth card, repaired the canonical passkey audit, and verified the owner package on the Mini. | 43 Node and 283 Vitest tests pass, with 15 targeted Auth tests passing after the final sensitive-operation assertions. Candidate manifest and Home checks passed 19 of 19. The SSSS CLI accepted 11 blocks, all 11 operations are covered and 11 safe pointers matched real responses. A disposable Chrome frame verified readiness, refresh, clean and flagged audits, a partial read failure and a 360px viewport. The package contains both native panels and all blocks. | [Development plan](AUTH_CARD_DEVELOPMENT_PLAN.md) |
+
+## AU-B07 · Auth inventory
+
+- [x] Show the real encrypted credential inventory, registered brains and Mesh machines in Auth Home. Keep sign-in readiness and audit available.
+- [x] Verify the installed owner blocks, scoped host reads, dashboard navigation, and actual inventory in the browser.
+
+2026-11-08, Codex. The authenticated local preview rendered 199 credential records, 70 brains, and 5 machines. The browser filter returned 11 matching credential records and cleared back to 199. The installed catalog reported 13 page blocks, 11 of 11 operations and no diagnostics. The owner suites passed 43 Node tests and all 283 Vitest tests across the main run and a rerun of nine HTTP tests with disposable loopback access.
+
+- [x] AU-B08. Add and verify real credential metadata edit, replacement, and deletion from Auth Home.
+- [x] AU-B08. Trace the Twilio binding history and record current usage evidence.
+
+2026-11-08. The live browser rendered three Twilio rows with Edit and Delete. Verified the repository field, protected value input, and typed delete confirmation without changing those records. The Dabber alias filter displayed one repository option and 15 credential records. A scoped HTTP test against the disposable encrypted store verified metadata edit, value replacement, deletion, and read-only denial. See the audit for the import history and the legacy auth token consumer.

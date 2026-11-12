@@ -91,3 +91,7 @@ The root `DESIGN.md` defines the shared typography and green access-console pale
 The passkey owner exposes its state document through `PluginStateStore.documentPath`. Baseline audit reads the same owner passkey state as sign-in readiness and checks permissions on that document. Preserve the existing finding target name for CLI readers. A parse or authority error produces a severe finding without including filesystem paths or stored values.
 
 Native Home supersedes the retired card and its old design. Keep the distinct account panel and browser Auth routes.
+
+AU-B07. The native console reads three fixed resources through the host bridge. The parent verifies the Auth owner and explicit event declaration, requests existing scoped endpoints, and projects fields before replying to the sandbox. Secret values, fingerprints, and masked fragments never enter the frame. The native module owns the layout. The app keeps browser sign-in routes and the account menu entry.
+
+AU-B08. The Auth-only bridge accepts fixed metadata, replacement, and delete operations. It sends only validated fields to the existing Auth owner endpoints and returns a success acknowledgement. Secret replacement uses a password field and the existing encrypted owner write. Deletion removes the stored record after confirmation. Provider revocation remains its separate workflow.

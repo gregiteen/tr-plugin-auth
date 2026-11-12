@@ -69,3 +69,6 @@ Planned, in order:
 5. Remove card metadata, module, card-only tests and its obsolete design file. Keep the account panel and credential route implementations.
 6. Point baseline audit to the canonical passkey state. Verify a stale legacy JSON file is ignored, canonical insecure permissions are flagged, and malformed canonical state returns a structured finding. Repeat the native browser check against that state.
 7. Classify agent sign-in as sensitive so the generic command UI keeps approval data in the owner terminal.
+
+8. AU-B07. Implement the inventory console and explicit host reads. Remove the broken alternate panel and route Account → Secrets & Keys to the working console. Add owner SSSS blocks for the three inventories. Verify live counts, search, partial failure, refresh, and audit through the actual sandbox.
+9. AU-B08. Add in-place metadata edit, value replacement, and confirmed deletion. Verify the authenticated owner routes using a disposable encrypted store and confirm the real dashboard shows the controls.
