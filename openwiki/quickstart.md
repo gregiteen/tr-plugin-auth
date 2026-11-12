@@ -4,12 +4,14 @@ title: Quickstart
 description: A comprehensive guide to get started with OpenWiki and navigate its hierarchy
 tags: [getting-started, wiki, documentation]
 sources:
-  - id: openwiki-source-23775c3de52f3ab95a13cb8b
-    resource: repo://README.md
+  - id: openwiki-source-ca9eabc24825e6ff0edc2967
+    resource: repo://DESIGN.md
+  - id: openwiki-source-4fac6d67bc4ae44403aedb90
+    resource: repo://plugin.json
 generated: { by: "openwiki/0.7.3", at: "2026-11-05T08:30:17.740Z" }
 verified:
   - by: openwiki/0.7.3
-    at: 2026-11-12T21:00:57.355Z
+    at: 2026-11-12T21:41:09.185Z
 ---
 
 # OpenWiki Quickstart Guide

@@ -5,7 +5,7 @@ description: The design and architecture of the agents system that powers intera
 tags: [architecture, agents]
 verified:
   - by: openwiki/0.7.3
-    at: 2026-11-12T21:00:57.355Z
+    at: 2026-11-12T21:41:09.185Z
 sources:
   - id: openwiki-source-32360615bac8863caa0a35b7
     resource: repo://src/agent-dir.mjs

@@ -4,10 +4,6 @@ title: Auth Plugin Architecture
 description: Overview of the authentication plugin architecture, including core components and workflows for handling authentication mechanisms like OAuth and WebAuthn.
 tags: [authentication, security, plugin]
 sources:
-  - id: openwiki-source-6e6e0516c7e2cc93dd718b69
-    resource: repo://cli.mjs
-  - id: openwiki-source-4fac6d67bc4ae44403aedb90
-    resource: repo://plugin.json
   - id: openwiki-source-0990335ba4d04b0f27dc847b
     resource: repo://src/agent-login.mjs
   - id: openwiki-source-f25339a803fdc4e4056b5163
@@ -15,6 +11,9 @@ sources:
   - id: openwiki-source-d20d5bea85ff53ccadbce1a5
     resource: repo://src/server-auth.mjs
 generated: { by: "openwiki/0.7.3", at: "2026-11-10T20:01:08.239Z" }
+verified:
+  - by: openwiki/0.7.3
+    at: 2026-11-12T21:41:09.185Z
 ---
 
 ## Overview

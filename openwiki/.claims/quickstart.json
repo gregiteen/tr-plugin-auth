@@ -1,14 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:209b802c1e66e81038a28d7e39461eaf97c051cdb0ef6e7c65cae52276a875a5",
+  "pageVersion": "sha256:1568ed1ea11906ced7fb635d8e22c7c4eede7097a73c181eeebade0296b6dfdb",
   "claims": [
     {
       "id": "claim_a95911f34abe482c84af6fbc3d9593ab",
       "statement": "OpenWiki pages use frontmatter for metadata including type, title, description and tags",
       "evidence": [
         {
-          "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:7666c8cfc3038d223b149037f599bb760a393edc4f021d5dee17c72299dcf3cc"
+          "resource": "repo://DESIGN.md",
+          "version": "repo-file-v1:sha256:64236901a6c24d848f60c3d7546ac1317e1d888f0da0d4e2bb38004c4112f124"
+        },
+        {
+          "resource": "repo://plugin.json",
+          "version": "repo-file-v1:sha256:6a1269a4008395abdee1162ec8d3d9ddc6aa71ed63372fa6ccdd5f54265e7dd9"
         }
       ]
     },
@@ -17,14 +21,14 @@
       "statement": "OpenWiki uses relative paths for linking between pages",
       "evidence": [
         {
-          "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:7666c8cfc3038d223b149037f599bb760a393edc4f021d5dee17c72299dcf3cc"
+          "resource": "repo://DESIGN.md",
+          "version": "repo-file-v1:sha256:64236901a6c24d848f60c3d7546ac1317e1d888f0da0d4e2bb38004c4112f124"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.3",
-    "at": "2026-11-12T21:00:57.355Z"
+    "at": "2026-11-12T21:41:09.185Z"
   }
 }
