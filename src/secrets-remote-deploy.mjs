@@ -119,6 +119,11 @@ function runSsh(target, remoteCommand, { input } = {}) {
   return result;
 }
 
+/** Run a script under POSIX sh whatever the remote login shell is (fish and csh parse `||`, `$$` and `2>` differently). */
+function posixShell(script) {
+  return `sh -c '${String(script).replace(/'/g, `'\\''`)}'`;
+}
+
 function quoteRemotePath(p) {
   // POSIX single-quote escaping — safe for arbitrary remote paths.
   const text = String(p);
@@ -134,7 +139,7 @@ function quoteRemotePath(p) {
  * Fetch the current remote file body (empty string if absent/unreachable-file).
  */
 function fetchRemoteFile(target, remoteFile) {
-  const r = runSsh(target, `cat ${quoteRemotePath(remoteFile)} 2>/dev/null || true`);
+  const r = runSsh(target, posixShell(`cat ${quoteRemotePath(remoteFile)} 2>/dev/null || true`));
   if (r.error || r.status !== 0) throw new Error(`SSH read failed for target "${target.name}": ${r.error?.message || (r.stderr || '').slice(0, 300)}`);
   if (r.error) throw new Error(`SSH connect failed for target "${target.name}": ${r.error.message}`);
   return r.stdout || '';
@@ -150,7 +155,7 @@ function writeRemoteFile(target, remoteFile, body) {
   const dir = quoteRemotePath(path.posix.dirname(remoteFile));
   // Both paths are single-quoted; only the fixed `$$` suffix is shell-expanded.
   const cmd = `set -e; umask 077; mkdir -p ${dir}; TMP=${file}.tr-tmp.$$; cat > "$TMP" && chmod 600 "$TMP" && mv "$TMP" ${file}`;
-  const r = runSsh(target, cmd, { input: body });
+  const r = runSsh(target, posixShell(cmd), { input: body });
   if (r.error) throw new Error(`SSH write failed for target "${target.name}": ${r.error.message}`);
   if (r.status !== 0) {
     throw new Error(
@@ -166,8 +171,9 @@ function writeRemoteFile(target, remoteFile, body) {
  * finished building and validating the projection.
  */
 export function pushProjection(target, remoteFile, projection, { partial = false } = {}) {
-  const existing = fetchRemoteFile(target, remoteFile);
-  writeRemoteFile(target, remoteFile, mergeEnvManagedBlock(existing, projection.body, { partial }));
+  let existing;
+  try { existing = fetchRemoteFile(target, remoteFile); } catch (err) { err.phase = 'read'; throw err; }
+  try { writeRemoteFile(target, remoteFile, mergeEnvManagedBlock(existing, projection.body, { partial })); } catch (err) { err.phase = 'write'; throw err; }
 }
 
 /**

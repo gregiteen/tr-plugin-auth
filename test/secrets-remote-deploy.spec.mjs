@@ -13,7 +13,7 @@ vi.mock('node:child_process', async (importOriginal) => {
       if (cmd !== 'ssh') return actual.spawnSync(cmd, args, opts);
       const command = args[args.length - 1];
       if (command === 'pm2 jlist') return { status: 0, stdout: `[PM2] noise\n${remote.jlist}`, stderr: '' };
-      if (command.startsWith('cat ')) return { status: 0, stdout: remote.file, stderr: '' };
+      if (command.startsWith("sh -c 'cat ")) return { status: 0, stdout: remote.file, stderr: '' };
       remote.writes.push(opts?.input);
       return { status: 0, stdout: '', stderr: '' };
     },

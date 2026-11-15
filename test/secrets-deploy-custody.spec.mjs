@@ -6,7 +6,8 @@ import path from 'node:path';
 const CANARY = 'CANARY-deploy-custody-7f3a9c';
 const PASSWORD_CANARY = 'PWCANARY-dash-51c2e8';
 // Every ssh/scp call is recorded; the fake remote holds an existing .env.
-const remote = { file: '', calls: [], fail: false, stderr: 'connection refused' };
+const remote = { file: '', calls: [], fail: false, failRead: false, exec: null, stderr: 'connection refused' };
+const unwrap = (cmd) => cmd.replace(/^sh -c '/, '').replace(/'$/, '').split("'\\''").join("'");
 vi.mock('node:child_process', async (importOriginal) => {
   const actual = await importOriginal();
   return {
@@ -14,7 +15,14 @@ vi.mock('node:child_process', async (importOriginal) => {
     spawnSync: (cmd, args, opts) => {
       remote.calls.push({ cmd, args, input: opts?.input });
       const command = args[args.length - 1];
-      if (typeof command === 'string' && command.startsWith('cat ')) return { status: 0, stdout: remote.file, stderr: '' };
+      if (remote.exec && cmd === 'ssh') {
+        // Run the exact remote command under a real POSIX shell with HOME set to a fixture directory.
+        return actual.spawnSync('/bin/sh', ['-c', command], { input: opts?.input, encoding: 'utf8', env: { PATH: process.env.PATH, HOME: remote.exec }, cwd: remote.exec });
+      }
+      if (typeof command === 'string' && command.startsWith("sh -c 'cat ")) {
+        if (remote.failRead) return { status: 255, stdout: '', stderr: remote.stderr };
+        return { status: 0, stdout: remote.file, stderr: '' };
+      }
       if (remote.fail) return { status: 255, stdout: '', stderr: remote.stderr };
       if (opts?.input != null && typeof command === 'string' && command.includes('cat >')) remote.file = opts.input;
       return { status: 0, stdout: '', stderr: '' };
@@ -34,7 +42,7 @@ describe('deploy custody', () => {
     brainDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-custody-'));
     fs.mkdirSync(path.join(brainDir, 'config'), { recursive: true });
     process.env.TR_SECRETS_PASSWORD = 'test-only-password-for-aes-gcm';
-    remote.file = ''; remote.calls = []; remote.fail = false; remote.stderr = 'connection refused';
+    remote.file = ''; remote.calls = []; remote.fail = false; remote.failRead = false; remote.exec = null; remote.stderr = 'connection refused';
   });
   afterEach(() => {
     fs.rmSync(brainDir, { recursive: true, force: true });
@@ -78,6 +86,7 @@ describe('deploy custody', () => {
     expect(remote.file).not.toContain('OTHER_KEY');
     const write = remote.calls.find((c) => c.input);
     expect(write.args.join(' ')).toMatch(/mkdir -p/);
+    expect(write.args.at(-1)).toMatch(/^sh -c '/);
   });
 
   it('propagates a failed remote write as a fail-closed outcome', async () => {
@@ -85,7 +94,9 @@ describe('deploy custody', () => {
     remote.fail = true;
     remote.stderr = `leaked ${CANARY} from remote`;
     const r = await provisionDeployTarget(brainDir, target, { keys: ['GOOGLE_API_KEY'] });
-    expect(r).toMatchObject({ ok: false, code: 'remote-write-failed' });
+    expect(r).toMatchObject({ ok: false, code: 'remote-commit-unknown' });
+    expect(r.message).not.toMatch(/was not replaced/);
+    expect(r.action).toMatch(/remote verify/);
     expect(JSON.stringify(r)).not.toContain(CANARY);
     expect(JSON.stringify(r)).not.toContain('leaked');
   });
@@ -152,7 +163,7 @@ describe('deploy custody', () => {
   it('keeps destination and temp paths shell-safe and resolves relative dirs under HOME', async () => {
     await setSecret(brainDir, 'GOOGLE_API_KEY', CANARY);
     await provisionDeployTarget(brainDir, { ...target, remoteDir: '.agent/skills/total-recall' }, { keys: ['GOOGLE_API_KEY'] });
-    const write = remote.calls.find((c) => c.input).args.at(-1);
+    const write = unwrap(remote.calls.find((c) => c.input).args.at(-1));
     expect(write).toContain(`"$HOME"/'.agent/skills/total-recall/.env'.tr-tmp.$$`);
     expect(write).toContain(`mkdir -p "$HOME"/'.agent/skills/total-recall'`);
     expect(write).not.toContain('~');
@@ -162,9 +173,75 @@ describe('deploy custody', () => {
     addRemoteTarget(brainDir, { name: 'odd', host: 'example.invalid', remotePath: "/srv/a'b$(touch pwned)`id`", filename: '.env' });
     remote.calls = [];
     await deployEnvToRemote(brainDir, 'odd', { keys: ['GOOGLE_API_KEY'], projectPath: brainDir });
-    const odd = remote.calls.find((c) => c.input).args.at(-1);
+    const odd = unwrap(remote.calls.find((c) => c.input).args.at(-1));
     expect(odd).toContain(`TMP='/srv/a'\\''b$(touch pwned)\`id\`/.env'.tr-tmp.$$`);
     const outsideQuotes = odd.split("'\\''").join('').replace(/'[^']*'/g, '');
     expect(outsideQuotes).not.toMatch(/\$\(|`|pwned/);
+  });
+
+  it('reports a failed remote read as nothing written', async () => {
+    await setSecret(brainDir, 'GOOGLE_API_KEY', CANARY);
+    remote.failRead = true;
+    remote.stderr = `denied ${CANARY}`;
+    const r = await provisionDeployTarget(brainDir, target, { keys: ['GOOGLE_API_KEY'] });
+    expect(r).toMatchObject({ ok: false, code: 'remote-read-failed' });
+    expect(r.message).toMatch(/nothing was written/);
+    expect(JSON.stringify(r)).not.toContain(CANARY);
+    expect(remote.calls.some((c) => c.input != null)).toBe(false);
+  });
+
+  it('rejects a non-array key list and non-string keys with a curated error', async () => {
+    for (const keys of ['GOOGLE_API_KEY', { 0: 'A' }, 5]) {
+      expect(await provisionDeployTarget(brainDir, target, { keys })).toMatchObject({ ok: false, code: 'invalid-keys' });
+    }
+    expect(await provisionDeployTarget(brainDir, target, { keys: [{ toString: () => 'A' }, null] })).toMatchObject({ ok: false, code: 'invalid-key-name' });
+    expect(await provisionDeployTarget(brainDir, target, null)).toMatchObject({ ok: false, code: 'invalid-keys' });
+    expect(remote.calls).toHaveLength(0);
+  });
+
+  it('refuses a key whose metadata row is missing or malformed instead of treating it as global', async () => {
+    await setSecret(brainDir, 'GOOGLE_API_KEY', CANARY);
+    vi.resetModules();
+    vi.doMock('../src/secrets-store.mjs', async (orig) => {
+      const actual = await orig();
+      return { ...actual, listSecretsMeta: async () => globalThis.__metaRows };
+    });
+    const mod = await import('../src/secrets-deploy-custody.mjs');
+    for (const rows of [[], [{ key: 'GOOGLE_API_KEY' }], [{ key: 'GOOGLE_API_KEY', repos: 'x' }], [{ key: 'OTHER', repos: [] }],
+      [{ key: 'GOOGLE_API_KEY', repos: [], binding_error: 'ambiguous' }], [{ key: 'GOOGLE_API_KEY', repos: [], project_path: 5 }]]) {
+      globalThis.__metaRows = rows;
+      expect(await mod.provisionDeployTarget(brainDir, target, { keys: ['GOOGLE_API_KEY'] })).toMatchObject({ ok: false, code: 'keys-metadata-invalid' });
+    }
+    expect(remote.calls).toHaveLength(0);
+    vi.doUnmock('../src/secrets-store.mjs');
+    vi.resetModules();
+  });
+
+  it('writes through a real POSIX shell under the remote HOME, including hostile registry paths', async () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-home-'));
+    try {
+      await setSecret(brainDir, 'GOOGLE_API_KEY', CANARY);
+      remote.exec = home;
+      const dir = path.join(home, '.agent/skills/total-recall');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, '.env'), 'KEEP_ME=1\n');
+      const r = await provisionDeployTarget(brainDir, { ...target, remoteDir: '.agent/skills/total-recall' }, { keys: ['GOOGLE_API_KEY'] });
+      expect(r).toMatchObject({ ok: true, provisioned: true });
+      const body = fs.readFileSync(path.join(dir, '.env'), 'utf8');
+      expect(body).toContain('KEEP_ME=1');
+      expect(body).toContain(`GOOGLE_API_KEY=${CANARY}`);
+      expect(fs.statSync(path.join(dir, '.env')).mode & 0o777).toBe(0o600);
+      expect(fs.readdirSync(dir).filter((f) => f.includes('tr-tmp'))).toEqual([]);
+
+      // The payload has no slash, so an escape would run `touch pwned` in the shell's cwd (the fixture HOME).
+      addRemoteTarget(brainDir, { name: 'odd', host: 'example.invalid', remotePath: `${home}/odd'$(touch pwned)\`touch pwned2\``, filename: '.env' });
+      await deployEnvToRemote(brainDir, 'odd', { keys: ['GOOGLE_API_KEY'], projectPath: brainDir });
+      expect(fs.existsSync(path.join(home, 'pwned'))).toBe(false);
+      expect(fs.existsSync(path.join(home, 'pwned2'))).toBe(false);
+      expect(fs.readdirSync(home).some((f) => f.startsWith('odd'))).toBe(true);
+    } finally {
+      remote.exec = null;
+      fs.rmSync(home, { recursive: true, force: true });
+    }
   });
 });

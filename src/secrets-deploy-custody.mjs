@@ -68,7 +68,14 @@ function unsafeTarget(target) {
 export async function provisionDeployTarget(brainDir, target, opts = {}) {
   const unsafe = unsafeTarget(target);
   if (unsafe) return fail('invalid-target', `Deploy target refused: ${unsafe}.`, 'Use a plain host, user, remote directory and the supported SSH options.');
-  const keys = [...new Set((opts.keys || []).map(String))];
+  if (opts == null || typeof opts !== 'object' || (opts.keys != null && !Array.isArray(opts.keys))) {
+    return fail('invalid-keys', 'The key list must be an array of key names.', 'Pass the credential key names as a list.');
+  }
+  if (typeof brainDir !== 'string' || !brainDir) return fail('invalid-brain', 'A brain directory is required.', 'Pass the brain that owns the Auth store.');
+  if ((opts.keys || []).some((k) => typeof k !== 'string')) {
+    return fail('invalid-key-name', 'A credential key name is not a valid environment variable name.', 'Use environment-variable style names.');
+  }
+  const keys = [...new Set(opts.keys || [])];
   if (!keys.length) {
     return { ok: true, provisioned: false, keys: [], count: 0, code: 'no-keys-selected',
       message: 'No credential keys were named for this host, so none were provisioned.',
@@ -100,8 +107,17 @@ export async function provisionDeployTarget(brainDir, target, opts = {}) {
   }
   const byKey = new Map(meta.map((m) => [m.key, m]));
   const slug = projectPath ? projectSlugFromPath(projectPath) : undefined;
-  const foreign = keys.filter((k) => !secretMatchesTarget(byKey.get(k) || { key: k, repos: [], scope: 'global' },
-    { projectPath, projectSlug: slug, includeGlobal: true }));
+  // A key without a well-formed metadata row has no provable binding, so it is refused, not treated as global.
+  const badMeta = keys.filter((k) => {
+    const row = byKey.get(k);
+    return !row || typeof row !== 'object' || row.key !== k || !Array.isArray(row.repos)
+      || (row.project_path != null && typeof row.project_path !== 'string') || Boolean(row.binding_error) || Boolean(row.multi_repo_error);
+  });
+  if (badMeta.length) {
+    return fail('keys-metadata-invalid', `Credential(s) with missing or invalid repository binding metadata: ${badMeta.join(', ')}.`,
+      'Repair the binding with auth secret (set --repo), then rerun the deploy.', { keys, invalid: badMeta });
+  }
+  const foreign = keys.filter((k) => !secretMatchesTarget(byKey.get(k), { projectPath, projectSlug: slug, includeGlobal: true }));
   if (foreign.length) {
     return fail('keys-not-bound', `Credential(s) bound to another repository: ${foreign.join(', ')}.`,
       'Pass the matching project path, or bind the key to this repository with auth secret, then rerun.', { keys, foreign });
@@ -125,10 +141,14 @@ export async function provisionDeployTarget(brainDir, target, opts = {}) {
   };
   try {
     pushProjection(full, remoteFile, projection, { partial: true });
-  } catch {
-    // The write is one atomic rename, so a failure leaves the previous remote file in place.
-    return fail('remote-write-failed', 'Remote provisioning failed; the remote credential file was not replaced.',
-      'Confirm SSH access to the host, then rerun the deploy.', { keys });
+  } catch (err) {
+    if (err?.phase === 'read') {
+      return fail('remote-read-failed', 'The remote credential file could not be read, and nothing was written.',
+        'Confirm SSH access to the host, then rerun the deploy.', { keys });
+    }
+    // A transport failure can land after the remote rename, so whether the file changed is unknown.
+    return fail('remote-commit-unknown', 'Remote provisioning did not confirm; the remote credential file may or may not have been replaced.',
+      'Verify the remote file first (total-recall auth secret remote verify), then rerun the deploy.', { keys });
   }
   return { ok: true, provisioned: true, keys: projection.keys, count: projection.count, remoteFile };
 }
