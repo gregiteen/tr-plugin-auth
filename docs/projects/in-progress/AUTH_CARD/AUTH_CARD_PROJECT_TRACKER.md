@@ -109,7 +109,8 @@ Track Auth dashboard access, credential workflows and the portable Home.
 
 ## AU-B09 · A-040 deployment custody
 
-- [ ] Replace whole-store copy, argv dotenv, plaintext fallback and argv password in core deploy with Auth-owned scoped provisioning (`secrets-deploy-custody`).
-- [ ] Focused tests pass on the Mini for both wizard paths, failure propagation, preservation and canary absence.
+- [x] Replace whole-store copy, argv dotenv, plaintext fallback and argv password in core deploy with Auth-owned scoped provisioning (`secrets-deploy-custody`).
+- [x] Focused tests pass on the Mini for both wizard paths, failure propagation, preservation and canary absence.
 
 2026-11-15. Plan recorded in the development plan before implementation.
+2026-11-15, Claude. Auth focused run: secrets-deploy-custody and secrets-remote-deploy specs, 11 of 11 pass (exit 0). Core deploy-custody and deploy specs, 11 of 11 pass (exit 0). No live SSH, provider or deployment was used.
