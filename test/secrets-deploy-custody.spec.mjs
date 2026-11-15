@@ -93,7 +93,8 @@ describe('deploy custody', () => {
     const call = remote.calls.at(-1);
     expect(call.input).toContain(PASSWORD_CANARY);
     expect(JSON.stringify(call.args)).not.toContain(PASSWORD_CANARY);
+    expect(remote.calls.filter((c) => c.input != null)).toHaveLength(1);
     remote.fail = true;
-    expect(runRemoteWithStdin(target, 'run-fixed-command', { stdin: 'x' })).toMatchObject({ ok: false, code: 'remote-run-failed' });
+    expect(runRemoteWithStdin(target, 'run-fixed-command', { stdin: 'x' })).toMatchObject({ ok: false, code: 'remote-run-failed', status: 255 });
   });
 });

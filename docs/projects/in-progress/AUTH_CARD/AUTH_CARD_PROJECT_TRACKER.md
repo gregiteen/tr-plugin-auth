@@ -114,3 +114,4 @@ Track Auth dashboard access, credential workflows and the portable Home.
 
 2026-11-15. Plan recorded in the development plan before implementation.
 2026-11-15, Claude. Auth focused run: secrets-deploy-custody and secrets-remote-deploy specs, 11 of 11 pass (exit 0). Core deploy-custody and deploy specs, 11 of 11 pass (exit 0). No live SSH, provider or deployment was used.
+2026-11-15, Claude. Added status and single-stdin-delivery assertions; core now probes remote --dashboard-password-stdin support and no longer persists the dashboard password. Auth 11 of 11 and core 17 of 17 pass.
