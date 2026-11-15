@@ -95,3 +95,8 @@ Native Home supersedes the retired card and its old design. Keep the distinct ac
 AU-B07. The native console reads three fixed resources through the host bridge. The parent verifies the Auth owner and explicit event declaration, requests existing scoped endpoints, and projects fields before replying to the sandbox. Secret values, fingerprints, and masked fragments never enter the frame. The native module owns the layout. The app keeps browser sign-in routes and the account menu entry.
 
 AU-B08. The Auth-only bridge accepts fixed metadata, replacement, and delete operations. It sends only validated fields to the existing Auth owner endpoints and returns a success acknowledgement. Secret replacement uses a password field and the existing encrypted owner write. Deletion removes the stored record after confirmation. Provider revocation remains its separate workflow.
+
+
+## G2 Collab compatibility — 2026-11-15
+
+G2-A: Keep normal verifyCollaborationPassword unchanged. New explicit compatibility method loads Auth store first (locked store throws); prefers stored hash even when invalid, otherwise validates supplied bcrypt format and compares within Auth. No Auth store writes, no ambient JWT or password source.

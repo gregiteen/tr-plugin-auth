@@ -139,3 +139,8 @@ AU-B07. The installed Home only reads local sign-in readiness. It omits the encr
 AU-B08. The inventory initially provides read-only rows. Auth already owns scoped API routes for updating stored metadata, replacing a value, and deleting a stored credential. Repository bindings are stored metadata and can outlive a provider integration. The operator identified two Twilio records for review.
 
 AU-B08 binding evidence. The brain API returns one `dabber-crm` registration. Auth metadata has 15 bindings spelled `dabber-crm` and seven spelled `dabber_crm`. The Auth audit shows October 22 imports and October 25 binding edits for the Twilio API key secret and auth token. The SID arrived through a store merge and has another binding. The primary SMS transport moved earlier. A legacy notification Edge Function still reads the auth token. No direct runtime references were found for the API key secret or SID in the inspected checkout. Production Edge deployment remains unverified.
+
+
+## G2 Collab compatibility — 2026-11-15
+
+G2 audit complete: session-credentials only verifies encrypted collaboration_password_hashes; legacy standalone stores passwordHash on users. No compatible Auth API exists. Need explicit verification method with supplied legacy hash, without imports, fallback secrets or writes. Existing encrypted credential must win. Official bcrypt compare docs checked: https://github.com/kelektiv/node.bcrypt.js .

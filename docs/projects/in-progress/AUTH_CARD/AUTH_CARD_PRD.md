@@ -86,3 +86,8 @@ Authentication interfaces frequently rely on generic administration tables and r
 
 - AU-B07. Make stored credentials the default Auth Home view. Show searchable real credential records, their repository bindings and rotation state, registered brains, and machines from Mesh. Move sign-in and audit into a separate view. Show per-source failures and preserve sensitive operations in authorized owner flows.
 - AU-B08. Let the operator edit a credential label or repository binding, replace its value, and delete its stored record after explicit confirmation. Display errors and refresh the real inventory after a successful write.
+
+
+## G2 Collab compatibility — 2026-11-15
+
+G2-A: Add explicit verifyLegacyCollaborationPassword(username,password,hash) API; use encrypted record when present and never bypass it. Otherwise compare caller-selected persisted legacy bcrypt hash in Auth only. Bound input, reject malformed hashes, preserve bytes, return boolean, no migration or credential output.

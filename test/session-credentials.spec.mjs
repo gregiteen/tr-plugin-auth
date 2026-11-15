@@ -79,3 +79,24 @@ describe('auth-owned sessions and passwords', () => {
     } finally { if (old === undefined) delete process.env.TR_SECRETS_PASSWORD; else process.env.TR_SECRETS_PASSWORD = old; }
   });
 });
+
+describe('explicit legacy collaboration compatibility', () => {
+  it('verifies existing bcrypt records without importing or writing credentials', async () => {
+    const bcrypt = (await import('bcrypt')).default;
+    const legacy = await bcrypt.hash('legacy-fixture', 10);
+    let writes = 0;
+    let values = {};
+    const service = createSessionCredentials({ brainDir: 'fixture', load: () => values, save: () => writes++ });
+    expect(await service.verifyLegacyCollaborationPassword('Alice', 'legacy-fixture', legacy)).toBe(true);
+    expect(await service.verifyLegacyCollaborationPassword('Alice', 'wrong', legacy)).toBe(false);
+    for (const hash of [undefined, 'invalid', '$2b$99$' + 'a'.repeat(53)]) expect(await service.verifyLegacyCollaborationPassword('Alice', 'legacy-fixture', hash)).toBe(false);
+    values = { collaboration_password_hashes: { alice: await bcrypt.hash('new-fixture', 10) } };
+    expect(await service.verifyLegacyCollaborationPassword('Alice', 'legacy-fixture', legacy)).toBe(false);
+    expect(await service.verifyLegacyCollaborationPassword('ALICE', 'new-fixture', legacy)).toBe(true);
+    values.collaboration_password_hashes.alice = null;
+    expect(await service.verifyLegacyCollaborationPassword('Alice', 'legacy-fixture', legacy)).toBe(false);
+    expect(writes).toBe(0);
+    const locked = createSessionCredentials({ brainDir: 'fixture', load: () => { throw new Error('locked'); } });
+    await expect(locked.verifyLegacyCollaborationPassword('Alice', 'legacy-fixture', legacy)).rejects.toThrow('locked');
+  });
+});

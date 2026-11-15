@@ -82,3 +82,8 @@ Core's remote deploy wizard (localnet and VM branches) copied the whole encrypte
 3. `runRemoteWithStdin` delivers a secret such as the dashboard password on stdin to a fixed remote command, never in argv.
 4. Core `src/cli/deploy.mjs` calls these through the owner loader and propagates failures.
 5. Tests: `test/secrets-deploy-custody.spec.mjs` (canary absent from argv and output, preservation, fail-closed codes).
+
+
+## G2 Collab compatibility — 2026-11-15
+
+G2-A: Add method + disposable injected-store tests for valid/invalid bcrypt, wrong passwords, stored precedence, locked store and zero writes. Run only session-credentials focused spec in background on Mini; commit source/tests/docs + coherent patch version, no release.
