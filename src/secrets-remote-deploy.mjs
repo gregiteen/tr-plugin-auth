@@ -121,7 +121,13 @@ function runSsh(target, remoteCommand, { input } = {}) {
 
 function quoteRemotePath(p) {
   // POSIX single-quote escaping — safe for arbitrary remote paths.
-  return `'${String(p).replace(/'/g, `'\\''`)}'`;
+  const text = String(p);
+  if (/[\0\r\n]/.test(text)) throw new Error('Unsafe remote path');
+  const quoted = `'${text.replace(/'/g, `'\\''`)}'`;
+  // A relative path (or ~/…) resolves under the remote HOME, which a quoted tilde would not.
+  if (text.startsWith('/')) return quoted;
+  if (text === '~') return '"$HOME"';
+  return text.startsWith('~/') ? `"$HOME"/${quoted.replace(/^'~\//, "'")}` : `"$HOME"/${quoted}`;
 }
 
 /**
@@ -140,10 +146,10 @@ function fetchRemoteFile(target, remoteFile) {
  * dropped connection mid-write can't leave a truncated secrets file live.
  */
 function writeRemoteFile(target, remoteFile, body) {
-  const tmp = `${remoteFile}.tr-tmp.$$`;
-  const cmd =
-    `set -e; mkdir -p ${quoteRemotePath(path.posix.dirname(remoteFile))}; TMP="${remoteFile}.tr-tmp.$$"; ` +
-    `cat > "$TMP" && chmod 600 "$TMP" && mv "$TMP" ${quoteRemotePath(remoteFile)}`;
+  const file = quoteRemotePath(remoteFile);
+  const dir = quoteRemotePath(path.posix.dirname(remoteFile));
+  // Both paths are single-quoted; only the fixed `$$` suffix is shell-expanded.
+  const cmd = `set -e; umask 077; mkdir -p ${dir}; TMP=${file}.tr-tmp.$$; cat > "$TMP" && chmod 600 "$TMP" && mv "$TMP" ${file}`;
   const r = runSsh(target, cmd, { input: body });
   if (r.error) throw new Error(`SSH write failed for target "${target.name}": ${r.error.message}`);
   if (r.status !== 0) {
@@ -152,6 +158,16 @@ function writeRemoteFile(target, remoteFile, body) {
     );
   }
   return true;
+}
+
+/**
+ * Merge an already-built projection into the remote file and write it in one
+ * atomic rename. Nothing is read or written remotely before the caller has
+ * finished building and validating the projection.
+ */
+export function pushProjection(target, remoteFile, projection, { partial = false } = {}) {
+  const existing = fetchRemoteFile(target, remoteFile);
+  writeRemoteFile(target, remoteFile, mergeEnvManagedBlock(existing, projection.body, { partial }));
 }
 
 /**
@@ -222,9 +238,7 @@ export async function deployEnvToTarget(brainDir, target, opts = {}) {
     };
   }
 
-  const existing = fetchRemoteFile(target, remoteFile);
-  const merged = mergeEnvManagedBlock(existing, projection.body, { partial: Boolean(opts.keys?.length) });
-  writeRemoteFile(target, remoteFile, merged);
+  pushProjection(target, remoteFile, projection, { partial: Boolean(opts.keys?.length) });
 
   let restarted = false;
   let restartOutput = null;

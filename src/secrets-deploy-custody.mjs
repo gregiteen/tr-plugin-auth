@@ -3,24 +3,59 @@
  *
  * Core's deploy command never opens, copies or writes a secrets store. It asks
  * this owner to provision named keys onto a freshly reachable host:
- *   - only the keys the caller names are projected, never the whole store;
+ *   - only the keys the caller names are projected, never the whole store, and
+ *     only keys that are unbound or bound to the explicit project path;
+ *   - the complete projection is built and validated before any SSH, so a
+ *     refusal never follows a partial remote write;
  *   - the projection travels over SSH stdin and merges into the remote .env
- *     managed block, so the remote's existing .env content and its own
- *     encrypted store are left untouched;
- *   - a missing store, key list or key, or a failed remote write, is a
- *     fail-closed outcome with a code and an action, never a silent skip;
- *   - no value appears in argv, logs or the returned outcome.
+ *     managed block with one atomic rename, leaving the remote's existing .env
+ *     content and its own encrypted store untouched;
+ *   - targets and SSH options outside a small allow-list are denied;
+ *   - outcomes carry fixed messages and key names only: no store, SSH or
+ *     remote stderr text, and never a value.
  */
 
 import fs from 'node:fs';
+import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { resolveSecretsPath, loadSecrets } from './secrets-store.mjs';
-import { deployEnvToTarget, sshBaseArgs, sshDestination } from './secrets-remote-deploy.mjs';
+import { resolveSecretsPath, loadSecrets, listSecretsMeta } from './secrets-store.mjs';
+import { buildEnvProjection, projectSlugFromPath, secretMatchesTarget } from './secrets-env-export.mjs';
+import { pushProjection, sshBaseArgs, sshDestination } from './secrets-remote-deploy.mjs';
 
 const KEY_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const HOST = /^(?!-)[A-Za-z0-9.-]{1,253}$|^[0-9A-Fa-f:]{2,45}$/;
+const USER = /^[a-z_][a-z0-9_-]{0,31}$/;
+const REMOTE_DIR = /^(?!-)(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9._\/-]{1,200}$/;
+const FILENAME = /^(?!-)(?!\.\.?$)[A-Za-z0-9._-]{1,100}$/;
+const SAFE_LOCAL_PATH = /^\/[^\0\r\n]{0,500}$/;
+const STRICT_HOST_KEY = new Set(['accept-new', 'yes']);
 
 function fail(code, message, action, extra = {}) {
   return { ok: false, code, message, action, ...extra };
+}
+
+/** Allow only `-i <absolute key path>` and `-o StrictHostKeyChecking=accept-new|yes`. Returns an error string or null. */
+function checkSshOpts(opts = []) {
+  if (!Array.isArray(opts)) return 'SSH options must be a list';
+  for (let i = 0; i < opts.length; i += 2) {
+    const flag = opts[i];
+    const value = opts[i + 1];
+    if (flag === '-i' && typeof value === 'string' && SAFE_LOCAL_PATH.test(value)) continue;
+    if (flag === '-o' && /^StrictHostKeyChecking=(.+)$/.test(String(value)) && STRICT_HOST_KEY.has(String(value).split('=')[1])) continue;
+    return 'SSH option is not allowed';
+  }
+  return null;
+}
+
+/** @returns {string | null} reason the target is unsafe */
+function unsafeTarget(target) {
+  if (!target || typeof target !== 'object') return 'target is required';
+  if (typeof target.host !== 'string' || !HOST.test(target.host)) return 'host is not allowed';
+  if (target.user != null && !USER.test(String(target.user))) return 'user is not allowed';
+  if (target.port != null && !(Number.isInteger(target.port) && target.port > 0 && target.port < 65536)) return 'port is not allowed';
+  if (typeof target.remoteDir !== 'string' || !REMOTE_DIR.test(target.remoteDir)) return 'remote directory is not allowed';
+  if (target.filename != null && !FILENAME.test(String(target.filename))) return 'filename is not allowed';
+  return checkSshOpts(target.sshOpts);
 }
 
 /**
@@ -28,13 +63,11 @@ function fail(code, message, action, extra = {}) {
  *
  * @param {string} brainDir local brain that owns the encrypted store
  * @param {{ host: string, user?: string, port?: number, sshOpts?: string[], remoteDir: string, filename?: string }} target
- * @param {{ keys?: string[] }} opts
- * @returns {Promise<{ ok: true, provisioned: boolean, keys: string[], count: number, remoteFile?: string, code?: string, message?: string, action?: string } | { ok: false, code: string, message: string, action: string }>}
+ * @param {{ keys?: string[], projectPath?: string }} opts projectPath is explicit; the process cwd is never used
  */
 export async function provisionDeployTarget(brainDir, target, opts = {}) {
-  if (!target?.host || !target?.remoteDir) {
-    return fail('invalid-target', 'Deploy target needs a host and a remote directory.', 'Pass host and remoteDir.');
-  }
+  const unsafe = unsafeTarget(target);
+  if (unsafe) return fail('invalid-target', `Deploy target refused: ${unsafe}.`, 'Use a plain host, user, remote directory and the supported SSH options.');
   const keys = [...new Set((opts.keys || []).map(String))];
   if (!keys.length) {
     return { ok: true, provisioned: false, keys: [], count: 0, code: 'no-keys-selected',
@@ -43,43 +76,61 @@ export async function provisionDeployTarget(brainDir, target, opts = {}) {
   }
   const invalid = keys.filter((k) => !KEY_NAME.test(k));
   if (invalid.length) {
-    return fail('invalid-key-name', `Invalid credential key name(s): ${invalid.join(', ')}.`, 'Use environment-variable style names.');
+    return fail('invalid-key-name', 'A credential key name is not a valid environment variable name.', 'Use environment-variable style names.');
   }
+  if (opts.projectPath != null && (typeof opts.projectPath !== 'string' || !path.isAbsolute(opts.projectPath))) {
+    return fail('invalid-project-path', 'The project path must be an absolute path.', 'Pass the repository path the keys belong to.');
+  }
+  const projectPath = opts.projectPath ? path.resolve(opts.projectPath) : undefined;
   if (!fs.existsSync(resolveSecretsPath(brainDir))) {
     return fail('store-missing', 'No local encrypted Auth store was found, so nothing can be provisioned securely.',
       `Store the credential(s) first: total-recall auth secret set ${keys[0]} (then rerun the deploy).`, { keys });
   }
-  let stored;
-  try { stored = await loadSecrets(brainDir); } catch (err) {
-    return fail('store-unreadable', `The local Auth store could not be opened: ${err.message}`,
+
+  // Everything below completes before any SSH call.
+  let stored; let meta;
+  try { stored = await loadSecrets(brainDir); meta = await listSecretsMeta(brainDir); } catch {
+    return fail('store-unreadable', 'The local Auth store could not be opened.',
       'Unlock or repair the Auth store (total-recall auth --help), then rerun the deploy.', { keys });
   }
   const missing = keys.filter((k) => stored[k] == null || stored[k] === '');
   if (missing.length) {
     return fail('keys-missing', `Credential(s) not in the Auth store: ${missing.join(', ')}.`,
-      `Store each with: total-recall auth secret set <KEY>, then rerun the deploy.`, { keys, missing });
+      'Store each with: total-recall auth secret set <KEY>, then rerun the deploy.', { keys, missing });
   }
+  const byKey = new Map(meta.map((m) => [m.key, m]));
+  const slug = projectPath ? projectSlugFromPath(projectPath) : undefined;
+  const foreign = keys.filter((k) => !secretMatchesTarget(byKey.get(k) || { key: k, repos: [], scope: 'global' },
+    { projectPath, projectSlug: slug, includeGlobal: true }));
+  if (foreign.length) {
+    return fail('keys-not-bound', `Credential(s) bound to another repository: ${foreign.join(', ')}.`,
+      'Pass the matching project path, or bind the key to this repository with auth secret, then rerun.', { keys, foreign });
+  }
+  let projection;
+  try { projection = await buildEnvProjection(brainDir, { keys, projectPath, projectSlug: slug, includeGlobal: true }); } catch {
+    return fail('projection-failed', 'The credential projection could not be built.', 'Check the Auth store, then rerun the deploy.', { keys });
+  }
+  if (projection.count !== keys.length || keys.some((k) => !projection.keys.includes(k))) {
+    return fail('projection-incomplete', 'The projection did not cover every named key, so nothing was sent.',
+      'Check each key is stored and bound to this repository, then rerun.', { keys });
+  }
+
+  const remoteFile = path.posix.join(target.remoteDir, target.filename || '.env');
   const full = {
     name: 'deploy-wizard',
     host: target.host,
     user: target.user || 'root',
     port: target.port || 22,
-    remotePath: target.remoteDir,
-    filename: target.filename || '.env',
     sshOpts: target.sshOpts || [],
-    includeGlobal: false,
   };
   try {
-    const r = await deployEnvToTarget(brainDir, full, { keys, skipRestart: true });
-    if (r.count !== keys.length) {
-      return fail('projection-incomplete', 'The projection did not cover every named key, so nothing was left half-provisioned.',
-        'Check each key is stored and unscoped to another repository, then rerun.', { keys });
-    }
-    return { ok: true, provisioned: true, keys: r.keys, count: r.count, remoteFile: r.remoteFile };
-  } catch (err) {
-    return fail('remote-write-failed', `Remote provisioning failed: ${String(err.message).slice(0, 300)}`,
+    pushProjection(full, remoteFile, projection, { partial: true });
+  } catch {
+    // The write is one atomic rename, so a failure leaves the previous remote file in place.
+    return fail('remote-write-failed', 'Remote provisioning failed; the remote credential file was not replaced.',
       'Confirm SSH access to the host, then rerun the deploy.', { keys });
   }
+  return { ok: true, provisioned: true, keys: projection.keys, count: projection.count, remoteFile };
 }
 
 /**
@@ -92,9 +143,11 @@ export async function provisionDeployTarget(brainDir, target, opts = {}) {
  * @param {{ stdin?: string }} opts
  */
 export function runRemoteWithStdin(target, remoteCommand, opts = {}) {
+  const unsafe = target && typeof target === 'object' && !target.remoteDir ? unsafeTarget({ ...target, remoteDir: 'x' }) : unsafeTarget(target);
+  if (unsafe) return fail('invalid-target', `Deploy target refused: ${unsafe}.`, 'Use a plain host, user and the supported SSH options.');
   const args = [...sshBaseArgs({ ...target, user: target.user || 'root' }), sshDestination(target), remoteCommand];
   const r = spawnSync('ssh', args, { input: opts.stdin ?? '', stdio: ['pipe', 'inherit', 'inherit'] });
-  if (r.error) return fail('remote-run-failed', `SSH failed: ${r.error.message}`, 'Confirm SSH access to the host.');
+  if (r.error) return fail('remote-run-failed', 'SSH could not run the remote command.', 'Confirm SSH access to the host.');
   if (r.status !== 0) return fail('remote-run-failed', `Remote command exited with ${r.status}.`, 'Read the remote output above and rerun.', { status: r.status });
   return { ok: true, status: 0 };
 }
