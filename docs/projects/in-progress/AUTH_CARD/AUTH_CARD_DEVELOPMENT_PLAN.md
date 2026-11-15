@@ -72,3 +72,13 @@ Planned, in order:
 
 8. AU-B07. Implement the inventory console and explicit host reads. Remove the broken alternate panel and route Account → Secrets & Keys to the working console. Add owner SSSS blocks for the three inventories. Verify live counts, search, partial failure, refresh, and audit through the actual sandbox.
 9. AU-B08. Add in-place metadata edit, value replacement, and confirmed deletion. Verify the authenticated owner routes using a disposable encrypted store and confirm the real dashboard shows the controls.
+
+## A-040 deployment custody — 2026-11-15
+
+Core's remote deploy wizard (localnet and VM branches) copied the whole encrypted store by SCP, sent a dotenv as base64 argv, wrote plaintext JSON named `secrets.enc`, swallowed failures and put the dashboard password in argv. Auth owns the repair in `src/secrets-deploy-custody.mjs` (runtime module `secrets-deploy-custody`):
+
+1. `provisionDeployTarget` projects only explicit named keys from the local store and merges them into the remote `.env` managed block over SSH stdin. It never touches the remote `secrets.enc`, so existing remote Auth data survives.
+2. It fails closed with a code and an action when the store, the key list or any named key is missing, or the remote write fails. It never broadens to the whole store.
+3. `runRemoteWithStdin` delivers a secret such as the dashboard password on stdin to a fixed remote command, never in argv.
+4. Core `src/cli/deploy.mjs` calls these through the owner loader and propagates failures.
+5. Tests: `test/secrets-deploy-custody.spec.mjs` (canary absent from argv and output, preservation, fail-closed codes).

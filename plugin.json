@@ -221,6 +221,7 @@
       "secrets-rotate": "src/secrets-rotate.mjs",
       "secrets-rekey": "src/secrets-rekey.mjs",
       "secrets-remote-deploy": "src/secrets-remote-deploy.mjs",
+      "secrets-deploy-custody": "src/secrets-deploy-custody.mjs",
       "secrets-sync": "src/secrets-sync.mjs",
       "env-import": "src/env-import.mjs",
       "crypto": "src/crypto.mjs",

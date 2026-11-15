@@ -106,3 +106,10 @@ Track Auth dashboard access, credential workflows and the portable Home.
 - [x] AU-B08. Trace the Twilio binding history and record current usage evidence.
 
 2026-11-08. The live browser rendered three Twilio rows with Edit and Delete. Verified the repository field, protected value input, and typed delete confirmation without changing those records. The Dabber alias filter displayed one repository option and 15 credential records. A scoped HTTP test against the disposable encrypted store verified metadata edit, value replacement, deletion, and read-only denial. See the audit for the import history and the legacy auth token consumer.
+
+## AU-B09 · A-040 deployment custody
+
+- [ ] Replace whole-store copy, argv dotenv, plaintext fallback and argv password in core deploy with Auth-owned scoped provisioning (`secrets-deploy-custody`).
+- [ ] Focused tests pass on the Mini for both wizard paths, failure propagation, preservation and canary absence.
+
+2026-11-15. Plan recorded in the development plan before implementation.

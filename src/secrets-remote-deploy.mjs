@@ -90,7 +90,7 @@ export function removeRemoteTarget(brainDir, name) {
   return { removed, targets: next };
 }
 
-function sshBaseArgs(target) {
+export function sshBaseArgs(target) {
   return [
     '-o', 'BatchMode=yes',
     '-o', 'ConnectTimeout=8',
@@ -99,7 +99,7 @@ function sshBaseArgs(target) {
   ];
 }
 
-function sshDestination(target) {
+export function sshDestination(target) {
   return `${target.user || 'root'}@${target.host}`;
 }
 
@@ -142,7 +142,7 @@ function fetchRemoteFile(target, remoteFile) {
 function writeRemoteFile(target, remoteFile, body) {
   const tmp = `${remoteFile}.tr-tmp.$$`;
   const cmd =
-    `set -e; TMP="${remoteFile}.tr-tmp.$$"; ` +
+    `set -e; mkdir -p ${quoteRemotePath(path.posix.dirname(remoteFile))}; TMP="${remoteFile}.tr-tmp.$$"; ` +
     `cat > "$TMP" && chmod 600 "$TMP" && mv "$TMP" ${quoteRemotePath(remoteFile)}`;
   const r = runSsh(target, cmd, { input: body });
   if (r.error) throw new Error(`SSH write failed for target "${target.name}": ${r.error.message}`);
@@ -169,6 +169,18 @@ export async function deployEnvToRemote(brainDir, targetName, opts = {}) {
       `Unknown remote target "${targetName}". Configure one first: npx total-recall auth secret remote add ${targetName} --host <host> --path </remote/dir>`,
     );
   }
+  return deployEnvToTarget(brainDir, target, opts);
+}
+
+/**
+ * Deploy the projection to an explicit target object (not read from the
+ * registry), so a one-off deploy target never has to be persisted.
+ *
+ * @param {string} brainDir
+ * @param {RemoteTarget} target
+ * @param {{ dryRun?: boolean, keys?: string[], skipRestart?: boolean }} opts
+ */
+export async function deployEnvToTarget(brainDir, target, opts = {}) {
 
   // Match the same projection local `export-env --path .` builds: repo-bound
   // secrets (set with --repo <name>) only resolve when the caller's project
