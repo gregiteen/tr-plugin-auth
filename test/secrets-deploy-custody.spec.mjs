@@ -6,7 +6,7 @@ import path from 'node:path';
 const CANARY = 'CANARY-deploy-custody-7f3a9c';
 const PASSWORD_CANARY = 'PWCANARY-dash-51c2e8';
 // Every ssh/scp call is recorded; the fake remote holds an existing .env.
-const remote = { file: '', calls: [], fail: false, failRead: false, exec: null, stderr: 'connection refused' };
+const remote = { file: '', calls: [], fail: false, failRead: false, exec: null, stderr: 'connection refused', out: null, outStatus: 0 };
 const unwrap = (cmd) => cmd.replace(/^sh -c '/, '').replace(/'$/, '').split("'\\''").join("'");
 vi.mock('node:child_process', async (importOriginal) => {
   const actual = await importOriginal();
@@ -15,6 +15,7 @@ vi.mock('node:child_process', async (importOriginal) => {
     spawnSync: (cmd, args, opts) => {
       remote.calls.push({ cmd, args, input: opts?.input });
       const command = args[args.length - 1];
+      if (remote.out != null && cmd === 'ssh') return { status: remote.outStatus, stdout: remote.out, stderr: 'remote-noise' };
       if (remote.exec && cmd === 'ssh') {
         // Run the exact remote command under a real POSIX shell with HOME set to a fixture directory.
         return actual.spawnSync('/bin/sh', ['-c', command], { input: opts?.input, encoding: 'utf8', env: { PATH: process.env.PATH, HOME: remote.exec }, cwd: remote.exec });
@@ -30,7 +31,7 @@ vi.mock('node:child_process', async (importOriginal) => {
   };
 });
 
-const { provisionDeployTarget, runRemoteWithStdin } = await import('../src/secrets-deploy-custody.mjs');
+const { provisionDeployTarget, runRemoteWithStdin, retrieveRemotePat } = await import('../src/secrets-deploy-custody.mjs');
 const { setSecret } = await import('../src/secrets-store.mjs');
 const { addRemoteTarget, deployEnvToRemote } = await import('../src/secrets-remote-deploy.mjs');
 
@@ -42,7 +43,7 @@ describe('deploy custody', () => {
     brainDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-custody-'));
     fs.mkdirSync(path.join(brainDir, 'config'), { recursive: true });
     process.env.TR_SECRETS_PASSWORD = 'test-only-password-for-aes-gcm';
-    remote.file = ''; remote.calls = []; remote.fail = false; remote.failRead = false; remote.exec = null; remote.stderr = 'connection refused';
+    remote.file = ''; remote.calls = []; remote.fail = false; remote.failRead = false; remote.exec = null; remote.stderr = 'connection refused'; remote.out = null; remote.outStatus = 0;
   });
   afterEach(() => {
     fs.rmSync(brainDir, { recursive: true, force: true });
@@ -215,6 +216,57 @@ describe('deploy custody', () => {
     expect(remote.calls).toHaveLength(0);
     vi.doUnmock('../src/secrets-store.mjs');
     vi.resetModules();
+  });
+
+  describe('retrieveRemotePat', () => {
+    const TOKEN = 'tr_' + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6';
+    const patTarget = { host: 'example.invalid', user: 'root', sshOpts: ['-i', '/k'] };
+    const printed = `Name:  deploy\nID:    8f1c0d2e-1111-4222-8333-944455556666\nScopes: health:read\nExpires: never\nToken: ${TOKEN}\n`;
+
+    it('stores the token in Auth and returns only the key name and token id', async () => {
+      remote.out = printed;
+      const r = await retrieveRemotePat(brainDir, patTarget, 'fixed-generate-command');
+      expect(r).toEqual({ ok: true, stored: true, key: 'TR_REMOTE_PAT_EXAMPLE_INVALID', id: '8f1c0d2e-1111-4222-8333-944455556666' });
+      expect(JSON.stringify(r)).not.toContain(TOKEN);
+      const { getSecret } = await import('../src/secrets-store.mjs');
+      expect((await getSecret(brainDir, 'TR_REMOTE_PAT_EXAMPLE_INVALID')).value).toBe(TOKEN);
+      const call = remote.calls.at(-1);
+      expect(JSON.stringify(call.args)).not.toContain(TOKEN);
+      expect(call.args.at(-1)).toBe('fixed-generate-command');
+    });
+
+    it('fails explicitly on a nonzero exit and stores nothing', async () => {
+      remote.out = printed; remote.outStatus = 1;
+      const r = await retrieveRemotePat(brainDir, patTarget, 'fixed-generate-command');
+      expect(r).toMatchObject({ ok: false, code: 'remote-pat-failed', status: 1 });
+      expect(JSON.stringify(r)).not.toContain(TOKEN);
+      expect(JSON.stringify(r)).not.toContain('remote-noise');
+      expect(fs.existsSync(path.join(brainDir, 'config', 'secrets.enc'))).toBe(false);
+    });
+
+    it('fails explicitly when exit is zero but no token is readable', async () => {
+      remote.out = 'npm warn something\n';
+      expect(await retrieveRemotePat(brainDir, patTarget, 'fixed-generate-command')).toMatchObject({ ok: false, code: 'remote-pat-unreadable' });
+    });
+
+    it('names the remote token id when the local store write fails', async () => {
+      remote.out = printed;
+      const bad = await retrieveRemotePat(brainDir, patTarget, 'fixed-generate-command', { secretKey: 'bad key' });
+      expect(bad).toMatchObject({ ok: false, code: 'invalid-key-name' });
+      // A regular file where the config directory belongs makes the Auth write fail.
+      fs.rmSync(path.join(brainDir, 'config'), { recursive: true, force: true });
+      fs.writeFileSync(path.join(brainDir, 'config'), 'not a directory');
+      const stored = await retrieveRemotePat(brainDir, patTarget, 'fixed-generate-command');
+      expect(stored).toMatchObject({ ok: false, code: 'pat-store-failed', id: '8f1c0d2e-1111-4222-8333-944455556666' });
+      expect(JSON.stringify(stored)).not.toContain(TOKEN);
+    });
+
+    it('refuses unsafe targets and multi-line commands without any SSH call', async () => {
+      remote.out = printed;
+      expect(await retrieveRemotePat(brainDir, { host: '-oProxyCommand=x' }, 'cmd')).toMatchObject({ ok: false, code: 'invalid-target' });
+      expect(await retrieveRemotePat(brainDir, patTarget, 'a\nb')).toMatchObject({ ok: false, code: 'invalid-command' });
+      expect(remote.calls).toHaveLength(0);
+    });
   });
 
   it('writes through a real POSIX shell under the remote HOME, including hostile registry paths', async () => {
