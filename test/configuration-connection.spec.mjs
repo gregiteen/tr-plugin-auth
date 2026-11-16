@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { runtimeConfiguration, connectionToken, RUNTIME_CREDENTIAL_KEYS } from '../src/configuration.mjs';
+import { runtimeConfiguration, connectionToken, saveConnectionToken, assertLegacyTokenNotRebound, RUNTIME_CREDENTIAL_KEYS } from '../src/configuration.mjs';
 import { setSecret } from '../src/secrets-store.mjs';
 
 const PASSWORD = 'test-only-password-for-aes-gcm';
@@ -47,7 +47,7 @@ describe('connectionToken', () => {
   afterEach(() => { fs.rmSync(root, { recursive: true, force: true }); if (prev === undefined) delete process.env.TR_SECRETS_PASSWORD; else process.env.TR_SECRETS_PASSWORD = prev; });
 
   it('returns the Auth token for the configured origin and prefers it over a legacy token', async () => {
-    await setSecret(brainDir, 'TOTAL_RECALL_TOKEN', AUTH_TOKEN);
+    await saveConnectionToken({ brainDir, url: 'https://brain.test/', token: AUTH_TOKEN });
     writeLegacy({ url: 'https://brain.test/', token: LEGACY_TOKEN });
     expect(connectionToken({ brainDir, url: 'https://brain.test:443/x', legacyBrainJson: [legacyFile] })).toEqual({ token: AUTH_TOKEN, source: 'auth', origin: 'https://brain.test' });
     expect(connectionToken({ brainDir, legacyBrainJson: [legacyFile] }).token).toBe(AUTH_TOKEN);
@@ -63,18 +63,67 @@ describe('connectionToken', () => {
   });
 
   it('never forwards a saved token to a different origin, scheme or port', async () => {
-    await setSecret(brainDir, 'TOTAL_RECALL_TOKEN', AUTH_TOKEN);
+    await saveConnectionToken({ brainDir, url: 'https://brain.test', token: AUTH_TOKEN });
     writeLegacy({ url: 'https://brain.test', token: LEGACY_TOKEN });
     for (const url of ['https://other.test', 'http://brain.test', 'https://brain.test:8443', 'not a url', 'ftp://brain.test']) {
       expect(connectionToken({ brainDir, url, legacyBrainJson: [legacyFile] })).toMatchObject({ token: null, source: null, reason: 'origin-mismatch' });
     }
   });
 
-  it('returns no token without a configured endpoint', async () => {
-    await setSecret(brainDir, 'TOTAL_RECALL_TOKEN', AUTH_TOKEN);
-    expect(connectionToken({ brainDir, url: 'https://brain.test', legacyBrainJson: [] })).toMatchObject({ token: null, reason: 'no-configured-endpoint' });
+  it('returns no token when neither a url nor a configured endpoint names an origin', async () => {
+    await saveConnectionToken({ brainDir, url: 'https://brain.test', token: AUTH_TOKEN });
+    expect(connectionToken({ brainDir, legacyBrainJson: [] })).toMatchObject({ token: null, reason: 'no-configured-endpoint' });
     writeLegacy({ token: LEGACY_TOKEN });
-    expect(connectionToken({ brainDir, url: 'https://brain.test', legacyBrainJson: [legacyFile] })).toMatchObject({ token: null, reason: 'no-configured-endpoint' });
+    expect(connectionToken({ brainDir, legacyBrainJson: [legacyFile] })).toMatchObject({ token: null, reason: 'no-configured-endpoint' });
+  });
+
+  it('an Auth token follows its own binding, not the brain.json url', async () => {
+    await saveConnectionToken({ brainDir, url: 'https://a.test', token: AUTH_TOKEN });
+    writeLegacy({ url: 'https://b.test' });
+    expect(connectionToken({ brainDir, url: 'https://b.test', legacyBrainJson: [legacyFile] })).toMatchObject({ token: null, reason: 'origin-mismatch' });
+    expect(connectionToken({ brainDir, legacyBrainJson: [legacyFile] })).toMatchObject({ token: null, reason: 'origin-mismatch' });
+    // Auth alone binds it, so no brain.json is needed for the endpoint it was saved for.
+    expect(connectionToken({ brainDir, url: 'https://a.test', legacyBrainJson: [] })).toMatchObject({ token: AUTH_TOKEN, source: 'auth' });
+  });
+
+  it('never forwards an unbound Auth token, and replacing a value drops the old binding', async () => {
+    await setSecret(brainDir, 'TOTAL_RECALL_TOKEN', AUTH_TOKEN);
+    writeLegacy({ url: 'https://brain.test' });
+    expect(connectionToken({ brainDir, url: 'https://brain.test', legacyBrainJson: [legacyFile] })).toMatchObject({ token: null, reason: 'token-unbound' });
+    await saveConnectionToken({ brainDir, url: 'https://brain.test', token: AUTH_TOKEN });
+    expect(connectionToken({ brainDir, url: 'https://brain.test', legacyBrainJson: [legacyFile] }).token).toBe(AUTH_TOKEN);
+    await setSecret(brainDir, 'TOTAL_RECALL_TOKEN', 'tr_replaced_through_the_plain_setter');
+    expect(connectionToken({ brainDir, url: 'https://brain.test', legacyBrainJson: [legacyFile] })).toMatchObject({ token: null, reason: 'token-unbound' });
+    // The same value saved again keeps its binding.
+    await saveConnectionToken({ brainDir, url: 'https://brain.test', token: 'tr_same' });
+    await setSecret(brainDir, 'TOTAL_RECALL_TOKEN', 'tr_same');
+    expect(connectionToken({ brainDir, url: 'https://brain.test', legacyBrainJson: [legacyFile] }).token).toBe('tr_same');
+  });
+
+  it('serves a legacy token only for its own file endpoint, even when an Auth token is bound elsewhere', async () => {
+    await saveConnectionToken({ brainDir, url: 'https://a.test', token: AUTH_TOKEN });
+    writeLegacy({ url: 'https://b.test', token: LEGACY_TOKEN });
+    expect(connectionToken({ brainDir, url: 'https://b.test', legacyBrainJson: [legacyFile] })).toMatchObject({ token: LEGACY_TOKEN, source: 'legacy' });
+    expect(connectionToken({ brainDir, url: 'https://a.test', legacyBrainJson: [legacyFile] })).toMatchObject({ token: AUTH_TOKEN, source: 'auth' });
+  });
+
+  it('saveConnectionToken validates its input and never returns the token', async () => {
+    const out = await saveConnectionToken({ brainDir, url: 'https://brain.test/path', token: AUTH_TOKEN, actor: 'test' });
+    expect(out).toEqual({ key: 'TOTAL_RECALL_TOKEN', origin: 'https://brain.test' });
+    await expect(saveConnectionToken({ brainDir, url: 'ftp://x.test', token: 'x' })).rejects.toThrow(/http\(s\)/);
+    await expect(saveConnectionToken({ brainDir, url: undefined, token: 'x' })).rejects.toThrow(/http\(s\)/);
+    await expect(saveConnectionToken({ brainDir, url: 'https://brain.test', token: '  ' })).rejects.toThrow(/non-empty/);
+    await expect(saveConnectionToken({ url: 'https://brain.test', token: 'x' })).rejects.toThrow(/Select an auth store/);
+  });
+
+  it('assertLegacyTokenNotRebound blocks only an origin change on a file that holds a legacy token', () => {
+    writeLegacy({ url: 'https://old.test', token: LEGACY_TOKEN });
+    expect(assertLegacyTokenNotRebound({ file: legacyFile, url: 'https://old.test/other' })).toEqual({ ok: true });
+    expect(() => assertLegacyTokenNotRebound({ file: legacyFile, url: 'https://new.test' })).toThrow(/legacy token/);
+    expect(() => assertLegacyTokenNotRebound({ file: legacyFile, url: 'not a url' })).toThrow(/http\(s\)/);
+    writeLegacy({ url: 'https://old.test' });
+    expect(assertLegacyTokenNotRebound({ file: legacyFile, url: 'https://new.test' })).toEqual({ ok: true });
+    expect(JSON.parse(fs.readFileSync(legacyFile, 'utf8'))).toEqual({ url: 'https://old.test' });
   });
 
   it('uses the first brain.json that defines an endpoint', async () => {
@@ -85,14 +134,14 @@ describe('connectionToken', () => {
   });
 
   it('stops when the Auth store cannot be decrypted, and never falls back to the legacy token', async () => {
-    await setSecret(brainDir, 'TOTAL_RECALL_TOKEN', AUTH_TOKEN);
+    await saveConnectionToken({ brainDir, url: 'https://brain.test', token: AUTH_TOKEN });
     writeLegacy({ url: 'https://brain.test', token: LEGACY_TOKEN });
     process.env.TR_SECRETS_PASSWORD = 'a-different-password-entirely';
     expect(() => connectionToken({ brainDir, url: 'https://brain.test', legacyBrainJson: [legacyFile] })).toThrow();
   });
 
   it('stops when the store exists but no password is available', async () => {
-    await setSecret(brainDir, 'TOTAL_RECALL_TOKEN', AUTH_TOKEN);
+    await saveConnectionToken({ brainDir, url: 'https://brain.test', token: AUTH_TOKEN });
     writeLegacy({ url: 'https://brain.test', token: LEGACY_TOKEN });
     delete process.env.TR_SECRETS_PASSWORD;
     expect(() => connectionToken({ brainDir, url: 'https://brain.test', legacyBrainJson: [legacyFile] })).toThrow(/Unlock auth/);
@@ -107,7 +156,7 @@ describe('connectionToken', () => {
   it('ignores a symlinked or hard-linked brain.json', () => {
     const real = path.join(root, 'elsewhere.json'); fs.writeFileSync(real, JSON.stringify({ url: 'https://brain.test', token: LEGACY_TOKEN }));
     fs.symlinkSync(real, legacyFile);
-    expect(connectionToken({ brainDir, url: 'https://brain.test', legacyBrainJson: [legacyFile] })).toMatchObject({ token: null, reason: 'no-configured-endpoint' });
+    expect(connectionToken({ brainDir, url: 'https://brain.test', legacyBrainJson: [legacyFile] })).toMatchObject({ token: null, origin: null });
     fs.rmSync(legacyFile); fs.linkSync(real, legacyFile);
     expect(connectionToken({ brainDir, url: 'https://brain.test', legacyBrainJson: [legacyFile] })).toMatchObject({ token: null });
   });
