@@ -100,3 +100,9 @@ AU-B08. The Auth-only bridge accepts fixed metadata, replacement, and delete ope
 ## G2 Collab compatibility — 2026-11-15
 
 G2-A: Keep normal verifyCollaborationPassword unchanged. New explicit compatibility method loads Auth store first (locked store throws); prefers stored hash even when invalid, otherwise validates supplied bcrypt format and compares within Auth. No Auth store writes, no ambient JWT or password source.
+
+## AU-B10 Scheduled credential maintenance
+
+The per-node task invokes `auth secret maintain`. It selects the host Auth store and reuses account probes in check-only mode, with fixed trusted origins and credential-type checks. A second explicit response confirms a rejection for the same value. Removal remains blocked until the store-alias and deployment owners can prove coverage. Store administration based on a provider rejection uses that same boundary.
+
+Due rotation uses `listRotationDue` and `rotateAuto`. The leader may stage a verified OpenRouter replacement for an opted-in inference key while the previous credential remains active. The recipe verifies workspace, creator, cap, reset, BYOK policy and expiry. External identities and key-specific guardrails require a supported policy transfer. An Auth state claim precedes minting so an uncertain attempt cannot mint a second key. A verified replacement and its provider ID are committed together through a conditional encrypted-store write. Browser/manual paths and shared-secret cutovers need deployment coordination. Scheduled receipts carry fixed statuses, and confirmed rejections enter the Auth audit by key name.

@@ -144,3 +144,9 @@ AU-B08 binding evidence. The brain API returns one `dabber-crm` registration. Au
 ## G2 Collab compatibility — 2026-11-15
 
 G2 audit complete: session-credentials only verifies encrypted collaboration_password_hashes; legacy standalone stores passwordHash on users. No compatible Auth API exists. Need explicit verification method with supplied legacy hash, without imports, fallback secrets or writes. Existing encrypted credential must win. Official bcrypt compare docs checked: https://github.com/kelektiv/node.bcrypt.js .
+
+## AU-B10 Scheduled credential maintenance — 2026-11-29
+
+Auth has no manifest task. Its account probes conflate authentication and billing, skip some credentials using tracking waivers, and use name hints that can misidentify the issuer. The rotation classes include interactive and immediate-replacement methods. The existing API rotation can revoke the old key immediately after storing the new one, ahead of deployment verification. Local alias comparison and Auth's registered dotenv/SSH checks cover only their respective inputs. They cannot enumerate fleet-wide store aliases or active runtime deployments.
+
+GitHub documents authentication failure separately from permission and rate-limit responses. DigitalOcean documents the exact invalid-credential response from its account endpoint. OpenRouter has documented infrastructure failures that surfaced as 401s. [GitHub authentication](https://docs.github.com/en/rest/authentication/authenticating-to-the-rest-api) · [DigitalOcean account API](https://docs.digitalocean.com/reference/api/reference/account/) · [OpenRouter incident](https://openrouter.ai/blog/announcements/openrouter-outages-on-february-17-and-19-2026/)

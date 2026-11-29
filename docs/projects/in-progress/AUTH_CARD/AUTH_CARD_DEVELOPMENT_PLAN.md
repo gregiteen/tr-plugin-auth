@@ -87,3 +87,10 @@ Core's remote deploy wizard (localnet and VM branches) copied the whole encrypte
 ## G2 Collab compatibility — 2026-11-15
 
 G2-A: Add method + disposable injected-store tests for valid/invalid bcrypt, wrong passwords, stored precedence, locked store and zero writes. Run only session-credentials focused spec in background on Mini; commit source/tests/docs + coherent patch version, no release.
+
+## AU-B10 Scheduled credential maintenance
+
+1. Add the per-node Auth manifest task and reuse account sync with an independent liveness outcome.
+2. Confirm documented rejection with a second probe, report local aliases, and block cleanup while fleet inventory coverage is missing.
+3. Route due, opted-in overlapping provider API rotation through the existing Auth path. Preserve workspace, key policy and the previous provider key.
+4. Run focused Auth tests with disposable stores and provider responses. Parent integration owns scheduler deployment, the full gate and release.

@@ -111,6 +111,7 @@
       {
         "name": "secret",
         "description": "Manage and inspect auth secrets in the Total Recall store",
+        "timeout_ms": 600000,
         "effect": "write",
         "sensitive_output": true
       },
@@ -253,6 +254,14 @@
     "command": "status",
     "refresh_seconds": 60
   },
+  "tasks": [
+    {
+      "intent": "Check stored credential liveness and rotate due credentials with a verified overlap",
+      "schedule": "25 4 * * *",
+      "command": "secret maintain",
+      "placement": "per-node"
+    }
+  ],
   "distribution": {
     "tier": "official",
     "license": "open"

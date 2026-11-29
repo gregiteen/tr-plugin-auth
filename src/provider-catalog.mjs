@@ -28,8 +28,7 @@
  *       create: { method?: string, path: string, body?: (label: string) => object, value_path: string, id_path?: string },
  *       revoke?: { method?: string, path: (id: string, hash: string) => string },
  *     },
- *     // A provider with no key-management API, where a token can still end itself. `probe_url`
- *     // answers 401 for a dead token, which is the only accepted proof it was revoked.
+ *     // A provider with no key-management API, where a token can still end itself.
  *     self_revoke?: { url: string, param: string, probe_url: string },
  *   },
  *   default_monthly_cap_usd?: number | null,

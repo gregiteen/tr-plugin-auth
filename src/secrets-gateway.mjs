@@ -198,14 +198,15 @@ export async function loadSecrets(brainDir) {
  * @param {string} brainDir
  * @param {object} secrets
  */
-export async function saveSecrets(brainDir, secrets, { onlyIfMissing = false } = {}) {
+export async function saveSecrets(brainDir, secrets, { onlyIfMissing = false, expectedCiphertext } = {}) {
   const filePath = resolveSecretsPath(brainDir);
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   const password = secretsPassword();
 
   if (!password) throw new Error('TR_SECRETS_PASSWORD or TR_MASTER_PASSWORD is required to write secrets');
   const buf = await encryptSecrets(secrets, password);
-  if (onlyIfMissing) installMissingSecretsBuffer(filePath, buf);
+  if (expectedCiphertext) replaceEncryptedFile(filePath, buf, expectedCiphertext);
+  else if (onlyIfMissing) installMissingSecretsBuffer(filePath, buf);
   else writeFileSecure(filePath, buf, { mode: 0o600 });
 }
 
@@ -232,23 +233,26 @@ function installMissingSecretsBuffer(filePath, buffer) {
   }
 }
 
+function replaceEncryptedFile(filePath, buffer, expectedCiphertext) {
+  const tempPath = `${filePath}.${process.pid}.${crypto.randomUUID()}.tmp`;
+  try {
+    fs.writeFileSync(tempPath, buffer, { flag: 'wx', mode: 0o600 });
+    fs.chmodSync(tempPath, 0o600);
+    if (expectedCiphertext && !fs.readFileSync(filePath).equals(expectedCiphertext)) {
+      throw new Error('Encrypted credential store changed during rotation');
+    }
+    fs.renameSync(tempPath, filePath);
+  } finally {
+    if (fs.existsSync(tempPath)) fs.rmSync(tempPath, { force: true });
+  }
+}
+
 export async function replaceSecretsBufferAtomic(brainDir, buffer, { actor = 'mesh-sync', action = 'mesh_sync_replace', onlyIfMissing = false } = {}) {
   await validateSecretsBuffer(buffer);
   const filePath = resolveSecretsPath(brainDir);
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  if (onlyIfMissing) {
-    installMissingSecretsBuffer(filePath, buffer);
-    await appendAuditAsync(brainDir, { action, key: '(encrypted-store)', actor });
-    return { success: true, path: filePath };
-  }
-  const tempPath = `${filePath}.${process.pid}.${crypto.randomUUID()}.tmp`;
-  try {
-    fs.writeFileSync(tempPath, buffer, { mode: 0o600 });
-    fs.renameSync(tempPath, filePath);
-    fs.chmodSync(filePath, 0o600);
-  } finally {
-    if (fs.existsSync(tempPath)) fs.rmSync(tempPath, { force: true });
-  }
+  if (onlyIfMissing) installMissingSecretsBuffer(filePath, buffer);
+  else replaceEncryptedFile(filePath, buffer);
   await appendAuditAsync(brainDir, { action, key: '(encrypted-store)', actor });
   return { success: true, path: filePath };
 }

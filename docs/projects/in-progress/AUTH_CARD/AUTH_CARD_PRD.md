@@ -91,3 +91,7 @@ Authentication interfaces frequently rely on generic administration tables and r
 ## G2 Collab compatibility — 2026-11-15
 
 G2-A: Add explicit verifyLegacyCollaborationPassword(username,password,hash) API; use encrypted record when present and never bypass it. Otherwise compare caller-selected persisted legacy bcrypt hash in Auth only. Bound input, reject malformed hashes, preserve bytes, return boolean, no migration or credential output.
+
+## AU-B10 Scheduled credential maintenance
+
+Run Auth account checks and rotation due discovery through the manifest scheduler on every node with an Auth store. Report which checks are valid, inconclusive, or explicitly rejected and confirmed. A tracking waiver affects billing coverage only. Check supported due and opted-in rotation through Auth. Unattended rotation requires an authoritative writer and a verified replacement that can overlap the existing credential. Cleanup requires complete, current alias and deployment inventory across every relevant node. Reports contain key names and fixed outcomes.

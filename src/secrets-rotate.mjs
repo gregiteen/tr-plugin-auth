@@ -16,6 +16,7 @@ import {
   listSecretsMeta,
   rotateSecret,
   getSecret,
+  secretValueFingerprint,
   updateSecretMeta,
 } from './secrets-store.mjs';
 import { exportEnvToProject, exportEnvToRegistry, loadProjectRegistry, projectSlugFromPath } from './secrets-env-export.mjs';
@@ -24,6 +25,9 @@ import { atomicWrite, safeStringify } from './vault.mjs';
 import { getRotationPlan, generateSecretValue } from './rotation-capability.mjs';
 import { getRecipe, valueLooksValid } from './provider-rotation-recipes.mjs';
 import { rotateViaProviderApi, listProviderKeys, revokeProviderKey, updateProviderKey, disableUnstoredProviderKeys } from './provider-api-rotation.mjs';
+import { prepareOpenRouterOverlap } from './openrouter-overlap.mjs';
+import { authState } from './metadata-state.mjs';
+import { isLeader } from './leader-election.mjs';
 import {
   launchRotationContext,
   openConsole,
@@ -431,6 +435,15 @@ export async function rotateAuto(brainDir, key, opts = {}) {
   const row = rows.find((r) => r.key === key);
   if (!row) throw new Error(`Secret not found: ${key}`);
   const plan = getRotationPlan(key, row);
+  if (opts.scheduled) {
+    if (!row.set || !row.auto_rotate || !row.rotation_overdue || row.shared_value ||
+        !opts.expectedFingerprint?.startsWith(row.fingerprint)) {
+      return { ok: false, deferred: true, code: 'rotation-input-changed' };
+    }
+    if (plan.class !== 'provider_api' || plan.provider !== 'openrouter') {
+      return { ok: false, deferred: true, code: 'no-unattended-overlap-recipe' };
+    }
+  }
 
   if (plan.class === 'self_generated') {
     const value = generateSecretValue(key);
@@ -448,12 +461,42 @@ export async function rotateAuto(brainDir, key, opts = {}) {
   const provider = row.provider ? getProvider(row.provider) : providerForKeyName(key);
   const api = provider?.rotation?.api;
   if (plan.class === 'provider_api' && api?.create) {
+    let prepareOverlap;
+    if (opts.scheduled) {
+      if (key.toUpperCase() === provider.rotation.management_key || row.bound_origin && row.bound_origin !== new URL(api.base_url).origin) {
+        return { ok: false, deferred: true, code: 'unsupported-credential-role' };
+      }
+      const prior = await getSecret(brainDir, key, { action: 'use', actor: 'provider-api-rotation' });
+      if (!prior.found || secretValueFingerprint(prior.value) !== opts.expectedFingerprint) {
+        return { ok: false, deferred: true, code: 'rotation-input-changed' };
+      }
+      // A CAS-protected attempt record prevents a second mint if the first
+      // request was interrupted or its replacement could not be committed.
+      const attempt = authState(path.join(brainDir, 'config', `scheduled-rotation-${key}`));
+      const revision = [row.updated_at, row.rotated_at, row.created_at].join('|');
+      const pending = attempt.read(null);
+      if (pending) {
+        return pending.revision === revision
+          ? { ok: false, code: 'replacement-attempt-pending' }
+          : { ok: false, deferred: true, code: 'previous-overlap-awaits-inventory' };
+      }
+      prepareOverlap = async (management, fetchImpl) => {
+        const overlap = await prepareOpenRouterOverlap(api.base_url, management, prior.value, fetchImpl);
+        if (!overlap) return null;
+        return {
+          ...overlap,
+          claim: () => attempt.write({ revision, started_at: new Date().toISOString() }),
+          release: () => attempt.write(null),
+        };
+      };
+    }
     const attempt = await rotateViaProviderApi({
       brainDir,
       key,
       managementKeyName: provider.rotation.management_key,
       recipe: api,
       baseUrl: api.base_url,
+      prepareOverlap,
       // getSecret returns an object even for a key it does not hold, so 'truthy' is not the test.
       // Reading a missing management key as present sent the request out with a bogus credential
       // and surfaced the provider's 401, which reads as "wrong key" when the real answer is
@@ -466,9 +509,13 @@ export async function rotateAuto(brainDir, key, opts = {}) {
           return typeof value === 'string' && value ? value : null;
         } catch { return null; }
       },
-      storeSecret: (brain, name, value, o) => rotateSecretAndExport(brain, name, value, {
-        actor: o.actor, exportEnv: opts.exportEnv !== false,
-      }),
+      storeSecret: async (brain, name, value, o) => {
+        if (!opts.scheduled) return rotateSecretAndExport(brain, name, value, { actor: o.actor, exportEnv: opts.exportEnv !== false });
+        if (!await isLeader()) throw new Error('Rotation authority changed');
+        return rotateSecret(brain, name, value, {
+          actor: o.actor, providerKeyId: o.providerKeyId, expectedFingerprint: opts.expectedFingerprint,
+        });
+      },
       secretMeta: async (brain, name) => (await listSecretsMeta(brain)).find((r) => r.key === name) || null,
       listRows: listSecretsMeta,
       // Remember which key the provider minted, so the next rotation can revoke this one instead of

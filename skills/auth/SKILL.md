@@ -30,6 +30,13 @@ total-recall auth password  # Set dashboard password through encrypted auth stor
 total-recall auth key  # Issue, list, revoke and audit scoped tokens; inspect and update role policy
 ```
 
+The manifest schedules `auth secret maintain` daily on each node. It reports
+provider liveness and due rotation for the host store. The leader can rotate an
+opted-in OpenRouter inference key when the replacement policy and authentication
+are verified. Deployments can continue using the previous provider key during
+cutover. Confirmed rejections report inventory blockers while Auth lacks complete
+fleet alias and deployment coverage.
+
 ## Owned Raw Commands
 
 This plugin owns: `security\s+find-generic-password\b`.

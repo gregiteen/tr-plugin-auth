@@ -47,12 +47,13 @@ function pick(obj, dotted) {
  */
 export async function rotateViaProviderApi({
   brainDir, key, managementKeyName, recipe, baseUrl,
-  readSecret, storeSecret, secretMeta, listRows, recordKeyId, fetchImpl = fetch,
+  readSecret, storeSecret, secretMeta, listRows, recordKeyId, prepareOverlap, fetchImpl = fetch,
 }) {
   const management = await readSecret(brainDir, managementKeyName);
   if (!management) {
     return {
       ok: false,
+      code: 'management-credential-unavailable',
       error: `No management credential in the store: ${managementKeyName}. `
         + 'This provider rotates itself over its API, so it needs a key with management rights '
         + 'stored under that name; without one there is nothing to authenticate the request.',
@@ -60,30 +61,58 @@ export async function rotateViaProviderApi({
     };
   }
 
+  let overlap;
+  if (prepareOverlap) {
+    try {
+      overlap = await prepareOverlap(management, fetchImpl);
+    } catch {
+      return { ok: false, code: 'provider-policy-check-inconclusive' };
+    }
+    if (!overlap) return { ok: false, deferred: true, code: 'provider-overlap-policy-unverified' };
+  }
   const auth = { Authorization: `Bearer ${management}` };
   const label = `${key.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${new Date().toISOString().slice(0, 10)}`;
+  if (overlap) {
+    try {
+      overlap.claim();
+    } catch {
+      return { ok: false, code: 'rotation-attempt-claim-unavailable' };
+    }
+  }
 
   let created;
   try {
     const res = await fetchImpl(`${baseUrl}${recipe.create.path}`, {
       method: recipe.create.method || 'POST',
       headers: { ...auth, 'Content-Type': 'application/json' },
-      body: JSON.stringify(recipe.create.body ? recipe.create.body(label) : { name: label }),
+      body: JSON.stringify({ ...(recipe.create.body ? recipe.create.body(label) : { name: label }), ...overlap?.policy }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(12_000),
     });
-    const body = await res.json().catch(() => null);
     if (!res.ok) {
+      if (overlap && [400, 401, 403, 429].includes(res.status)) overlap.release();
       return {
         ok: false,
+        ...(overlap ? { code: 'provider-mint-refused' } : {}),
         error: `Provider refused to mint a key (HTTP ${res.status}). `
           + 'A credential without management rights gets 401 or 403 here, which is the usual cause.',
         status: res.status,
       };
     }
+    const body = await res.json().catch(() => null);
     const value = pick(body, recipe.create.value_path);
     if (!value) return { ok: false, error: `Provider response carried no new key at ${recipe.create.value_path}` };
     const id = recipe.create.id_path ? pick(body, recipe.create.id_path) : null;
+    if (overlap) {
+      if (typeof value !== 'string' || !await overlap.verify(value, body.data)) {
+        return { ok: false, code: 'replacement-verification-failed' };
+      }
+      await storeSecret(brainDir, key, value, { actor: 'provider-api-rotation', providerKeyId: id });
+      return { ok: true, key, verified: true, revoked: { attempted: false, reason: 'previous key retained for overlap' } };
+    }
     created = { value, id, label };
   } catch (error) {
+    if (overlap) return { ok: false, code: 'replacement-not-committed' };
     return { ok: false, error: `Could not reach the provider API: ${error.message}` };
   }
 

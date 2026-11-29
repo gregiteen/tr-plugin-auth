@@ -282,6 +282,7 @@ export async function listSecretsMeta(brainDir) {
       provider_name: catalog?.name || providerId,
       label: m.label || null,
       provider_key_id: m.provider_key_id || null,
+      bound_origin: m.bound_origin || null,
       repos,
       repo: repos.length === 1 ? repos[0] : null,
       multi_repo_error: false,
@@ -605,7 +606,9 @@ export async function getSecret(brainDir, key, opts = {}) {
     actor: opts.actor || 'cli',
     project_id: opts.project_id || null,
   });
-  return { found: true, key, value: secrets[key] };
+  const result = { found: true, key, value: secrets[key] };
+  if (opts.withMeta) result.meta = secrets[META_KEY]?.keys?.[key] || {};
+  return result;
 }
 
 /**
@@ -628,20 +631,31 @@ export async function deleteSecret(brainDir, key, opts = {}) {
  */
 export async function rotateSecret(brainDir, key, newValue, opts = {}) {
   if (!newValue) throw new Error('New value required for rotate');
+  const expectedCiphertext = opts.expectedFingerprint ? fs.readFileSync(resolveSecretsPath(brainDir)) : null;
   const secrets = ensureMeta(await loadSecrets(brainDir));
   if (!(key in secrets) || key === META_KEY) {
     throw new Error(`Secret not found: ${key}`);
   }
-  secrets[key] = String(newValue);
   const prev = secrets[META_KEY].keys[key] || {};
+  if (opts.expectedFingerprint) {
+    const due = nextRotateDue(prev);
+    const value = secrets[key];
+    if (secretValueFingerprint(value) !== opts.expectedFingerprint || !prev.auto_rotate ||
+        !due || Date.parse(due) >= Date.now() ||
+        Object.keys(secrets).some((name) => name !== key && secrets[name] === value)) {
+      throw new Error('Scheduled rotation inputs changed');
+    }
+  }
+  secrets[key] = String(newValue);
   const now = new Date().toISOString();
   secrets[META_KEY].keys[key] = mergeSecretMeta(prev, {
     scope: opts.scope || prev.scope || 'global',
     provider: opts.provider || prev.provider || null,
     updated_at: now,
     rotated_at: now,
+    provider_key_id: opts.providerKeyId,
   });
-  await saveSecrets(brainDir, secrets);
+  await saveSecrets(brainDir, secrets, { expectedCiphertext });
   await appendAuditAsync(brainDir, { action: 'rotate', key, actor: opts.actor || 'cli' });
   return { key, rotated: true, next_rotate_due: nextRotateDue(secrets[META_KEY].keys[key]) };
 }

@@ -69,9 +69,15 @@ total-recall auth secret list --json
 total-recall auth secret get <KEY>
 total-recall auth secret set <KEY> --stdin
 total-recall auth secret rotate-auto <KEY>
-total-recall auth secret revoke <KEY> --yes
+total-recall auth secret revoke <KEY>
 ```
 
-`revoke` ends a key at its provider using the key itself, where the provider's catalog entry declares how. It removes the store entry only once the provider rejects the key, and refuses a value another store key shares. Without `--yes` it reports the plan and sends nothing.
+`revoke` reports whether a provider supports self-revocation and lists the inventory blockers. Its apply path needs complete fleet alias and deployment coverage.
+
+### Scheduled credential maintenance
+
+The Auth manifest runs `auth secret maintain` daily at 04:25 local time on each node with an active Automations runner. It checks the host store with the existing account probes and reports liveness independently of account billing. An inconclusive response leaves the credential in place. Confirmed provider rejections are recorded in the Auth audit by key name. Removal requires complete fleet alias and active deployment coverage.
+
+The leader can rotate a due, opted-in OpenRouter inference key when the management credential and key policy support overlap. It verifies and stores the replacement while the prior provider key stays active for deployments that still use it. Auth defers additional overlapping rotations until the previous attempt is reconciled. Browser-based and shared-secret cutovers require supervision.
 
 Raw command this plugin owns: `security find-generic-password`.

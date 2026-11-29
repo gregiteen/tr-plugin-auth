@@ -292,6 +292,7 @@ function printHelp() {
     --headscale-url <https-url>
     rotation-due          List keys overdue for rotation
       --enqueue           Create daemon tasks + browser-use prompts for each due key
+    maintain              Run the scheduled host-store health and overlapping rotation check
     carriers              Find shell profiles and /etc files that export the master
                            password to every process; --remove-ambient deletes them
                            once an owner-only carrier holds the same password.
@@ -309,10 +310,8 @@ function printHelp() {
                            store names hold them; a key held by none is stale
       --revoke <hash>     Revoke one key the store no longer holds
       --json              Machine-readable output
-    revoke <key>          End a stored key at its provider, using the key itself. Shows the
-                           plan unless --yes is given. The store entry is removed only once
-                           the provider rejects the key; a value another key shares is refused.
-      --yes               Revoke it
+    revoke <key>          Plan credential revocation and report alias and deployment blockers
+      --yes               Apply the plan only when inventory coverage permits it
       --json              Machine-readable output
     gh-login status       Compare this machine's gh login with github_token (no values)
     gh-login adopt        Save gh's token as github_token for every machine that holds a grant.
@@ -1093,6 +1092,14 @@ export default async function secretCli(argv) {
       return;
     }
 
+    if (opts.command === 'maintain') {
+      const { runCredentialMaintenance } = await import('./credential-maintenance.mjs');
+      const report = await runCredentialMaintenance(brainDir);
+      console.log(JSON.stringify(report));
+      if (!report.ok) process.exitCode = 1;
+      return;
+    }
+
     if (opts.command === 'tracking-health' || opts.command === 'tracking') {
       const { getTrackingHealth } = await import('./provider-account-sync.mjs');
       const health = await getTrackingHealth(brainDir);
@@ -1125,7 +1132,7 @@ export default async function secretCli(argv) {
       console.log(`\n  prune report (read-only): ${sum.candidates} of ${sum.total} keys worth a look`);
       console.log(`     unbound=${sum.unbound}  error=${sum.errored}  duplicated=${sum.duplicated}\n`);
       for (const c of candidates) console.log(`  • ${c.key.padEnd(38)} ${c.provider || '-'}  [${c.reasons.join('; ')}]`);
-      console.log('\n  Nothing was deleted. Remove a key with: auth secret delete <key>\n');
+      console.log('\n  Maintenance cleanup requires a confirmed provider rejection and complete alias and deployment inventories.\n');
       return;
     }
 
@@ -1743,9 +1750,7 @@ export default async function secretCli(argv) {
       const { revokeStoredSecret } = await import('./provider-token-revoke.mjs');
       const result = await revokeStoredSecret(brainDir, opts.key, { yes: opts.yes === true });
       if (opts.json) console.log(JSON.stringify(result, null, 2));
-      else if (result.planned) console.log(`\n  Would revoke ${result.key} (${result.fingerprint}) at ${result.provider}, prove the provider rejects it, then remove it from the store.\n  Run again with --yes to do it.\n`);
-      else if (result.revoked) console.log(`\n  ✅ ${result.key} (${result.fingerprint}): ${result.provider} now rejects it, and it is gone from the store.\n`);
-      else console.error(`\n  ❌ ${result.key} (${result.fingerprint}) still authenticates (revoke request ${result.request_status ?? 'failed'}, check ${result.probe_status ?? 'unreachable'}). It stays in the store.${result.console_url ? `\n     Delete it at ${result.console_url}` : ''}\n`);
+      else console.error(`\n  Revocation of ${result.key} at ${result.provider} is blocked: ${result.blockers.join(', ')}.\n`);
       if (!result.ok) await exitAfterFlush(1);
       return;
     }

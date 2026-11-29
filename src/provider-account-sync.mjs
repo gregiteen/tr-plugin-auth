@@ -20,7 +20,7 @@
  */
 
 import { throttledFetch } from './throttled-fetch.mjs';
-import { getSecret, listSecretsMeta, updateSecretMeta, recordUsageAsync } from './secrets-store.mjs';
+import { getSecret, listSecretsMeta, updateSecretMeta, recordUsageAsync, secretValueFingerprint } from './secrets-store.mjs';
 import { logger } from './logger.mjs';
 import { providerForKeyName } from './provider-catalog.mjs';
 
@@ -81,7 +81,7 @@ function baseResult(key, provider) {
 async function fetchJson(url, headers = {}, timeoutMs = TIMEOUT_MS) {
   const res = await throttledFetch(
     url,
-    { headers: { Accept: 'application/json', ...headers } },
+    { redirect: 'error', signal: AbortSignal.timeout(timeoutMs), headers: { Accept: 'application/json', ...headers } },
     timeoutMs,
   );
   const text = await res.text();
@@ -107,12 +107,11 @@ async function probeOpenRouter(value) {
   const { res, body } = await fetchJson('https://openrouter.ai/api/v1/key', {
     Authorization: `Bearer ${value}`,
   });
-  if (!res.ok) {
-    out.key_valid = false;
+  if (!res.ok || !body?.data || typeof body.data !== 'object' || Array.isArray(body.data)) {
     out.error = `OpenRouter key probe failed HTTP ${res.status}`;
     return out;
   }
-  const d = body?.data || body || {};
+  const d = body.data;
   out.key_valid = true;
   out.tracking_status = 'ok';
   out.account = {
@@ -174,7 +173,7 @@ async function probeElevenLabs(value) {
 }
 
 /** GitHub PAT — account + rate limit (not dollar billing). */
-async function probeGithub(value) {
+async function probeGithub(value, { checkOnly = false } = {}) {
   const out = baseResult('GITHUB', 'github');
   out.probe = 'GET https://api.github.com/user + /rate_limit';
   out.docs_url = 'https://docs.github.com/en/rest';
@@ -189,12 +188,14 @@ async function probeGithub(value) {
   };
   const user = await fetchJson('https://api.github.com/user', headers);
   if (!user.res.ok) {
-    out.key_valid = false;
+    out.explicit_rejection = user.res.status === 401 && user.body?.message === 'Bad credentials';
     out.error = `GitHub user probe failed HTTP ${user.res.status}`;
     return out;
   }
-  const rl = await fetchJson('https://api.github.com/rate_limit', headers);
+  if (!user.body?.login) return out;
   out.key_valid = true;
+  if (checkOnly) return out;
+  const rl = await fetchJson('https://api.github.com/rate_limit', headers).catch(() => null);
   const planName = String(user.body?.plan?.name || 'free').toLowerCase();
   // Personal free/pro PATs: no cloud $ API; treat as tracked at $0 (Actions/Packages $ needs separate billing)
   const freeish = ['free', 'pro', 'team'].includes(planName) || !user.body?.plan;
@@ -205,7 +206,7 @@ async function probeGithub(value) {
     type: user.body?.type || null,
   };
   out.usage = {
-    rate_limit: rl.body?.resources?.core || rl.body?.rate || null,
+    rate_limit: rl?.body?.resources?.core || rl?.body?.rate || null,
   };
   out.subscription = {
     plan: user.body?.plan || null,
@@ -227,7 +228,7 @@ async function probeGithub(value) {
 }
 
 /** DigitalOcean — account identity (+ optional balance if scope allows). */
-async function probeDigitalOcean(value) {
+async function probeDigitalOcean(value, { checkOnly = false } = {}) {
   const out = baseResult('DIGITALOCEAN', 'digitalocean');
   out.probe = 'GET https://api.digitalocean.com/v2/account';
   out.docs_url = 'https://docs.digitalocean.com/reference/api/';
@@ -239,12 +240,15 @@ async function probeDigitalOcean(value) {
     Authorization: `Bearer ${value}`,
   });
   if (!res.ok) {
-    out.key_valid = false;
+    out.explicit_rejection = res.status === 401 &&
+      body?.id === 'unauthorized' && body?.message === 'Unable to authenticate you.';
     out.error = `DigitalOcean account probe failed HTTP ${res.status}`;
     return out;
   }
-  const acct = body?.account || body || {};
+  if (!body?.account?.uuid) return out;
+  const acct = body.account;
   out.key_valid = true;
+  if (checkOnly) return out;
   out.account = {
     email: acct.email || null,
     uuid: acct.uuid || null,
@@ -286,7 +290,7 @@ async function probeDigitalOcean(value) {
 }
 
 /** OpenAI — validate key; try org costs when Admin key. */
-async function probeOpenAI(value) {
+async function probeOpenAI(value, { checkOnly = false, name } = {}) {
   const out = baseResult('OPENAI', 'openai');
   out.probe = 'GET https://api.openai.com/v1/models';
   out.docs_url = 'https://platform.openai.com/docs/api-reference';
@@ -295,16 +299,18 @@ async function probeOpenAI(value) {
   out.account_api = false;
   out.usage_api = false;
   out.subscription_api = false;
-  const { res, body } = await fetchJson('https://api.openai.com/v1/models', {
-    Authorization: `Bearer ${value}`,
-  });
-  if (!res.ok) {
-    out.key_valid = false;
-    out.error = `OpenAI key invalid or blocked HTTP ${res.status}`;
-    return out;
+  if (!(checkOnly && name === 'OPENAI_ADMIN_API_KEY')) {
+    const { res, body } = await fetchJson('https://api.openai.com/v1/models', {
+      Authorization: `Bearer ${value}`,
+    });
+    if (!res.ok) {
+      out.error = `OpenAI models probe failed HTTP ${res.status}`;
+      return out;
+    }
+    out.key_valid = Array.isArray(body?.data) ? true : null;
+    if (checkOnly) return out;
+    out.account = { models_visible: body?.data?.length ?? null };
   }
-  out.key_valid = true;
-  out.account = { models_visible: Array.isArray(body?.data) ? body.data.length : null };
 
   // Admin / org costs (requires organization admin API key)
   const end = new Date();
@@ -317,6 +323,7 @@ async function probeOpenAI(value) {
       { Authorization: `Bearer ${value}` },
     );
     if (costs.res.ok && costs.body) {
+      out.key_valid = true;
       out.account_api = true;
       out.usage_api = true;
       out.subscription_api = true;
@@ -337,7 +344,7 @@ async function probeOpenAI(value) {
 }
 
 /** Anthropic — validate; try Usage & Cost Admin API. */
-async function probeAnthropic(value) {
+async function probeAnthropic(value, { checkOnly = false, name } = {}) {
   const out = baseResult('ANTHROPIC', 'anthropic');
   out.probe = 'GET https://api.anthropic.com/v1/models';
   out.docs_url = 'https://docs.anthropic.com/en/api/getting-started';
@@ -357,6 +364,7 @@ async function probeAnthropic(value) {
   } else {
     out.key_valid = true;
   }
+  if (checkOnly && (out.key_valid || name !== 'ANTHROPIC_ADMIN_API_KEY')) return out;
 
   const end = new Date();
   const start = new Date(end.getTime() - 30 * 86400000);
@@ -382,10 +390,9 @@ async function probeAnthropic(value) {
   }
 
   if (out.key_valid === false) {
-    out.error = `Anthropic key invalid HTTP ${res.status}`;
+    out.error = `Anthropic models probe failed HTTP ${res.status}`;
     return out;
   }
-  out.key_valid = out.key_valid ?? true;
   out.tracking_status = 'error';
   out.error =
     'Anthropic Usage & Cost API requires an Admin API key (GET /v1/organizations/cost_report). Messages API keys only validate. Add admin key or set tracking_exempt + monthly_cost_usd.';
@@ -399,15 +406,16 @@ async function probeGoogle(value) {
   out.docs_url = 'https://ai.google.dev/gemini-api/docs';
   out.pricing_url = 'https://ai.google.dev/pricing';
   out.console_url = 'https://aistudio.google.com/apikey';
-  const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(value)}`;
-  const { res, body } = await fetchJson(url);
+  const { res, body } = await fetchJson('https://generativelanguage.googleapis.com/v1beta/models', {
+    'x-goog-api-key': value,
+  });
   if (!res.ok) {
-    out.key_valid = false;
-    out.error = `Google/Gemini key invalid HTTP ${res.status}`;
+    out.error = `Google/Gemini models probe failed HTTP ${res.status}`;
     return out;
   }
+  if (!Array.isArray(body?.models)) return out;
   out.key_valid = true;
-  out.account = { models_visible: Array.isArray(body?.models) ? body.models.length : null };
+  out.account = { models_visible: body.models.length };
   out.tracking_status = 'error';
   out.error =
     'Google AI Studio keys have no public account/usage balance endpoint on the same key. Use Cloud Billing APIs with GCP credentials or set tracking_exempt + monthly_cost_usd.';
@@ -847,6 +855,62 @@ const PROBES = {
   smtp2go: probeSmtp2go,
 };
 
+// Only fixed origins and known credential roles are eligible for unattended probes.
+// The remaining account adapters require a metered call, a URL-embedded token, or
+// a separate review of their side effects and response contract.
+const SCHEDULED_ORIGINS = {
+  openrouter: 'https://openrouter.ai',
+  elevenlabs: 'https://api.elevenlabs.io',
+  github: 'https://api.github.com',
+  digitalocean: 'https://api.digitalocean.com',
+  openai: 'https://api.openai.com',
+  anthropic: 'https://api.anthropic.com',
+  google: 'https://generativelanguage.googleapis.com',
+  xai: 'https://api.x.ai',
+  huggingface: 'https://huggingface.co',
+  stripe: 'https://api.stripe.com',
+  telnyx: 'https://api.telnyx.com',
+  vercel: 'https://api.vercel.com',
+  npm: 'https://registry.npmjs.org',
+};
+const EXTRA_SCHEDULED_NAMES = {
+  OPENAI_ADMIN_API_KEY: 'openai',
+  ANTHROPIC_ADMIN_API_KEY: 'anthropic',
+  OPENROUTER_MANAGEMENT_KEY: 'openrouter',
+};
+
+async function checkScheduledAccount(row, value) {
+  const { key, bound_origin: boundOrigin } = row;
+  const name = key.toUpperCase();
+  const providedName = String(row.provides || '').toUpperCase();
+  const catalog = providerForKeyName(key) || providerForKeyName(providedName);
+  const direct = Object.hasOwn(EXTRA_SCHEDULED_NAMES, name) ? EXTRA_SCHEDULED_NAMES[name] : null;
+  const known = direct || (catalog?.key_patterns.some((entry) => entry === name || entry === providedName) ? catalog.id : null);
+  const provider = row.provider || known;
+  const origin = Object.hasOwn(SCHEDULED_ORIGINS, provider) ? SCHEDULED_ORIGINS[provider] : null;
+  const result = { key, provider: origin ? provider : null, liveness: 'inconclusive', fingerprint: secretValueFingerprint(value) };
+  if (!origin || (boundOrigin && boundOrigin !== origin) ||
+      (known && known !== provider) || (!known && boundOrigin !== origin) ||
+      (provider === 'openai' && [name, providedName].some((entry) => entry.startsWith('AZURE_'))) ||
+      looksLikeInternalPassword(key) || /^pk_/.test(value)) {
+    return { ...result, reason: 'no-safe-probe' };
+  }
+  try {
+    const probe = () => PROBES[provider](value, { checkOnly: true, name });
+    const first = await probe();
+    if (first.key_valid === true) return { ...result, liveness: 'valid' };
+    if (first.explicit_rejection) {
+      const second = await probe();
+      if (second.explicit_rejection) return { ...result, liveness: 'rejected' };
+      if (second.key_valid === true) return { ...result, liveness: 'valid' };
+      return { ...result, reason: 'rejection-unconfirmed' };
+    }
+    return { ...result, reason: 'provider-check-inconclusive' };
+  } catch {
+    return { ...result, reason: 'provider-check-inconclusive' };
+  }
+}
+
 /**
  * Sync one secret key: live provider probe + persist tracking meta.
  * @param {object} opts
@@ -856,13 +920,16 @@ const PROBES = {
  */
 export async function syncSecretAccount(brainDir, key, opts = {}) {
   const strict = opts.strict !== false;
-  const got = await getSecret(brainDir, key, { action: 'use', actor: 'provider-account-sync' });
+  const got = await getSecret(brainDir, key, {
+    action: 'use', actor: 'provider-account-sync', withMeta: opts.checkOnly,
+  });
   if (!got.found) {
+    if (opts.checkOnly) return { key, liveness: 'inconclusive', reason: 'credential-unavailable' };
     return { key, tracking_status: 'error', error: 'secret not found' };
   }
 
-  const metaList = await listSecretsMeta(brainDir);
-  const meta = metaList.find((k) => k.key === key) || { key };
+  if (opts.checkOnly) return checkScheduledAccount({ ...got.meta, key }, got.value);
+  const meta = (await listSecretsMeta(brainDir)).find((k) => k.key === key) || { key };
   const catalog = providerForKeyName(key);
   const providerGuess = meta.provider || catalog?.id || null;
 
@@ -1018,11 +1085,13 @@ export async function syncSecretAccount(brainDir, key, opts = {}) {
     }
   } catch (e) {
     result = baseResult(key, probeName);
-    result.error = e.message;
+    result.error = 'Provider check could not be completed';
     result.tracking_status = 'error';
   }
   result.key = key;
   result.provider = result.provider || probeName;
+  if (result.key_valid !== true) result.key_valid = result.explicit_rejection ? false : null;
+  delete result.explicit_rejection;
 
   // Strict: valid key but no full $ / subscription API still ERROR
   if (result.tracking_status === 'partial' && strict) {
@@ -1105,6 +1174,10 @@ export async function syncAllSecretAccounts(brainDir, opts = {}) {
   for (const row of keys) {
     if (!row.set) continue;
     if (onlySet && !onlySet.has(row.key)) continue;
+    if (opts.checkOnly && performance.now() >= (opts.deadline ?? Infinity)) {
+      results.push({ key: row.key, liveness: 'inconclusive', reason: 'check-time-budget-exhausted' });
+      continue;
+    }
     try {
       const r = await syncSecretAccount(brainDir, row.key, opts);
       results.push(r);
@@ -1112,11 +1185,17 @@ export async function syncAllSecretAccounts(brainDir, opts = {}) {
         errors.push({ key: row.key, error: r.error || 'tracking failed' });
       }
     } catch (e) {
+      if (opts.checkOnly) {
+        results.push({ key: row.key, liveness: 'inconclusive', reason: 'credential-unavailable' });
+        continue;
+      }
       const err = { key: row.key, tracking_status: 'error', error: e.message };
       results.push(err);
       errors.push(err);
     }
   }
+
+  if (opts.checkOnly) return { results };
 
   const ok = results.filter((r) => r.tracking_status === 'ok' || r.tracking_status === 'exempt')
     .length;

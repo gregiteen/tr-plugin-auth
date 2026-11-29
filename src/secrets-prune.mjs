@@ -2,9 +2,18 @@
  * `auth secret prune`: a read-only report of secrets worth removing or consolidating.
  *
  * A key is a candidate when it is bound to no repository, its provider tracking reports an
- * error (usually a dead key), or it shares a value with another key. Nothing is deleted;
+ * error, or it shares a value with another key. Nothing is deleted;
  * the report says why each key is listed so the owner decides.
  */
+
+/** Required coverage is currently unavailable from the mesh and deployment owners. */
+export function removalBlockers(row) {
+  return [
+    ...(row?.shared_value ? ['local-alias-exists'] : []),
+    'fleet-store-alias-inventory-incomplete',
+    'deployment-inventory-incomplete',
+  ];
+}
 
 /** @param {Array<{key:string, repos?:string[], tracking_status?:string|null, tracking_exempt?:boolean, fingerprint_full?:string|null, set?:boolean}>} rows */
 export function pruneCandidates(rows) {
