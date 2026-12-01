@@ -93,3 +93,6 @@ G2-A: Add method + disposable injected-store tests for valid/invalid bcrypt, wro
 1. Read the manifest, command help, and owner implementation.
 2. Run the selected local CLI or isolated fixture and record its output and exit status.
 3. Link the quick start and one shared capture, then verify all added relative links and whitespace. The [Quick start and screenshot](../../../QUICKSTART.md#local-verification) carries the outcome.
+
+## KEY-HEALTH-01
+1. Status-aware probes: 401 = rejected, everything else unknown. 2. `--remove-dead` with re-probe, ownership rule and shared-value removal. 3. One alert per run. 4. Nightly per-node tasks for account-sync and rotation. 5. Tests with injected fetch and stores; full suite; gate; install; one live run on the Mini and the cloud node; push; propagate.

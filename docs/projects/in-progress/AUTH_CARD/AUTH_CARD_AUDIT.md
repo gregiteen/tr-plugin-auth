@@ -152,3 +152,10 @@ The owner README is the explanation entry point. Its generated or previously mod
 Only command discovery was exercised. Account or provider readiness needs separately authorized Auth access.
 
 Disposition: preserve the observed boundary and publish it alongside the runnable quick start. See [Quick start and screenshot](../../../QUICKSTART.md#local-verification) and [captured output](../../../evidence/quickstart-cli.png).
+
+## KEY-HEALTH-01 — Stored keys are not tested or cleaned on a schedule (2026-11-30)
+
+- `plugin.json` declares no `tasks`: `secret account-sync`, `rotation-due` and `rotate-auto` run only when someone types them, so dead keys (two Telnyx keys on 2026-11-28) sat in the stores for weeks. Greg, 2026-11-28: "fix the secrets plugin so keys stay updated"; rule invariants-365b7f4b.
+- Every probe in `src/provider-account-sync.mjs` sets `key_valid: false` on any non-2xx response, so a provider outage or rate limit (429, 5xx) reads the same as a revoked key; nothing can act on it safely.
+- Nothing removes a rejected key. `secret delete` is local only, and the grant sync (`secrets-sync.mjs`) restores a leader-granted key on a follower on its next run; the leader's removal is what propagates (followers drop keys the leader stops granting, `mesh_synced`).
+- No alert reports a dead key.

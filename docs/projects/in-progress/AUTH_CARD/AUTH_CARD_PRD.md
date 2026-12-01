@@ -95,3 +95,11 @@ G2-A: Add explicit verifyLegacyCollaborationPassword(username,password,hash) API
 ## DOCS-QS-01 — Quick-start acceptance
 
 Link the owner explanation to a repeatable first workflow and a useful next workflow. Describe prerequisites, output, and the boundary between local reads, writes, and provider use. The evidence must say which behavior was actually exercised. See [Quick start and screenshot](../../../QUICKSTART.md#local-verification).
+
+## KEY-HEALTH-01 — Keys stay current without anyone asking
+
+- Every node with a store runs `auth secret account-sync --all --remove-dead` nightly through Automations (`placement: per-node`).
+- A key counts as dead only when its provider answers 401 on the key's own validity check, twice in a row in one run. 403, 429, 5xx and network failures are `key_valid: null` (unknown) and never remove anything.
+- A dead key is removed from the store that owns it: on the mesh leader always (followers drop it on their next grant sync); on a follower only when the key is the node's own (not in `mesh_synced`); a leader-granted copy on a follower is reported and left for the leader. A dead value another store key shares is reported and kept, as `secret revoke` already refuses shared values.
+- Each run sends one operator alert listing removed keys and keys left for the leader; no value is ever printed.
+- Keys overdue for rotation are listed nightly (`rotation-due`) and those whose class rotates without a person (`rotate-auto` provider-API or self-generated routes) are rotated; the rest are reported.

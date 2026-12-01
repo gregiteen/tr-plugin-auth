@@ -104,3 +104,6 @@ G2-A: Keep normal verifyCollaborationPassword unchanged. New explicit compatibil
 ## DOCS-QS-01 — Workflow evidence boundary
 
 The owner README links to authored documentation under `docs/`. The quick start describes local execution separately from configured runtime behavior. Only command discovery was exercised. Account or provider readiness needs separately authorized Auth access. The capture is stored once and linked from the [Quick start and screenshot](../../../QUICKSTART.md#local-verification).
+
+## KEY-HEALTH-01
+`provider-account-sync.mjs`: `fetchJson` records each response status for the probe that is running; after a probe, `key_valid: false` stands only when that probe saw a 401 (`rejected: true`), otherwise it becomes `null`. `removeDeadKeys(brainDir, results, { leader, run })` re-probes each rejected key once, then removes confirmed keys with `deleteSecret` under the ownership rule above and returns `{ removed, left_for_leader, kept }`. `syncAllSecretAccounts(…, { removeDead })` calls it and sends one `total-recall alerts send --source auth` summary. `plugin.json` gains per-node tasks for account-sync and rotation. Leader status comes from `leader-election.mjs`.

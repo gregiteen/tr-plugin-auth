@@ -30,3 +30,13 @@ describe('prune report', () => {
     expect(pruneSummary(rows, pruneCandidates(rows))).toEqual({ total: 6, candidates: 4, unbound: 1, errored: 1, duplicated: 2 });
   });
 });
+
+describe('prune report on live store rows', () => {
+  it('finds duplicates by the `fingerprint` field listSecretsMeta actually returns', () => {
+    const live = [
+      { key: 'A', repos: ['x'], tracking_status: 'ok', fingerprint: 'abc123abc123', set: true },
+      { key: 'B', repos: ['y'], tracking_status: 'ok', fingerprint: 'abc123abc123', set: true },
+    ];
+    expect(pruneCandidates(live).map((c) => c.reasons)).toEqual([['same value as B'], ['same value as A']]);
+  });
+});

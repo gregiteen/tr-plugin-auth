@@ -144,3 +144,12 @@ Goal: document the local workflow and capture evidence for the supported path.
 | --- | --- | --- | --- | --- |
 | 2026-11-21T07:54:30Z | Codex | DOCS-QS-01 owner README, guide, local command, and linked capture | Installed command help only; exit 0. | [Quick start and screenshot](../../../QUICKSTART.md#local-verification) · [captured output](../../../evidence/quickstart-cli.png) |
 | 2026-11-29T21:20:00Z | Codex | Resumed the scheduled credential maintenance work. The Auth manifest has no maintenance task. Existing provider probes use the same unsuccessful state for rejected credentials, permission errors, throttling and provider failures. The maintenance path needs an explicit provider rejection and complete store and deployment evidence before removal. | Initial implementation run stopped before execution because the Mini ran out of disk space. After space was reclaimed, the retry was refused before execution by the configured Metaharness hourly token limit. No live credential operations ran. | Metaharness jobs `mx2bx2ej-a86aeccb` and `mx2cdahi-8e7ef3b6` |
+
+## KEY-HEALTH-01 — 2026-11-30
+
+- [x] Codex's 2026-11-21 origin hardening and sign-in runbook committed (de195d6); baseline 43 + 328 tests
+- [x] Probes: 401 = rejected; 403/429/5xx/network = unknown (`runProbe`)
+- [x] `account-sync --remove-dead [--dry-run]`: re-probe, ownership rule, shared values kept, one alert; `rotate-auto --due` rotates only marked keys a person need not rotate
+- [x] Found while building: `prune` and `fingerprint` read `fingerprint_full`, which `listSecretsMeta` never returns, so duplicate values were never reported; both now read `fingerprint`
+- [x] Nightly per-node tasks: account-sync 02:40, rotation 03:10; `dead-key` alert event
+- [ ] Tests, gate, install, live run (Mini, cloud), push, propagate
