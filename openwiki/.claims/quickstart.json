@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1568ed1ea11906ced7fb635d8e22c7c4eede7097a73c181eeebade0296b6dfdb",
+  "pageVersion": "sha256:4bd567b019d3c026622e938910df25d4a939f68b99f5783e44f9c19aa3c66133",
   "claims": [
     {
       "id": "claim_a95911f34abe482c84af6fbc3d9593ab",
@@ -12,7 +12,7 @@
         },
         {
           "resource": "repo://plugin.json",
-          "version": "repo-file-v1:sha256:6a1269a4008395abdee1162ec8d3d9ddc6aa71ed63372fa6ccdd5f54265e7dd9"
+          "version": "repo-file-v1:sha256:24f2dddab436b53d40be5bdb448e7afb3d59ad2eedf6c9fe2dbd868ac38fe484"
         }
       ]
     },
@@ -29,6 +29,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.3",
-    "at": "2026-11-12T21:41:09.185Z"
+    "at": "2026-11-15T09:21:22.112Z"
   }
 }

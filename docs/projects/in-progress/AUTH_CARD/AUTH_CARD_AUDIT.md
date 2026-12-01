@@ -144,3 +144,11 @@ AU-B08 binding evidence. The brain API returns one `dabber-crm` registration. Au
 ## G2 Collab compatibility — 2026-11-15
 
 G2 audit complete: session-credentials only verifies encrypted collaboration_password_hashes; legacy standalone stores passwordHash on users. No compatible Auth API exists. Need explicit verification method with supplied legacy hash, without imports, fallback secrets or writes. Existing encrypted credential must win. Official bcrypt compare docs checked: https://github.com/kelektiv/node.bcrypt.js .
+
+## DOCS-QS-01 — Local quick-start evidence (2026-11-21)
+
+The owner README is the explanation entry point. Its generated or previously modified pages are outside this documentation pass. The installed `total-recall auth --help` command succeeded. Focused baseline using `total-recall auth --help`. Installed command help only; exit 0.
+
+Only command discovery was exercised. Account or provider readiness needs separately authorized Auth access.
+
+Disposition: preserve the observed boundary and publish it alongside the runnable quick start. See [Quick start and screenshot](../../../QUICKSTART.md#local-verification) and [captured output](../../../evidence/quickstart-cli.png).

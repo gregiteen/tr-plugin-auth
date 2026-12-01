@@ -69,6 +69,17 @@ Track Auth dashboard access, credential workflows and the portable Home.
 - [x] Verify terminal-only treatment of secret, key and agent sign-in output.
 - [x] Verify owner tests, SSSS validation, package contents, and isolated preview behavior.
 
+## ✅ Phase 3: Quick-start walkthrough
+
+Goal: document the local workflow and capture evidence for the supported path.
+
+- [x] DOCS-QS-01. Add an owner guide with command syntax, safe first run, expected result, and effect boundaries. [Quick start and screenshot](../../../QUICKSTART.md#local-verification).
+- [x] Capture actual CLI or owner-fixture output and link it from the guide. [captured output](../../../evidence/quickstart-cli.png).
+
+### Verification log
+
+- 2026-11-21 — `total-recall auth --help`. Installed command help only; exit 0.
+
 ## Action Log
 
 | Timestamp | Actor | Action | Outcome | Evidence |
@@ -128,3 +139,8 @@ Track Auth dashboard access, credential workflows and the portable Home.
 2026-11-16T00:07:54+00:00 · Codex · Parent-authorized G2 Auth integration: fresh ready context and Git owner guarded-push protocol loaded; main fast-forwarded to89066e0. Pre-existing package dependency edits restored through selective stash and remain unstaged (core pin3.48.0), OpenWiki dirty/untracked files untouched. Declared full npm test running in canonical Mini owner checkout; Node phase43/43 passed, Vitest still running. Auth1.3.3 package dry-run closure88 files, zero runtime records/credentials. No core source changes or full/global checker.
 
 2026-11-16T00:09:06+00:00 · Codex · Full declared Auth npm test completed in actual Mini main: Node43/43 and Vitest38 files/302 tests passed (345 total), actual exit0. Source main contains89066e0; package/manifest/lock/root-lock versions1.3.3. Original core dependency pin3.48.0 and matching lock edit remain unstaged and preserved; original OpenWiki files untouched. Package closure88 source files, zero runtime records or credentials. No live data migration, native credential fallback, core changes or full/global checker. Ready for Git-owner guarded source push.
+
+| Timestamp (UTC) | Agent | Action / files or commands | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| 2026-11-21T07:54:30Z | Codex | DOCS-QS-01 owner README, guide, local command, and linked capture | Installed command help only; exit 0. | [Quick start and screenshot](../../../QUICKSTART.md#local-verification) · [captured output](../../../evidence/quickstart-cli.png) |
+| 2026-11-29T21:20:00Z | Codex | Resumed the scheduled credential maintenance work. The Auth manifest has no maintenance task. Existing provider probes use the same unsuccessful state for rejected credentials, permission errors, throttling and provider failures. The maintenance path needs an explicit provider rejection and complete store and deployment evidence before removal. | Initial implementation run stopped before execution because the Mini ran out of disk space. After space was reclaimed, the retry was refused before execution by the configured Metaharness hourly token limit. No live credential operations ran. | Metaharness jobs `mx2bx2ej-a86aeccb` and `mx2cdahi-8e7ef3b6` |

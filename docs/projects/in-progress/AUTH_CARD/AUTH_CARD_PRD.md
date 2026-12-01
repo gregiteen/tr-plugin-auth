@@ -91,3 +91,7 @@ Authentication interfaces frequently rely on generic administration tables and r
 ## G2 Collab compatibility — 2026-11-15
 
 G2-A: Add explicit verifyLegacyCollaborationPassword(username,password,hash) API; use encrypted record when present and never bypass it. Otherwise compare caller-selected persisted legacy bcrypt hash in Auth only. Bound input, reject malformed hashes, preserve bytes, return boolean, no migration or credential output.
+
+## DOCS-QS-01 — Quick-start acceptance
+
+Link the owner explanation to a repeatable first workflow and a useful next workflow. Describe prerequisites, output, and the boundary between local reads, writes, and provider use. The evidence must say which behavior was actually exercised. See [Quick start and screenshot](../../../QUICKSTART.md#local-verification).

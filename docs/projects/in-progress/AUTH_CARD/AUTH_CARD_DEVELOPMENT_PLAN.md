@@ -87,3 +87,9 @@ Core's remote deploy wizard (localnet and VM branches) copied the whole encrypte
 ## G2 Collab compatibility — 2026-11-15
 
 G2-A: Add method + disposable injected-store tests for valid/invalid bcrypt, wrong passwords, stored precedence, locked store and zero writes. Run only session-credentials focused spec in background on Mini; commit source/tests/docs + coherent patch version, no release.
+
+## DOCS-QS-01 — Quick-start verification plan
+
+1. Read the manifest, command help, and owner implementation.
+2. Run the selected local CLI or isolated fixture and record its output and exit status.
+3. Link the quick start and one shared capture, then verify all added relative links and whitespace. The [Quick start and screenshot](../../../QUICKSTART.md#local-verification) carries the outcome.

@@ -4,6 +4,7 @@ import path from 'path';
 import crypto from 'crypto';
 import os from 'os';
 import YAML from 'yaml';
+import { credentialOrigin } from './credential-origin.mjs';
 import { authLedger, authLedgerTail, appendAuthMetadata, appendAuthMetadataAsync } from './metadata-state.mjs';
 import { resolveSecretsPath, resolveAuditPath, resolveUsagePath, secretsPassword, readTrEnvFilePassword, isPlainJsonStore, loadSecretsSync, saveSecretsSync, loadSecrets, saveSecrets, validateSecretsBuffer, replaceSecretsBufferAtomic, ensureMeta, appendAudit, appendAuditAsync, META_KEY } from './secrets-gateway.mjs';
 export * from './secrets-gateway.mjs';
@@ -89,11 +90,9 @@ export function mergeSecretMeta(prev = {}, patch = {}) {
   // The one http(s) origin a connection credential may be sent to; fixed when the value is saved.
   assign('bound_origin', (v) => {
     if (v == null || v === '') return null;
-    try {
-      const url = new URL(String(v));
-      if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('protocol');
-      return url.origin;
-    } catch { throw new Error('bound_origin must be an http(s) origin'); }
+    const origin = credentialOrigin(v);
+    if (!origin) throw new Error('bound_origin must be an explicit http(s) origin without userinfo');
+    return origin;
   });
   assign('headscale_url', (v) => (v == null || v === '' ? null : String(v)));
   // Command that prints the headscale server log. Watch mode needs it because

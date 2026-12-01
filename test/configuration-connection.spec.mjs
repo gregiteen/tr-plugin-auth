@@ -8,6 +8,18 @@ import { setSecret } from '../src/secrets-store.mjs';
 const PASSWORD = 'test-only-password-for-aes-gcm';
 const AUTH_TOKEN = 'tr_auth_token_canary_1';
 const LEGACY_TOKEN = 'tr_legacy_token_canary_2';
+const INVALID_ENDPOINTS = [
+  'https://fixture-user:fixture-only@brain.test/',
+  'https://@brain.test/',
+  'https:brain.test',
+  'https:///brain.test/',
+  'https://brain.test:/',
+  'https://br%61in.test/',
+  'https://*.test/',
+  'https://brain.test/\t',
+  'https://brain.test\\/',
+  'http://127.1/',
+];
 
 describe('canonical credential keys', () => {
   let brainDir;
@@ -67,6 +79,39 @@ describe('connectionToken', () => {
     writeLegacy({ url: 'https://brain.test', token: LEGACY_TOKEN });
     for (const url of ['https://other.test', 'http://brain.test', 'https://brain.test:8443', 'not a url', 'ftp://brain.test']) {
       expect(connectionToken({ brainDir, url, legacyBrainJson: [legacyFile] })).toMatchObject({ token: null, source: null, reason: 'origin-mismatch' });
+    }
+  });
+
+  it('refuses an invalid explicit endpoint before opening Auth or legacy files', () => {
+    fs.writeFileSync(path.join(brainDir, 'config', 'secrets.enc'), 'synthetic unreadable fixture');
+    for (const url of INVALID_ENDPOINTS) {
+      const result = connectionToken({ brainDir, url, legacyBrainJson: ['invalid fixture path'] });
+      expect(result).toEqual({ token: null, source: null, origin: null, reason: 'origin-mismatch' });
+    }
+  });
+
+  it('refuses ambiguous bindings from the connection and generic metadata paths without a write', async () => {
+    for (const url of INVALID_ENDPOINTS) {
+      await expect(saveConnectionToken({ brainDir, url, token: AUTH_TOKEN })).rejects.toThrow(/^A connection token needs an explicit http\(s\)/);
+      await expect(setSecret(brainDir, 'TOTAL_RECALL_TOKEN', AUTH_TOKEN, { bound_origin: url })).rejects.toThrow(/^bound_origin must be an explicit http\(s\)/);
+    }
+    expect(fs.readdirSync(path.join(brainDir, 'config'))).toEqual([]);
+  });
+
+  it('does not use a legacy entry whose endpoint contains userinfo', () => {
+    writeLegacy({ url: INVALID_ENDPOINTS[0], token: LEGACY_TOKEN });
+    expect(connectionToken({ brainDir, url: 'https://brain.test', legacyBrainJson: [legacyFile] }).token).toBeNull();
+    expect(connectionToken({ brainDir, legacyBrainJson: [legacyFile] }).token).toBeNull();
+    expect(() => assertLegacyTokenNotRebound({ file: legacyFile, url: INVALID_ENDPOINTS[0] })).toThrow(/^The backend URL must be an explicit http\(s\)/);
+  });
+
+  it('retains default port normalization and explicitly formed loopback IPv6 URLs', async () => {
+    for (const [url, canonical] of [
+      ['http://127.0.0.1:80/example', 'http://127.0.0.1'],
+      ['http://[::1]:3000/example', 'http://[::1]:3000'],
+    ]) {
+      expect(await saveConnectionToken({ brainDir, url, token: AUTH_TOKEN })).toMatchObject({ origin: canonical });
+      expect(connectionToken({ brainDir, url: canonical })).toMatchObject({ origin: canonical, source: 'auth' });
     }
   });
 

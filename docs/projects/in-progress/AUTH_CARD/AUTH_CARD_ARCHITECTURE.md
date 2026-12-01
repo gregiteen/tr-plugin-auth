@@ -100,3 +100,7 @@ AU-B08. The Auth-only bridge accepts fixed metadata, replacement, and delete ope
 ## G2 Collab compatibility — 2026-11-15
 
 G2-A: Keep normal verifyCollaborationPassword unchanged. New explicit compatibility method loads Auth store first (locked store throws); prefers stored hash even when invalid, otherwise validates supplied bcrypt format and compares within Auth. No Auth store writes, no ambient JWT or password source.
+
+## DOCS-QS-01 — Workflow evidence boundary
+
+The owner README links to authored documentation under `docs/`. The quick start describes local execution separately from configured runtime behavior. Only command discovery was exercised. Account or provider readiness needs separately authorized Auth access. The capture is stored once and linked from the [Quick start and screenshot](../../../QUICKSTART.md#local-verification).
