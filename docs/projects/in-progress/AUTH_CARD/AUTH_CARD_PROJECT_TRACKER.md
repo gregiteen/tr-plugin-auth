@@ -152,4 +152,9 @@ Goal: document the local workflow and capture evidence for the supported path.
 - [x] `account-sync --remove-dead [--dry-run]`: re-probe, ownership rule, shared values kept, one alert; `rotate-auto --due` rotates only marked keys a person need not rotate
 - [x] Found while building: `prune` and `fingerprint` read `fingerprint_full`, which `listSecretsMeta` never returns, so duplicate values were never reported; both now read `fingerprint`
 - [x] Nightly per-node tasks: account-sync 02:40, rotation 03:10; `dead-key` alert event
-- [ ] Tests, gate, install, live run (Mini, cloud), push, propagate
+- [x] Found by the first live dry run: it would have removed `JSN_NOTIFY_OPERATOR_PHONE`, `DEVELOPER_TELNYX_MESSAGING_PROFILE_ID` and `DABBER_TELNYX_PUBLIC_KEY`, values matched to the Telnyx probe by name. Removal now also requires that the probe accepted the key before (`key_last_valid_at`, kept across syncs)
+- [x] The `secret` command ran under the host's 30 s default; now 600000 ms
+- [x] npm test: node + 346 vitest; gate exit 0; installed on the Mini, the cloud leader and the MacBook (1.3.9; peer install refused auth, GitHub install used); pushed
+- [x] Live dry runs remove nothing. Mini (2.5 min): 10 rejected values reported. Cloud leader (5 min): STRIPE_API_KEY + PORTFOLIO_SITE_STRIPE_SECRET_KEY (one shared value), STRIPE_SECRET_KEY, PORTFOLIO_SITE_GOOGLE_GENERATIVE_AI_API_KEY rejected with 401; JSN_NOTIFY_OPERATOR_PHONE is not a credential
+- [ ] First scheduled runs 02:40 / 03:10 on each node
+- [ ] Operator review of the rejected Stripe and Google keys (live production values)
