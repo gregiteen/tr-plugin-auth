@@ -112,7 +112,8 @@
         "name": "secret",
         "description": "Manage and inspect auth secrets in the Total Recall store",
         "effect": "write",
-        "sensitive_output": true
+        "sensitive_output": true,
+        "timeout_ms": 600000
       },
       {
         "name": "password",
