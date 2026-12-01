@@ -158,3 +158,5 @@ Goal: document the local workflow and capture evidence for the supported path.
 - [x] Live dry runs remove nothing. Mini (2.5 min): 10 rejected values reported. Cloud leader (5 min): STRIPE_API_KEY + PORTFOLIO_SITE_STRIPE_SECRET_KEY (one shared value), STRIPE_SECRET_KEY, PORTFOLIO_SITE_GOOGLE_GENERATIVE_AI_API_KEY rejected with 401; JSN_NOTIFY_OPERATOR_PHONE is not a credential
 - [ ] First scheduled runs 02:40 / 03:10 on each node
 - [ ] Operator review of the rejected Stripe and Google keys (live production values)
+
+- 2026-12-01T21:01:32Z — Codex verified the owner dependency update to SSSS 0.14.8. The configured gate commands passed on the Mac mini. Project scaffold repair separately reported a current 0.14.8 receipt.
