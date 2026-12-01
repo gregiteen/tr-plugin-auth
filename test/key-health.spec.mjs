@@ -51,6 +51,7 @@ async function store(keys, { synced = [] } = {}) {
   secrets[META_KEY].mesh_synced = synced;
   await saveSecrets(dir, secrets);
 }
+const wasValid = (...keys) => keys.map((key) => ({ key, key_valid: true }));
 const keysIn = async () => (await listSecretsMeta(dir)).filter((r) => r.set).map((r) => r.key).sort();
 
 describe('removeDeadKeys', () => {
@@ -61,14 +62,14 @@ describe('removeDeadKeys', () => {
       { key: 'GOOD_KEY', rejected: false, key_valid: true },
       { key: 'UNKNOWN_KEY', rejected: false, key_valid: null },
     ];
-    const out = await removeDeadKeys(dir, results, { leader: false, confirm: async () => ({ rejected: true, provider: 'telnyx' }) });
+    const out = await removeDeadKeys(dir, results, { leader: false, prior: wasValid('DEAD_KEY'), confirm: async () => ({ rejected: true, provider: 'telnyx' }) });
     expect(out.removed).toEqual([{ key: 'DEAD_KEY', provider: 'telnyx' }]);
     expect(await keysIn()).toEqual(['GOOD_KEY', 'UNKNOWN_KEY']);
   });
 
   it('keeps a key the second probe does not confirm', async () => {
     await store({ FLAKY_KEY: 'flaky-value-1' });
-    const out = await removeDeadKeys(dir, [{ key: 'FLAKY_KEY', rejected: true }], { confirm: async () => ({ rejected: false, error: 'HTTP 503' }) });
+    const out = await removeDeadKeys(dir, [{ key: 'FLAKY_KEY', rejected: true }], { prior: wasValid('FLAKY_KEY'), confirm: async () => ({ rejected: false, error: 'HTTP 503' }) });
     expect(out.kept[0].reason).toMatch(/did not confirm .*HTTP 503/);
     expect(await keysIn()).toEqual(['FLAKY_KEY']);
   });
@@ -84,13 +85,24 @@ describe('removeDeadKeys', () => {
     await store({ GRANTED_KEY: 'granted-dead-1', OWN_KEY: 'own-dead-1' }, { synced: ['GRANTED_KEY'] });
     const results = [{ key: 'GRANTED_KEY', rejected: true }, { key: 'OWN_KEY', rejected: true }];
     const confirm = async () => ({ rejected: true });
-    const follower = await removeDeadKeys(dir, results, { leader: false, confirm });
+    const prior = wasValid('GRANTED_KEY', 'OWN_KEY');
+    const follower = await removeDeadKeys(dir, results, { leader: false, prior, confirm });
     expect(follower.left_for_leader.map((r) => r.key)).toEqual(['GRANTED_KEY']);
     expect(follower.removed.map((r) => r.key)).toEqual(['OWN_KEY']);
     expect(await keysIn()).toEqual(['GRANTED_KEY']);
-    const leader = await removeDeadKeys(dir, [{ key: 'GRANTED_KEY', rejected: true }], { leader: true, confirm });
+    const leader = await removeDeadKeys(dir, [{ key: 'GRANTED_KEY', rejected: true }], { leader: true, prior, confirm });
     expect(leader.removed.map((r) => r.key)).toEqual(['GRANTED_KEY']);
     expect(await keysIn()).toEqual([]);
+  });
+
+  it('never removes a value its probe never accepted: it may not be a credential', async () => {
+    await store({ OPERATOR_PHONE: '+15555550100', WAS_GOOD_KEY: 'was-good-1' });
+    const results = [{ key: 'OPERATOR_PHONE', rejected: true }, { key: 'WAS_GOOD_KEY', rejected: true }];
+    const prior = [{ key: 'OPERATOR_PHONE', key_valid: false, tracking_status: 'error' }, { key: 'WAS_GOOD_KEY', key_valid: true }];
+    const out = await removeDeadKeys(dir, results, { prior, confirm: async () => ({ rejected: true }) });
+    expect(out.kept).toEqual([{ key: 'OPERATOR_PHONE', reason: 'never validated by its probe; it may not be a credential, check and delete it by hand' }]);
+    expect(out.removed.map((x) => x.key)).toEqual(['WAS_GOOD_KEY']);
+    expect(await keysIn()).toEqual(['OPERATOR_PHONE']);
   });
 
   it('does nothing and probes nothing when no key was rejected', async () => {
@@ -139,5 +151,18 @@ describe('rotateDueKeys', () => {
   });
   it('sends nothing when nothing is due', () => {
     expect(rotationDueAlert({ rotated: [], failed: [], manual: [] })).toBe(null);
+  });
+});
+
+describe('key_last_valid_at', () => {
+  it('survives a later rejected sync, so a once-valid key can still be removed', async () => {
+    const { updateSecretMeta } = await import('../src/secrets-store.mjs');
+    await store({ ONCE_GOOD: 'once-good-1' });
+    await updateSecretMeta(dir, 'ONCE_GOOD', { key_valid: true, key_last_valid_at: '2026-11-01T00:00:00.000Z' });
+    await updateSecretMeta(dir, 'ONCE_GOOD', { key_valid: false });
+    const prior = await listSecretsMeta(dir);
+    expect(prior.find((r) => r.key === 'ONCE_GOOD').key_last_valid_at).toBe('2026-11-01T00:00:00.000Z');
+    const out = await removeDeadKeys(dir, [{ key: 'ONCE_GOOD', rejected: true }], { prior, confirm: async () => ({ rejected: true }) });
+    expect(out.removed.map((r) => r.key)).toEqual(['ONCE_GOOD']);
   });
 });

@@ -83,6 +83,8 @@ export function mergeSecretMeta(prev = {}, patch = {}) {
   assign('notes', (v) => (v == null || v === '' ? null : String(v)));
   // The provider's id for the live key, so the next rotation can revoke it.
   assign('provider_key_id', (v) => (v == null || v === '' ? null : String(v)));
+  // When the provider last accepted this value; dead-key removal requires it.
+  assign('key_last_valid_at', (v) => (v == null || v === '' ? null : String(v)));
   // The app-facing name a production key stands in for: GRO_CRM_TICKETS_SIGNING_SECRET
   // provides TICKETS_SIGNING_SECRET to the repos it is bound to (see resolveSecretKey).
   assign('provides', (v) => (v == null || v === '' ? null : String(v)));
@@ -321,6 +323,7 @@ export async function listSecretsMeta(brainDir) {
       usage_api: m.usage_api ?? null,
       subscription_api: m.subscription_api ?? null,
       key_valid: m.key_valid ?? null,
+      key_last_valid_at: m.key_last_valid_at || null,
       shared_value_ok: !!m.shared_value_ok,
     };
   });

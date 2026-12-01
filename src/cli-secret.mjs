@@ -1079,6 +1079,8 @@ export default async function secretCli(argv) {
         return;
       }
       console.log('\n  🔄 Live provider account/usage sync (all set secrets)…\n');
+      // Before the sync overwrites it: which keys their probe accepted at an earlier sync.
+      const prior = await listSecretsMeta(brainDir);
       const report = await syncAllSecretAccounts(brainDir, syncOpts);
       console.log(`  total=${report.total}  ok/exempt=${report.ok}  errors=${report.errors}`);
       console.log(`  ${report.healthy ? '✅' : '❌'} ${report.message}`);
@@ -1101,7 +1103,7 @@ export default async function secretCli(argv) {
         const { removeDeadKeys, deadKeyAlert } = await import('./provider-account-sync.mjs');
         let leader = false;
         try { leader = Boolean(await (await import('./leader-election.mjs')).isLeader()); } catch { /* no mesh: this store owns only its own keys */ }
-        const dead = await removeDeadKeys(brainDir, report.results, { leader, ...(opts.dryRun ? { remove: async () => {} } : {}) });
+        const dead = await removeDeadKeys(brainDir, report.results, { leader, prior, ...(opts.dryRun ? { remove: async () => {} } : {}) });
         if (opts.dryRun) {
           console.log(`  DRY RUN — would remove: ${dead.removed.map((r) => r.key).join(', ') || 'none'}; left for leader: ${dead.left_for_leader.map((r) => r.key).join(', ') || 'none'}; kept: ${dead.kept.map((r) => `${r.key} (${r.reason})`).join('; ') || 'none'}\n`);
           return;

@@ -1109,6 +1109,8 @@ async function persistTracking(brainDir, key, result, meta = {}) {
     usage_api: !!result.usage_api,
     subscription_api: !!result.subscription_api,
     key_valid: result.key_valid,
+    // Kept across syncs: proof the probe once accepted this value, which dead-key removal requires.
+    ...(result.key_valid === true ? { key_last_valid_at: result.synced_at } : {}),
   };
   if (result.subscription?.credit_limit != null && meta.monthly_cap_usd == null) {
     patch.monthly_cap_usd = result.subscription.credit_limit;
@@ -1177,13 +1179,14 @@ export async function syncAllSecretAccounts(brainDir, opts = {}) {
 /**
  * Remove keys their provider rejected (rule invariants-171ba7d3).
  *
- * A key is removed only when a second probe in this run also answers 401, its value is
+ * A key is removed only when its probe accepted it at an earlier sync, a second probe in
+ * this run also answers 401, its value is
  * not shared with another store key, and this store owns it: the mesh leader owns every
  * key it holds (followers drop a key the leader stops granting on their next sync), and
  * a follower owns only keys it did not receive from the leader (`mesh_synced`), because
  * deleting a granted copy there would come back on the next sync.
  */
-export async function removeDeadKeys(brainDir, results, { leader = false, confirm = (key) => syncSecretAccount(brainDir, key, {}), remove = (key) => deleteSecret(brainDir, key, { actor: 'account-sync' }) } = {}) {
+export async function removeDeadKeys(brainDir, results, { leader = false, prior = null, confirm = (key) => syncSecretAccount(brainDir, key, {}), remove = (key) => deleteSecret(brainDir, key, { actor: 'account-sync' }) } = {}) {
   const rejected = results.filter((r) => r?.rejected === true);
   const out = { removed: [], left_for_leader: [], kept: [] };
   if (!rejected.length) return out;
@@ -1194,6 +1197,11 @@ export async function removeDeadKeys(brainDir, results, { leader = false, confir
     const row = meta.find((m) => m.key === key);
     const sharers = row?.fingerprint ? meta.filter((m) => m.set && m.key !== key && m.fingerprint === row.fingerprint).map((m) => m.key) : [];
     if (sharers.length) { out.kept.push({ key, reason: `value shared with ${sharers.join(', ')}` }); continue; }
+    // Only a key this probe accepted before is known to be a credential of that provider. A
+    // value it never accepted may not be a credential at all (a phone number, a profile ID or
+    // a public key matched to a probe by its name): a person checks it.
+    const before = prior?.find((m) => m.key === key);
+    if (!(before?.key_last_valid_at || before?.key_valid === true || before?.tracking_status === 'ok')) { out.kept.push({ key, reason: 'never validated by its probe; it may not be a credential, check and delete it by hand' }); continue; }
     let again;
     try { again = await confirm(key); } catch (error) { again = { rejected: false, error: error.message }; }
     if (again?.rejected !== true) { out.kept.push({ key, reason: `second probe did not confirm the rejection${again?.error ? ` (${again.error})` : ''}` }); continue; }
