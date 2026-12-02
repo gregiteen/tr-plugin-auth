@@ -96,3 +96,11 @@ G2-A: Add method + disposable injected-store tests for valid/invalid bcrypt, wro
 
 ## KEY-HEALTH-01
 1. Status-aware probes: 401 = rejected, everything else unknown. 2. `--remove-dead` with re-probe, ownership rule and shared-value removal. 3. One alert per run. 4. Nightly per-node tasks for account-sync and rotation. 5. Tests with injected fetch and stores; full suite; gate; install; one live run on the Mini and the cloud node; push; propagate.
+
+## VB-W1 — Device credentials
+
+1. Add the C1 scopes, default device policy, and device key lifecycle to Auth.
+2. Add native SSSS device persistence and wire pairing and management routes through the host-mounted Auth router.
+3. Verify the HTTP contract, expiry, parallel claims, rate limiting, privilege boundaries, storage, and revocation. Run the declared suite on this Mac mini and record its result.
+4. Pin the C7 device ID projection in the W1 HTTP regression for valid device keys, ordinary PATs and revoked keys.
+5. Ship the corrected `device:record` registry and validate emitted active and revoked records with the SSSS CLI.

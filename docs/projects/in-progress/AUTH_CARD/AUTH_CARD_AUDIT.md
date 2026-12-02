@@ -159,3 +159,10 @@ Disposition: preserve the observed boundary and publish it alongside the runnabl
 - Every probe in `src/provider-account-sync.mjs` sets `key_valid: false` on any non-2xx response, so a provider outage or rate limit (429, 5xx) reads the same as a revoked key; nothing can act on it safely.
 - Nothing removes a rejected key. `secret delete` is local only, and the grant sync (`secrets-sync.mjs`) restores a leader-granted key on a follower on its next run; the leader's removal is what propagates (followers drop keys the leader stops granting, `mesh_synced`).
 - No alert reports a dead key.
+
+## VB-W1 — Device credentials (A-001, A-010)
+
+- The host mounts Auth's owner router. Auth validates scoped Bearer keys, but has no one-time pairing, device inventory, or device revocation routes. Its key store already writes hashes and metadata through native SSSS.
+- The pinned SSSS 0.14.8 core registry leaves device records to an extension. The coordinator's corrected C1 contract assigns the validated `device:record` registry to Auth. The registry requires `revoked_at` for revoked records and a kebab-case ID. The existing host adapter can commit these documents through the SSSS kernel in-process. W8 owns dashboard Bearer client changes.
+- Confirmed the kernel contract against the installed SSSS source. Checked the public [Node crypto reference](https://nodejs.org/api/crypto.html) and [Express rate limiter configuration](https://express-rate-limit.mintlify.app/reference/configuration).
+- W5 needs an Auth-verified device ID for C7. The generic Bearer principal currently omits the ID of the verified device.

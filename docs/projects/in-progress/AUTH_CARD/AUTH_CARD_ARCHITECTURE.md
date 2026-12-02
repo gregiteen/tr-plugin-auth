@@ -107,3 +107,9 @@ The owner README links to authored documentation under `docs/`. The quick start 
 
 ## KEY-HEALTH-01
 `provider-account-sync.mjs`: `fetchJson` records each response status for the probe that is running; after a probe, `key_valid: false` stands only when that probe saw a 401 (`rejected: true`), otherwise it becomes `null`. `removeDeadKeys(brainDir, results, { leader, run })` re-probes each rejected key once, then removes confirmed keys with `deleteSecret` under the ownership rule above and returns `{ removed, left_for_leader, kept }`. `syncAllSecretAccounts(…, { removeDead })` calls it and sends one `total-recall alerts send --source auth` summary. `plugin.json` gains per-node tasks for account-sync and rotation. Leader status comes from `leader-election.mjs`.
+
+## VB-W1 — Device credentials
+
+Use the host-mounted Auth router and the serving brain's existing access-key store. Keep a digest and an expiry for each pending pairing code in native Auth SSSS state. Consume the code through the store's version check before issuing a key. Write a tenant-private `device:record` document at `system/devices/<id>.md` under the serving brain's vault. Ship the device registry in Auth. Disclose the key after the device write succeeds. Revoke the key before marking the device revoked and writing `revoked_at`. Write last seen on the first Bearer use, then at most once per minute. The list shows newer access-key usage timestamps between device writes.
+
+Project the device ID from the current access-key record onto `req.auth` after checking the linked active device and current key. W5 uses this principal for C7.

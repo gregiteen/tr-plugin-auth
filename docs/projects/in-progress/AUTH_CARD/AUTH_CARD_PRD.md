@@ -103,3 +103,11 @@ Link the owner explanation to a repeatable first workflow and a useful next work
 - A dead key is removed from the store that owns it: on the mesh leader always (followers drop it on their next grant sync); on a follower only when the key is the node's own (not in `mesh_synced`); a leader-granted copy on a follower is reported and left for the leader. A dead value another store key shares is reported and kept, as `secret revoke` already refuses shared values.
 - Each run sends one operator alert listing removed keys and keys left for the leader; no value is ever printed.
 - Keys overdue for rotation are listed nightly (`rotation-due`) and those whose class rotates without a person (`rotate-auto` provider-API or self-generated routes) are rotated; the rest are reported.
+
+## VB-W1 — Device credentials
+
+Implement C1's session-only start, rate-limited claim and one-time scoped key disclosure. Pairing codes expire after 120 seconds. Operators can list and revoke devices and toggle `config:write` for one device. A revoked device loses Bearer access. Device records contain key IDs and contain no key values.
+
+Use the coordinator's `device:record` registry and populate the universal SSSS fields. Generate kebab-case device IDs and record the revocation timestamp.
+
+C7 callers receive `req.auth.device_id` for a verified active device key. Client input and ordinary PATs confer no device identity.

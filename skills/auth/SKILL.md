@@ -30,6 +30,14 @@ total-recall auth password  # Set dashboard password through encrypted auth stor
 total-recall auth key  # Issue, list, revoke and audit scoped tokens; inspect and update role policy
 ```
 
+## Device pairing API
+
+- A signed-in dashboard starts pairing with `POST /api/devices/pair/start`. The code lasts 120 seconds and is single use.
+- `POST /api/devices/pair/claim` accepts a code and a device name, kind and platform. Claiming is rate limited and returns the scoped Bearer key once.
+- `GET /api/devices` needs `devices:read`. `DELETE /api/devices/:id` needs `devices:write` and revokes the key. A dashboard session can toggle `config:write` with `PATCH /api/devices/:id` and a Boolean `config_write` field.
+- Auth middleware sets `req.auth.device_id` after verifying the active device and its linked Bearer key. For device identity, consuming routes use this field.
+- Auth stores `device:record` documents under `system/devices/`. Validate the document with `total-recall ssss validate --file <doc> --extension src/device.registry.json`.
+
 ## Owned Raw Commands
 
 This plugin owns: `security\s+find-generic-password\b`.
