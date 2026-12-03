@@ -30,6 +30,18 @@ total-recall auth password  # Set dashboard password through encrypted auth stor
 total-recall auth key  # Issue, list, revoke and audit scoped tokens; inspect and update role policy
 ```
 
+Auth is the one owner of secrets. Build every secrets feature in this plugin; never create a second plugin for it.
+
+## Credential lifecycle
+
+Every stored credential is live-tested on a schedule. The manifest task `secret account-sync --remove-dead` runs nightly on each node that has a store: it probes every key at its provider, and a dead key found by the check is reported and removed. A credential is rotated when its class supports rotation: `secret rotation-due` lists what is overdue, then `secret rotate-auto <key>` rotates by whatever method the key's class supports. The nightly `secret rotate-auto --due` does this for keys marked `--auto-rotate` and reports the rest.
+
+After any rotation, find every consumer of the old value before revoking it. `secret remote verify <target> --find-fingerprint <fp>` and `secret diff-env --find-fingerprint <fp>` name each remote and local key that holds it. Deploy the new value to those consumers, then revoke the old key with `secret provider-keys <provider> --revoke <hash>`.
+
+## Master password carriers
+
+Never export `TR_SECRETS_PASSWORD` ambiently, in a shell profile or `/etc/environment`. pm2 keeps the environment a process was first started with and lets it override the app's env file, so a secret exported in a shell is captured by every pm2 app started from it. Keep the password in an owner-only carrier (`~/.agent/tr.env`, the Keychain or a launchd plist) and check with `total-recall auth secret carriers`. After moving a pm2 app's keys into the auth projection with `secret remote import-pm2`, restart the app with a clean environment so it reads only the projection.
+
 ## Owned Raw Commands
 
 This plugin owns: `security\s+find-generic-password\b`.
