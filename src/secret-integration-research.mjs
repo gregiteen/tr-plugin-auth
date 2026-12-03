@@ -1,10 +1,5 @@
 /**
- * AI-only secret → integration research.
- *
- * When a new secret is stored, a CLI agent (callLocalRuntime) decides:
- *   - whether this credential is worth product-API research
- *   - which product/provider it is
- *   - what research topic + notes to enqueue
+ * AI provider classification and integration briefs from credential names.
  *
  * No hardcoded provider lists, no key-name regex classification, no catalog matching.
  * Optional code-usage snippets are gathered as *evidence for the model*, not as rules.
@@ -23,7 +18,7 @@ You are given only:
   (1) an environment/secret KEY NAME (never the secret value)
   (2) optional code snippets where that key is referenced in THIS repo
 
-Decide whether Total Recall should queue a *research* job to learn an *external third-party* product API that is NOT already part of this product.
+Classify the credential and decide whether an external third-party product API merits an integration research brief.
 
 Output ONLY valid JSON (no markdown fences):
 {
@@ -46,7 +41,7 @@ Rules (strict):
   - passwords, email logins, SSO/client secrets, webhook signing secrets, private keys, session/DB secrets
   - Total Recall / TR_ / mesh-sync internal credentials
 - If the key is used by existing modules (e.g. headscale routes, mesh auth, mail), set researchable=false with kind "already_integrated" or "self_hosted".
-- Never queue research whose topic is the env var name itself.
+- Never use the env var name itself as the research topic.
 - topic (when researchable) must name the external product and API surface; notes must say use official docs, not the raw key string.
 - Prefer skip when uncertain. Do not invent product paths.`;
 
@@ -273,68 +268,4 @@ export async function buildIntegrationResearchBrief(key, meta = {}, opts = {}) {
     priority: inference.priority || 'low',
     inference,
   };
-}
-
-/**
- * Enqueue integration research when the AI says so.
- * @returns {Promise<{ enqueued: boolean, item?: object, skipped?: string, inference?: object }>}
- */
-export async function maybeEnqueueIntegrationResearch(brainDir, key, meta = {}, opts = {}) {
-  const inference = await inferSecretIntegrationWithAi(key, { meta, ...opts });
-  if (!inference.researchable || !inference.topic) {
-    return {
-      enqueued: false,
-      skipped: inference.skip_reason || 'AI declined research',
-      inference,
-    };
-  }
-
-  // Nobody asked for this, so it goes through the autonomous gate and counts
-  // against the same daily budget as project gap research.
-  const { proposeAutonomousResearch } = await import('./research-gate.mjs');
-  const notes = inference.notes || `AI-inferred product research for secret \`${key}\`.`;
-  const { queued, skipped } = await proposeAutonomousResearch(
-    [{ topic: inference.topic, rationale: notes, priority: inference.priority || 'low' }],
-    { project: null, via: 'secret', brainDir, coverageCheck: opts.coverageCheck },
-  );
-  if (!queued.length) {
-    return { enqueued: false, skipped: skipped[0]?.reason || 'gate declined', inference };
-  }
-  return { enqueued: true, item: queued[0], inference };
-}
-
-/**
- * Retire obsolete key-name scrape queue items (old Automated API Integration Build: KEY topics).
- */
-export async function cancelBogusApiIntegrationQueueItems(overrideBrainDir) {
-  const { loadQueue, updateQueueItem } = await import('./research-queue.mjs');
-  const items = loadQueue(overrideBrainDir);
-  let cancelled = 0;
-  for (const item of items) {
-    if (item.status !== 'pending' && item.status !== 'in_progress') continue;
-    if (!/^Automated API Integration Build:/i.test(String(item.topic || ''))) continue;
-    updateQueueItem(
-      item.id,
-      {
-        status: 'failed',
-        notes: `${item.notes || ''}\n\n[auto-cancelled] Obsolete key-name scrape job; re-add the secret to trigger AI provider inference.`,
-        research_phase: 'cancelled',
-      },
-      overrideBrainDir,
-    );
-    cancelled += 1;
-  }
-
-  // The same fixture pattern also landed in the research AGENDA — a different
-  // file with a different owner. Walking only the queue is why the designated
-  // remediation never removed the 29 agenda topics it was written for.
-  let cancelledAgendaTopics = 0;
-  try {
-    const { cancelBogusAgendaTopics } = await import('./fact-seeker.mjs');
-    ({ cancelled: cancelledAgendaTopics } = cancelBogusAgendaTopics());
-  } catch {
-    // Best-effort: a missing or unreadable agenda must not block the queue half.
-  }
-
-  return { cancelled, cancelledAgendaTopics };
 }

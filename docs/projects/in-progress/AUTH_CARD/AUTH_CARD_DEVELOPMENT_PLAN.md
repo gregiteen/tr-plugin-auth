@@ -104,3 +104,10 @@ G2-A: Add method + disposable injected-store tests for valid/invalid bcrypt, wro
 3. Verify the HTTP contract, expiry, parallel claims, rate limiting, privilege boundaries, storage, and revocation. Run the declared suite on this Mac mini and record its result.
 4. Pin the C7 device ID projection in the W1 HTTP regression for valid device keys, ordinary PATs and revoked keys.
 5. Ship the corrected `device:record` registry and validate emitted active and revoked records with the SSSS CLI.
+
+## Research Queue retirement — Core decision `decisions-16e1bc75`
+
+1. Trace Auth callers, manifest exports, tests, and the pinned Core dependency. Record the separation between provider inference and queue mutation.
+2. Delete the enqueue and cancellation exports and the unused host wrappers. Remove queue-specific mocks and fixtures. Retain brief coverage for eligible and declined inputs and exercise opt-in classification through account sync with a stubbed model response.
+3. Bump the package, both root lockfile versions, and manifest from 1.3.9 to 1.3.10 without changing dependency pins. Align the shipped Auth skill version as required by the plugin compliance check. Review the owner checkout's existing dependency diff for preservation.
+4. Run the focused integration-brief, provider account-sync, secret store, and environment projection specs on the Mac mini. Clean up the projection spec's temporary shared-plugin fixtures after each case. Verify package contents and versions, check for remaining queue callers, and record evidence for the harness to commit.

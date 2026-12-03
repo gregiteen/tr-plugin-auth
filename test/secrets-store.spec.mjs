@@ -20,10 +20,6 @@ function tmpBrain() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'tr-secrets-'));
 }
 
-vi.mock('../src/research-queue.mjs', () => ({
-  addToQueue: vi.fn()
-}));
-
 vi.mock('../src/logger.mjs', () => ({
   logger: {
     info: vi.fn(),
@@ -140,11 +136,9 @@ describe('secrets-store', () => {
     const same = 'shared-api-key-material-xyz-999';
     await setSecret(brain, 'OPENROUTER_API_KEY', same, {
       provider: 'openrouter',
-      skip_integration_research: true,
     });
     await setSecret(brain, 'DEVELOPER_OPENROUTER_API_KEY', same, {
       provider: 'openrouter',
-      skip_integration_research: true,
     });
     await updateSecretMeta(brain, 'OPENROUTER_API_KEY', { repos: ['ultrachat'] });
     // developer key stays unbound → app "developer"
@@ -168,8 +162,8 @@ describe('secrets-store', () => {
   it('shared values stay healthy with or without shared_value_ok', async () => {
     const { updateSecretMeta, getSharedValueHealth } = await import('../src/secrets-store.mjs');
     const same = 'mirrored-intentionally-value-42';
-    await setSecret(brain, 'KEY_A', same, { skip_integration_research: true });
-    await setSecret(brain, 'KEY_B', same, { skip_integration_research: true });
+    await setSecret(brain, 'KEY_A', same);
+    await setSecret(brain, 'KEY_B', same);
     await updateSecretMeta(brain, 'KEY_A', { shared_value_ok: true });
     await updateSecretMeta(brain, 'KEY_B', { shared_value_ok: true });
     const health = await getSharedValueHealth(brain);

@@ -10,12 +10,7 @@ const {
   gatherCodeUsageContext,
   inferSecretIntegrationWithAi,
   buildIntegrationResearchBrief,
-  maybeEnqueueIntegrationResearch,
 } = await import('../src/secret-integration-research.mjs');
-
-vi.mock('../src/research-gate.mjs', () => ({
-  proposeAutonomousResearch: vi.fn(async ([item], options) => ({ queued: [{ ...item, origin: 'autonomous', requested_via: options.via }], skipped: [] })),
-}));
 
 const SRC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -54,12 +49,16 @@ describe('secret-integration-research (AI-only)', () => {
     );
 
     expect(callRuntime).toHaveBeenCalled();
-    expect(brief).not.toBeNull();
-    expect(brief.topic).toMatch(/Headscale/i);
+    expect(brief).toMatchObject({
+      topic: 'Headscale HTTP API authentication and primary endpoints',
+      notes: 'Use official Headscale docs. Do not search for the env var name.',
+      priority: 'low',
+      inference: { product_slug: 'headscale', source: 'ai' },
+    });
     expect(brief.topic).not.toMatch(/HEADSCALE_API_KEY/);
   });
 
-  it('skips enqueue when AI says not researchable', async () => {
+  it('returns no brief when the classifier declines research', async () => {
     const callRuntime = vi.fn(async () =>
       JSON.stringify({
         researchable: false,
@@ -73,27 +72,13 @@ describe('secret-integration-research (AI-only)', () => {
       }),
     );
 
-    const result = await maybeEnqueueIntegrationResearch(
-      '/tmp/brain',
+    const brief = await buildIntegrationResearchBrief(
       'PORTFOLIO_WEBMAIL_PASSWORD',
       {},
       { callRuntime, codeContext: '(none)' },
     );
 
-    expect(result.enqueued).toBe(false);
-    expect(result.skipped).toMatch(/Password|webmail/i);
-  });
-
-  it('queues through the autonomous gate, labelled as secret-triggered and budgeted', async () => {
-    const { proposeAutonomousResearch } = await import('../src/research-gate.mjs');
-    const callRuntime = vi.fn(async () => JSON.stringify({
-      researchable: true, kind: 'api_key', topic: 'Weird Vendor API', notes: 'n', priority: 'medium', confidence: 0.9,
-    }));
-    const result = await maybeEnqueueIntegrationResearch('/tmp/brain', 'WEIRD_KEY', {}, {
-      callRuntime, codeContext: '(none)', coverageCheck: async () => 0,
-    });
-    expect(result.enqueued).toBe(true);
-    expect(proposeAutonomousResearch).toHaveBeenCalledWith([expect.objectContaining({ topic: 'Weird Vendor API' })], expect.objectContaining({ project: null, via: 'secret', brainDir: '/tmp/brain', coverageCheck: expect.any(Function) }));
+    expect(brief).toBeNull();
   });
 
   it('infers from injected callRuntime without hardcoded provider lists', async () => {

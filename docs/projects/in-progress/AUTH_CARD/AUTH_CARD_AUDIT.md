@@ -166,3 +166,12 @@ Disposition: preserve the observed boundary and publish it alongside the runnabl
 - The pinned SSSS 0.14.8 core registry leaves device records to an extension. The coordinator's corrected C1 contract assigns the validated `device:record` registry to Auth. The registry requires `revoked_at` for revoked records and a kebab-case ID. The existing host adapter can commit these documents through the SSSS kernel in-process. W8 owns dashboard Bearer client changes.
 - Confirmed the kernel contract against the installed SSSS source. Checked the public [Node crypto reference](https://nodejs.org/api/crypto.html) and [Express rate limiter configuration](https://express-rate-limit.mintlify.app/reference/configuration).
 - W5 needs an Auth-verified device ID for C7. The generic Bearer principal currently omits the ID of the verified device.
+
+## Research Queue retirement — Core decision `decisions-16e1bc75`
+
+- At Auth base `fb74a10`, `maybeEnqueueIntegrationResearch` turned an inferred provider brief into an autonomous Core queue request. `cancelBogusApiIntegrationQueueItems` marked legacy key-name scrape items failed and attempted to cancel matching agenda topics. The Auth runtime and the pinned Core source contain no production call to either hook. Core's pinned fact-seeker has a historical comment about the cancellation helper.
+- The three Auth host wrappers for queue, gate, and fact-seeker are reached only by these hooks. The integration research spec exercises enqueueing, and the store and export specs contain stale queue mocks. Some store fixtures also pass a queue-skip flag that Auth source no longer reads.
+- Auth's `provider-account-sync.mjs` still uses `inferSecretIntegrationWithAi` and `gatherCodeUsageContext` for an unknown provider when AI is explicitly requested. The manifest declares the integration research module, which exports the standalone `buildIntegrationResearchBrief`.
+- The managed Mac mini branch starts clean at Auth 1.3.9. The separate owner checkout has pre-existing edits to the package and lockfile dependency pin. The Auth child job can deliver the retirement without modifying that checkout.
+- The four focused owner specs passed all 42 baseline tests on the Mac mini. The environment projection spec left temporary directories from its shared-plugin rejection cases.
+- The configured plugin compliance check compares the shipped Auth skill version with the manifest. The skill frontmatter still reports 1.3.2 at this base.

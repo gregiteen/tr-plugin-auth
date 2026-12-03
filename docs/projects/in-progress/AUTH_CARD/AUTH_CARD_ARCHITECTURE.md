@@ -113,3 +113,7 @@ The owner README links to authored documentation under `docs/`. The quick start 
 Use the host-mounted Auth router and the serving brain's existing access-key store. Keep a digest and an expiry for each pending pairing code in native Auth SSSS state. Consume the code through the store's version check before issuing a key. Write a tenant-private `device:record` document at `system/devices/<id>.md` under the serving brain's vault. Ship the device registry in Auth. Disclose the key after the device write succeeds. Revoke the key before marking the device revoked and writing `revoked_at`. Write last seen on the first Bearer use, then at most once per minute. The list shows newer access-key usage timestamps between device writes.
 
 Project the device ID from the current access-key record onto `req.auth` after checking the linked active device and current key. W5 uses this principal for C7.
+
+## Research Queue retirement — Core decision `decisions-16e1bc75`
+
+Keep the `secret-integration-research` manifest entry. Its classifier uses the credential name and optional metadata and code context to return a provider classification and brief fields. The account-sync consumer can apply that classification to tracking, and the brief builder returns topic, notes, priority, and inference when eligible. Remove the two queue-facing exports and their three host adapters. This change touches Auth source and projection metadata only. Core owns retirement of its queue and agenda state.

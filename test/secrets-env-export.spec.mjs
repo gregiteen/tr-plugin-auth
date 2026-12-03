@@ -11,13 +11,6 @@ import {
 } from '../src/secrets-env-export.mjs';
 import { setSecret } from '../src/secrets-store.mjs';
 
-vi.mock('./research-queue.mjs', () => ({
-  enqueueResearch: vi.fn().mockResolvedValue({ id: 'mock-research-id' }),
-  listResearch: vi.fn().mockResolvedValue([]),
-  getResearch: vi.fn().mockResolvedValue(null),
-  addToQueue: vi.fn().mockResolvedValue({ id: 'mock-queue-id' })
-}));
-
 vi.mock('./logger.mjs', () => ({
   logger: {
     info: vi.fn(),
@@ -224,6 +217,7 @@ describe('exportEnvToProject', () => {
     });
 
     afterEach(() => {
+      fs.rmSync(agentDir, { recursive: true, force: true });
       if (previousAgentDir === undefined) delete process.env.AGENT_DIR;
       else process.env.AGENT_DIR = previousAgentDir;
     });
@@ -237,7 +231,8 @@ describe('exportEnvToProject', () => {
     it('refuses a plugin checkout reached through its shared symlink', async () => {
       const pluginsRoot = path.join(agentDir, 'skills', 'total-recall', 'plugins');
       fs.mkdirSync(pluginsRoot, { recursive: true });
-      const owner = tmpDir('tr-export-owner-');
+      const owner = path.join(agentDir, 'owner');
+      fs.mkdirSync(owner);
       fs.symlinkSync(owner, path.join(pluginsRoot, 'linked-plugin'));
       await expect(exportEnvToProject(brain, owner, { dryRun: true })).rejects.toThrow(/plugin checkout/);
     });

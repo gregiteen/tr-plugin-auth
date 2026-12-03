@@ -13,6 +13,12 @@ vi.mock('../src/throttled-fetch.mjs', () => ({
   throttledFetch: vi.fn(),
 }));
 
+vi.mock('../src/runtime.mjs', () => ({
+  callLocalRuntime: vi.fn(),
+  loadRuntimeConfig: () => ({}),
+}));
+
+import { callLocalRuntime } from '../src/runtime.mjs';
 import { throttledFetch } from '../src/throttled-fetch.mjs';
 const {
   resolveProbeName,
@@ -37,6 +43,7 @@ describe('provider-account-sync', () => {
     brain = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-pas-'));
     fs.mkdirSync(path.join(brain, 'config'), { recursive: true });
     process.env.TR_SECRETS_PASSWORD = 'test-only-password-for-aes-gcm';
+    vi.mocked(callLocalRuntime).mockReset();
     vi.mocked(throttledFetch).mockReset();
   });
 
@@ -57,7 +64,6 @@ describe('provider-account-sync', () => {
   it('OpenRouter probe marks tracking ok and persists meta', async () => {
     await setSecret(brain, 'OPENROUTER_API_KEY', 'sk-or-v1-test', {
       provider: 'openrouter',
-      skip_integration_research: true,
     });
     vi.mocked(throttledFetch).mockResolvedValueOnce(
       jsonResponse(200, {
@@ -83,7 +89,6 @@ describe('provider-account-sync', () => {
   it('OpenAI project key without admin costs is ERROR under strict mode', async () => {
     await setSecret(brain, 'OPENAI_API_KEY', 'sk-proj-test', {
       provider: 'openai',
-      skip_integration_research: true,
     });
     vi.mocked(throttledFetch)
       .mockResolvedValueOnce(jsonResponse(200, { data: [{ id: 'gpt-4' }] }))
@@ -97,7 +102,6 @@ describe('provider-account-sync', () => {
   it('tracking_exempt yields exempt status', async () => {
     await setSecret(brain, 'BRAVE_SEARCH_API_KEY', 'brave-x', {
       provider: 'brave',
-      skip_integration_research: true,
     });
     await syncSecretAccount(brain, 'BRAVE_SEARCH_API_KEY', { force_exempt: true });
     const health = await getTrackingHealth(brain);
@@ -106,16 +110,44 @@ describe('provider-account-sync', () => {
   });
 
   it('never-synced keys are tracking errors', async () => {
-    await setSecret(brain, 'SOME_RANDOM_KEY', 'value-x', { skip_integration_research: true });
+    await setSecret(brain, 'SOME_RANDOM_KEY', 'value-x');
     const health = await getTrackingHealth(brain);
     expect(health.healthy).toBe(false);
     expect(health.errors).toBeGreaterThanOrEqual(1);
   });
 
+  it('persists opt-in AI classification for an unknown provider', async () => {
+    const key = 'SOME_RANDOM_KEY';
+    await setSecret(brain, key, 'fixture-credential-value');
+    vi.mocked(callLocalRuntime).mockResolvedValueOnce(JSON.stringify({
+      researchable: false,
+      skip_reason: 'Self-hosted service',
+      product_name: 'Local service',
+      product_slug: 'local-service',
+      kind: 'self_hosted',
+    }));
+
+    const result = await syncSecretAccount(brain, key, { use_ai: true });
+
+    expect(callLocalRuntime).toHaveBeenCalledOnce();
+    expect(throttledFetch).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      provider: 'local-service',
+      probe: 'ai-classification',
+      tracking_status: 'exempt',
+    });
+    const [meta] = await listSecretsMeta(brain);
+    expect(meta).toMatchObject({
+      key,
+      provider: 'local-service',
+      tracking_probe: 'ai-classification',
+      tracking_account: { product_name: 'Local service', kind: 'self_hosted' },
+    });
+  });
+
   it('self-hosted mailcow is auto-ok at $0', async () => {
     await setSecret(brain, 'MAILCOW_API_KEY', 'mc-x', {
       provider: 'mailcow',
-      skip_integration_research: true,
     });
     const r = await syncSecretAccount(brain, 'MAILCOW_API_KEY');
     expect(r.tracking_status).toBe('ok');
@@ -125,7 +157,6 @@ describe('provider-account-sync', () => {
   it('syncAllSecretAccounts reports unhealthy when errors remain', async () => {
     await setSecret(brain, 'OPENAI_API_KEY', 'sk-proj-x', {
       provider: 'openai',
-      skip_integration_research: true,
     });
     vi.mocked(throttledFetch)
       .mockResolvedValue(jsonResponse(200, { data: [] }));

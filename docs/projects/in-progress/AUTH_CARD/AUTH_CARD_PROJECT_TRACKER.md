@@ -165,6 +165,12 @@ Goal: document the local workflow and capture evidence for the supported path.
 
 - [x] Implement and verify the Auth portion of C1 for A-001 and A-010.
 
+## Research Queue retirement — Core decision `decisions-16e1bc75`
+
+- [x] Audit Auth's queue hooks, host dependencies, current consumers, and test fixtures. Record the requirements and plan before source edits.
+- [x] Remove the queue hooks, wrappers, and stale fixtures while retaining provider classification and the integration brief.
+- [x] Verify the focused owner specs and Auth 1.3.10 package on the Mac mini, review the owner dependency diff, and hand off to Metaharness.
+
 ## Action Log
 
 | Timestamp (UTC) | Agent | Action | Result and evidence |
@@ -175,3 +181,8 @@ Goal: document the local workflow and capture evidence for the supported path.
 | 2026-12-02T01:09Z | Codex | Read the coordinator's SSSS correction and updated the W1 audit, requirements, architecture and plan. | Auth will ship the coordinator's `device.registry.json`. Corrected records use `device:record` and add `revoked_at` on revocation. |
 | 2026-12-02T01:11Z | Codex | Shipped the coordinator's registry byte for byte. Validated active and revoked records emitted by Auth with `total-recall ssss validate --file <doc> --extension src/device.registry.json --json`. Ran the focused device regressions, manifest gate and package dry run. | Both records returned `valid:true` with no errors or warnings. All 8 device tests passed. The manifest gate passed and the package includes the registry. An earlier suite overlapped the file rename and one spec attempted to open the former path. Started a fresh full run against the corrected source. |
 | 2026-12-02T01:14Z | Codex | Joined the final `npm test` process in the Mac mini checkout and checked the branch for handoff. | Exit 0. Node passed 43 tests. Vitest passed 354 tests across 41 files, including 8 device regressions. Source and documentation are ready for the Metaharness commit on `meta-harness/route-mx5ev1fr-1-codex`. |
+| 2026-12-03T05:41Z | Codex | Traced the two retired queue exports, three host wrappers, manifest entry, account-sync caller, and owner test fixtures. Updated the five Auth project documents before editing source. | Clean managed checkout `meta-harness/route-mx74j7lf-1-codex` at `fb74a10` on the Mac mini. The separate owner's dependency edits are outside the managed diff. |
+| 2026-12-03T05:42Z | Codex | Ran the four focused Vitest specs as a baseline and checked temporary fixtures. | Exit 0 with 42 tests passed. The shared-plugin projection tests left four temporary directories. The verification plan now includes fixing that cleanup in the touched spec. |
+| 2026-12-03T05:44Z | Codex | Removed the queue exports, host wrappers, and stale test fixtures. Bumped the package and manifest to 1.3.10 and ran the focused specs and plugin compliance check. | The first changed run placed disposable export targets inside the plugin checkout and Auth rejected three cases. Retried with a separate system temporary directory. Compliance also found stale 1.3.2 Auth skill metadata, so the plan now records the required version alignment. |
+| 2026-12-03T05:45Z | Codex | Joined the focused Vitest rerun on `Gregorys-Mac-mini.local` for `core-secret-integration-research`, `core-provider-account-sync`, `secrets-store`, and `secrets-env-export`. Aligned the Auth skill frontmatter and ran `total-recall code-quality plugin-check` and `npm pack --dry-run --ignore-scripts --json`. | All 42 tests across four files passed, exit 0. The scoped temporary directory was empty after the run and removed. Compliance passed. The 90-file package projection has the brief module and Auth skill and excludes all three retired wrappers. Package, lockfile, and manifest agree on 1.3.10. Auth source, test, and manifest search found no retired references. |
+| 2026-12-03T05:45Z | Codex | Verified the owner dependency diff and isolated handoff. | The owner's package and lockfile diff matched its pre-edit SHA-256. The scoped diff is uncommitted on `meta-harness/route-mx74j7lf-1-codex` for the harness to commit. The Git inventory also lists two pre-existing unmerged branches outside this job, `codex/auth-credential-maintenance-candidate` and `meta-harness/route-mx2ebm7c-1-codex`. |

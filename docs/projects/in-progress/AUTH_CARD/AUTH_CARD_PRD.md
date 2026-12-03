@@ -111,3 +111,9 @@ Implement C1's session-only start, rate-limited claim and one-time scoped key di
 Use the coordinator's `device:record` registry and populate the universal SSSS fields. Generate kebab-case device IDs and record the revocation timestamp.
 
 C7 callers receive `req.auth.device_id` for a verified active device key. Client input and ordinary PATs confer no device identity.
+
+## Research Queue retirement — Core decision `decisions-16e1bc75`
+
+- Remove Auth's legacy enqueue and cancellation hooks and its dependencies on the retired Core queue, gate, and fact-seeker modules.
+- Preserve opt-in provider classification for account sync and the standalone integration brief, including their existing result formats.
+- Prepare Auth 1.3.10 for Core projection with matching package, lockfile, and manifest versions. Preserve the separate owner's pending dependency edits. Hand the scoped worktree diff and focused Mac mini test evidence to Metaharness for its commit.
