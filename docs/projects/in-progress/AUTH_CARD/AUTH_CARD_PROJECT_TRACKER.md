@@ -160,3 +160,18 @@ Goal: document the local workflow and capture evidence for the supported path.
 - [ ] Operator review of the rejected Stripe and Google keys (live production values)
 
 - 2026-12-01T21:01:32Z — Codex verified the owner dependency update to SSSS 0.14.8. The configured gate commands passed on the Mac mini. Project scaffold repair separately reported a current 0.14.8 receipt.
+
+## VB-W1 — Device credentials
+
+- [x] Implement and verify the Auth portion of C1 for A-001 and A-010.
+
+## Action Log
+
+| Timestamp (UTC) | Agent | Action | Result and evidence |
+| --- | --- | --- | --- |
+| 2026-12-02T00:55Z | Codex | Read C1 and findings A-001/A-010. Audited the host router, Auth key store and SSSS 0.14.8 adapter. Recorded requirements and plan before source edits. | Mac mini checkout `meta-harness/route-mx5ev1fr-1-codex` was clean. Baseline `npm test` started in the checkout. Node phase passed 43 tests. |
+| 2026-12-02T01:04Z | Codex | Added W5's verified C7 device identity to the W1 audit, requirements, architecture and plan. | W5 will read the ID from Auth middleware after key and device verification. |
+| 2026-12-02T01:07Z | Codex | Implemented pairing, scopes, SSSS devices, revocation, the config permission toggle and the C7 Auth projection. Ran the configured plugin compliance command, the suite, the package dry run and focused HTTP regressions. | Baseline passed 43 Node and 346 Vitest tests. The first implementation run passed 43 Node and 354 Vitest tests. The final C7-focused file passed 8 tests. The package dry run includes the device runtime and schema. Code Quality reports that the checkout's valid gate config has no SSSS record, so the declared commands were executed directly. |
+| 2026-12-02T01:09Z | Codex | Read the coordinator's SSSS correction and updated the W1 audit, requirements, architecture and plan. | Auth will ship the coordinator's `device.registry.json`. Corrected records use `device:record` and add `revoked_at` on revocation. |
+| 2026-12-02T01:11Z | Codex | Shipped the coordinator's registry byte for byte. Validated active and revoked records emitted by Auth with `total-recall ssss validate --file <doc> --extension src/device.registry.json --json`. Ran the focused device regressions, manifest gate and package dry run. | Both records returned `valid:true` with no errors or warnings. All 8 device tests passed. The manifest gate passed and the package includes the registry. An earlier suite overlapped the file rename and one spec attempted to open the former path. Started a fresh full run against the corrected source. |
+| 2026-12-02T01:14Z | Codex | Joined the final `npm test` process in the Mac mini checkout and checked the branch for handoff. | Exit 0. Node passed 43 tests. Vitest passed 354 tests across 41 files, including 8 device regressions. Source and documentation are ready for the Metaharness commit on `meta-harness/route-mx5ev1fr-1-codex`. |

@@ -244,6 +244,7 @@
       "secrets-router": "src/routes/secrets.mjs",
       "runtime-credentials": "src/runtime-credentials.mjs",
       "keys-router": "src/routes/keys.mjs",
+      "devices-router": "src/routes/devices.mjs",
       "google-oauth": "src/google-oauth.mjs"
     },
     "routers": [
