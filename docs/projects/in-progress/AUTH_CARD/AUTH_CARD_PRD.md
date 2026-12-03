@@ -111,3 +111,7 @@ Implement C1's session-only start, rate-limited claim and one-time scoped key di
 Use the coordinator's `device:record` registry and populate the universal SSSS fields. Generate kebab-case device IDs and record the revocation timestamp.
 
 C7 callers receive `req.auth.device_id` for a verified active device key. Client input and ordinary PATs confer no device identity.
+
+## Research removal for Total Recall 3.52.21
+
+Remove the integration Research module and the legacy Research adapters from the Auth package for the 3.52.21 bundle. Keep credential and device operations available.

@@ -104,3 +104,7 @@ G2-A: Add method + disposable injected-store tests for valid/invalid bcrypt, wro
 3. Verify the HTTP contract, expiry, parallel claims, rate limiting, privilege boundaries, storage, and revocation. Run the declared suite on this Mac mini and record its result.
 4. Pin the C7 device ID projection in the W1 HTTP regression for valid device keys, ordinary PATs and revoked keys.
 5. Ship the corrected `device:record` registry and validate emitted active and revoked records with the SSSS CLI.
+
+## Research removal for Total Recall 3.52.21
+
+Remove the retired Auth files and manifest entry, bump the matching package and manifest versions, run the configured Auth checks, and verify the exact Core projection and package inventory.

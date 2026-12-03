@@ -113,3 +113,7 @@ The owner README links to authored documentation under `docs/`. The quick start 
 Use the host-mounted Auth router and the serving brain's existing access-key store. Keep a digest and an expiry for each pending pairing code in native Auth SSSS state. Consume the code through the store's version check before issuing a key. Write a tenant-private `device:record` document at `system/devices/<id>.md` under the serving brain's vault. Ship the device registry in Auth. Disclose the key after the device write succeeds. Revoke the key before marking the device revoked and writing `revoked_at`. Write last seen on the first Bearer use, then at most once per minute. The list shows newer access-key usage timestamps between device writes.
 
 Project the device ID from the current access-key record onto `req.auth` after checking the linked active device and current key. W5 uses this principal for C7.
+
+## Research removal for Total Recall 3.52.21
+
+Auth no longer loads background Research from the Core host. Remove the manifest entry and the retired adapters at their source so the bundled projection omits them.

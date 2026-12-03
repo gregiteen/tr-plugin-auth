@@ -166,3 +166,7 @@ Disposition: preserve the observed boundary and publish it alongside the runnabl
 - The pinned SSSS 0.14.8 core registry leaves device records to an extension. The coordinator's corrected C1 contract assigns the validated `device:record` registry to Auth. The registry requires `revoked_at` for revoked records and a kebab-case ID. The existing host adapter can commit these documents through the SSSS kernel in-process. W8 owns dashboard Bearer client changes.
 - Confirmed the kernel contract against the installed SSSS source. Checked the public [Node crypto reference](https://nodejs.org/api/crypto.html) and [Express rate limiter configuration](https://express-rate-limit.mintlify.app/reference/configuration).
 - W5 needs an Auth-verified device ID for C7. The generic Bearer principal currently omits the ID of the verified device.
+
+## Research removal for Total Recall 3.52.21
+
+The shipped Auth manifest declares `secret-integration-research`. Its queue and gate shims load paths that Core 3.52.21 removes. The operator's Research removal applies to this dormant feature in the package as well as to Core's public interfaces.
