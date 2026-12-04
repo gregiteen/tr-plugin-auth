@@ -42,7 +42,7 @@ export function keychainAvailable({ platform = process.platform } = {}) {
  * Current password held for a service/account, or null when there is no entry.
  * The value is returned, never logged — callers compare it, they do not print it.
  */
-export function readKeychainPassword({ service, account = process.env.USER, run = spawnSync, attempts = 3 }) {
+export function readKeychainPassword({ service, account = process.env.USER, run = spawnSync, attempts = 3, onUnavailable }) {
   if (!service) throw new Error('Keychain carrier requires a service name');
   let res;
   // `security` answers in milliseconds; on a loaded machine it can fail to start in time. A helper that
@@ -58,7 +58,10 @@ export function readKeychainPassword({ service, account = process.env.USER, run 
     if (res.status === 0 || res.status === ITEM_NOT_FOUND) break;
     if (attempt + 1 < attempts) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250 * (attempt + 1));
   }
-  if (res.status !== 0) return null;
+  if (res.status !== 0) {
+    if (res.status !== ITEM_NOT_FOUND) onUnavailable?.();
+    return null;
+  }
   // `security` terminates the value with a newline that is not part of it.
   return (res.stdout || '').replace(/\n$/, '') || null;
 }

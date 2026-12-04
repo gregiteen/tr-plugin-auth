@@ -15,6 +15,7 @@ import { encryptSecrets, decryptSecrets, encryptSecretsSync, decryptSecretsSync 
 import { DEFAULT_KEYCHAIN_SERVICE, readKeychainPassword } from './secrets-keychain.mjs';
 import { writeFileSecure, appendFileSecure } from './secure-file.mjs';
 import { appendAuthMetadata, appendAuthMetadataAsync } from './metadata-state.mjs';
+import { AuthStoreError } from './store-failure.mjs';
 
 export const META_KEY = '__tr_secrets_meta';
 
@@ -60,6 +61,7 @@ export function secretsPassword({
   readKeychain = readTrKeychainPassword,
   readEnvFile = readTrEnvFilePassword,
   readLaunchAgent = readTrLaunchAgentPassword,
+  onCarrierUnavailable,
 } = {}) {
   const fromEnv = env.TR_SECRETS_PASSWORD || env.TR_MASTER_PASSWORD;
   if (fromEnv) return fromEnv;
@@ -67,7 +69,7 @@ export function secretsPassword({
     let fromKeychain;
     if (readKeychain !== readTrKeychainPassword) fromKeychain = readKeychain(env) || null;
     else {
-      if (keychainPassword === undefined) keychainPassword = readKeychain(env) || null;
+      if (keychainPassword === undefined) keychainPassword = readKeychain(env, { onUnavailable: onCarrierUnavailable }) || null;
       fromKeychain = keychainPassword;
     }
     if (fromKeychain) return fromKeychain;
@@ -77,7 +79,7 @@ export function secretsPassword({
   // The single Keychain read above may have timed out on a loaded machine. With no file carrier to
   // answer instead, ask the Keychain again with longer waits before concluding there is no password.
   if (env.TR_SECRETS_NO_KEYCHAIN !== '1' && readKeychain === readTrKeychainPassword && !keychainPassword) {
-    keychainPassword = readTrKeychainPassword(env, 3) || null;
+    keychainPassword = readTrKeychainPassword(env, { attempts: 3, onUnavailable: onCarrierUnavailable }) || null;
     return keychainPassword;
   }
   return null;
@@ -155,15 +157,17 @@ export function readTrEnvFilePassword(env = process.env) {
   }
 }
 
-function readTrKeychainPassword(env, attempts = 2) {
+function readTrKeychainPassword(env, { attempts = 2, onUnavailable } = {}) {
   if (process.platform !== 'darwin') return null;
   try {
     return readKeychainPassword({
       service: env.TR_SECRETS_KEYCHAIN_SERVICE || DEFAULT_KEYCHAIN_SERVICE,
       account: env.USER || os.userInfo().username,
       attempts,
+      onUnavailable,
     });
   } catch {
+    onUnavailable?.();
     return null;
   }
 }
@@ -211,16 +215,24 @@ export function saveSecretsSync(brainDir, obj) {
  * Load raw secrets object (values included). Caller must not log values.
  * @param {string} brainDir
  */
-export async function loadSecrets(brainDir) {
+export async function loadSecrets(brainDir, { requireReady = false } = {}) {
   const filePath = resolveSecretsPath(brainDir);
-  if (!fs.existsSync(filePath)) return {};
+  if (!requireReady && !fs.existsSync(filePath)) return {};
 
-  const buf = fs.readFileSync(filePath);
-  const password = secretsPassword();
+  let buf;
+  try { buf = fs.readFileSync(filePath); }
+  catch (error) {
+    if (!requireReady) throw error;
+    throw new AuthStoreError(error.code === 'ENOENT' ? 'auth_store_uninitialized' : 'auth_store_unreadable');
+  }
+  let carrierUnavailable = false;
+  const password = secretsPassword({ onCarrierUnavailable: requireReady ? () => { carrierUnavailable = true; } : undefined });
 
-  if (!password) throw new Error('Unlock auth to read the encrypted credential store');
-  if (isPlainJsonStore(buf)) throw new Error('Plaintext credential store refused; encrypted native auth store required');
-  return decryptSecrets(buf, password);
+  if (!password) throw new AuthStoreError(carrierUnavailable ? 'auth_carrier_unavailable' : 'auth_store_locked');
+  if (isPlainJsonStore(buf)) throw new AuthStoreError('auth_store_format_refused');
+  if (!requireReady) return decryptSecrets(buf, password);
+  try { return await decryptSecrets(buf, password); }
+  catch { throw new AuthStoreError('auth_store_decrypt_failed'); }
 }
 
 /**
