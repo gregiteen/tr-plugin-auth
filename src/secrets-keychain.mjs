@@ -40,13 +40,19 @@ export function keychainAvailable({ platform = process.platform } = {}) {
  * Current password held for a service/account, or null when there is no entry.
  * The value is returned, never logged — callers compare it, they do not print it.
  */
-export function readKeychainPassword({ service, account = process.env.USER }) {
+export function readKeychainPassword({ service, account = process.env.USER, run = spawnSync, attempts = 3 }) {
   if (!service) throw new Error('Keychain carrier requires a service name');
-  const res = spawnSync(
-    SECURITY_BIN,
-    ['find-generic-password', '-a', String(account), '-s', String(service), '-w'],
-    { encoding: 'utf8', timeout: 10_000 },
-  );
+  let res;
+  // `security` answers in milliseconds; on a loaded machine it can fail to start in time. A helper that
+  // never answered says nothing about the entry, so it is asked again instead of reading as "no entry".
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    res = run(
+      SECURITY_BIN,
+      ['find-generic-password', '-a', String(account), '-s', String(service), '-w'],
+      { encoding: 'utf8', timeout: 10_000 * (attempt + 1) },
+    );
+    if (!res.error && !res.signal) break;
+  }
   if (res.status !== 0) return null;
   // `security` terminates the value with a newline that is not part of it.
   return (res.stdout || '').replace(/\n$/, '') || null;

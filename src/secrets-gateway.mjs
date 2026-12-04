@@ -72,7 +72,15 @@ export function secretsPassword({
     }
     if (fromKeychain) return fromKeychain;
   }
-  return readEnvFile(env) || readLaunchAgent(env) || null;
+  const fromFile = readEnvFile(env) || readLaunchAgent(env);
+  if (fromFile) return fromFile;
+  // The single Keychain read above may have timed out on a loaded machine. With no file carrier to
+  // answer instead, ask the Keychain again with longer waits before concluding there is no password.
+  if (env.TR_SECRETS_NO_KEYCHAIN !== '1' && readKeychain === readTrKeychainPassword && !keychainPassword) {
+    keychainPassword = readTrKeychainPassword(env, 3) || null;
+    return keychainPassword;
+  }
+  return null;
 }
 
 /** Existing owner-only launchd carrier, also usable by noninteractive agents.
@@ -87,10 +95,31 @@ export function readTrLaunchAgentPassword(env=process.env,{platform=process.plat
     const stat=fs.lstatSync(file),directory=fs.lstatSync(path.dirname(file));
     const uid=process.getuid?.();
     if(!stat.isFile() || !directory.isDirectory() || (stat.mode & 0o077)!==0 || (directory.mode & 0o022)!==0 || (uid!==undefined && (stat.uid!==uid || directory.uid!==uid)))return null;
-    const result=exec('/usr/bin/plutil',['-extract','EnvironmentVariables.TR_SECRETS_PASSWORD','raw','-o','-',file],{encoding:'utf8',timeout:5000,maxBuffer:65536});
-    if(result.status!==0)return null;
-    return (result.stdout || '').replace(/\r?\n$/,'') || null;
+    // An XML plist is read in process. Starting a helper can time out on a loaded machine, and a
+    // timed-out carrier used to read as "no password", which callers reported as Auth being locked.
+    const direct=xmlLaunchAgentPassword(fs.readFileSync(file,'utf8'));
+    if(direct)return direct;
+    for(let attempt=0;attempt<3;attempt+=1){
+      const result=exec('/usr/bin/plutil',['-extract','EnvironmentVariables.TR_SECRETS_PASSWORD','raw','-o','-',file],{encoding:'utf8',timeout:5000*(attempt+1),maxBuffer:65536});
+      if(result.status===0)return (result.stdout || '').replace(/\r?\n$/,'') || null;
+      // A real answer (no such key, unreadable plist) is final; only a helper that never answered is retried.
+      if(!result.error && !result.signal)return null;
+    }
+    return null;
   }catch{return null;}
+}
+
+const XML_ENTITIES={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"};
+/** TR_SECRETS_PASSWORD from the EnvironmentVariables dict of an XML property list, or null (binary plist, no entry). */
+export function xmlLaunchAgentPassword(text){
+  if(typeof text!=='string' || !/^\s*(?:<\?xml|<!DOCTYPE plist|<plist)/.test(text))return null;
+  const start=text.search(/<key>EnvironmentVariables<\/key>\s*<dict>/);
+  if(start<0)return null;
+  const end=text.indexOf('</dict>',start);
+  const match=(end<0?text.slice(start):text.slice(start,end)).match(/<key>TR_SECRETS_PASSWORD<\/key>\s*<string>([\s\S]*?)<\/string>/);
+  if(!match)return null;
+  return match[1].replace(/&(?:#x([0-9a-f]+)|#(\d+)|(amp|lt|gt|quot|apos));/gi,(_,hex,dec,name)=>
+    hex?String.fromCodePoint(parseInt(hex,16)):dec?String.fromCodePoint(Number(dec)):XML_ENTITIES[name.toLowerCase()]) || null;
 }
 
 /**
@@ -126,12 +155,13 @@ export function readTrEnvFilePassword(env = process.env) {
   }
 }
 
-function readTrKeychainPassword(env) {
+function readTrKeychainPassword(env, attempts = 1) {
   if (process.platform !== 'darwin') return null;
   try {
     return readKeychainPassword({
       service: env.TR_SECRETS_KEYCHAIN_SERVICE || DEFAULT_KEYCHAIN_SERVICE,
       account: env.USER || os.userInfo().username,
+      attempts,
     });
   } catch {
     return null;
