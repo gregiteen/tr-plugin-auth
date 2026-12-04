@@ -21,6 +21,8 @@
 import { spawnSync } from 'node:child_process';
 
 const SECURITY_BIN = '/usr/bin/security';
+/** `security` exit status for errSecItemNotFound. */
+const ITEM_NOT_FOUND = 44;
 
 /**
  * Service name Total Recall stores its own master password under. A product
@@ -51,7 +53,10 @@ export function readKeychainPassword({ service, account = process.env.USER, run 
       ['find-generic-password', '-a', String(account), '-s', String(service), '-w'],
       { encoding: 'utf8', timeout: 10_000 * (attempt + 1) },
     );
-    if (!res.error && !res.signal) break;
+    // Exit 44 is "no such item": the only answer that means there is no entry. Any other failure
+    // (a helper that never answered, securityd busy, interaction refused) is transient and is asked again.
+    if (res.status === 0 || res.status === ITEM_NOT_FOUND) break;
+    if (attempt + 1 < attempts) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250 * (attempt + 1));
   }
   if (res.status !== 0) return null;
   // `security` terminates the value with a newline that is not part of it.

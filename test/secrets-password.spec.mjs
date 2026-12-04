@@ -53,6 +53,9 @@ describe('private launchd carrier for noninteractive agents',()=>{
     const missing=vi.fn(()=>({status:44,stdout:''}));
     expect(readKeychainPassword({service:'fixture',account:'fixture',run:missing})).toBeNull();
     expect(missing).toHaveBeenCalledTimes(1);
+    const busyThenAnswer=vi.fn().mockReturnValueOnce({status:36,stdout:''}).mockReturnValue({status:0,stdout:'from-keychain\n'});
+    expect(readKeychainPassword({service:'fixture',account:'fixture',run:busyThenAnswer})).toBe('from-keychain');
+    expect(busyThenAnswer).toHaveBeenCalledTimes(2);
     expect(JSON.stringify(slowThenAnswer.mock.calls)).not.toContain('from-keychain');
   });
   it('uses the launchd carrier only after existing carriers and propagates unlock absence',()=>{
