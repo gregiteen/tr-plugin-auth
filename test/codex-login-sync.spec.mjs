@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-codex-sync-'));
 const leader = vi.hoisted(() => ({ isLeader: false }));
@@ -178,6 +180,49 @@ describe('refreshStoredCodexLogin (the leader keeps nodes away from Codex\'s own
     expect(stored.tokens.refresh_token).toBe('rt-refreshed');
     expect(stored.last_refresh).toBe('2026-11-28T00:00:00.000Z');
     expect(JSON.stringify([result, audit()])).not.toMatch(/rt-refreshed|rt-old-secret/);
+  });
+
+  it('serializes overlapping refresh and write-back from an independent process', async () => {
+    let releaseRefresh;
+    let markStarted;
+    const refreshCanFinish = new Promise(resolve => { releaseRefresh = resolve; });
+    const refreshStarted = new Promise(resolve => { markStarted = resolve; });
+    const fetchImpl = vi.fn(async () => {
+      markStarted();
+      await refreshCanFinish;
+      return { ok: true, status: 200, json: async () => ({ access_token: jwt({ exp: Date.parse('2026-12-08T00:00:00Z') / 1000 }), refresh_token: 'rt-locked-refresh' }) };
+    });
+    const options = { dir, leader: true, fetchImpl, now: () => new Date('2026-11-29T00:00:00Z') };
+    const first = refreshStoredCodexLogin({ ...options, force: true });
+    await Promise.race([refreshStarted, first.then(() => { throw new Error('Refresh ended before the exchange.'); })]);
+    const second = refreshStoredCodexLogin(options);
+    const childSource = `
+      import fs from 'node:fs';
+      const { acceptCodexLogin } = await import(${JSON.stringify(new URL('../src/secrets-sync.mjs', import.meta.url).href)});
+      const attempt = acceptCodexLogin({ dir: process.argv[1], text: fs.readFileSync(0, 'utf8') });
+      process.send('attempting');
+      const result = await attempt;
+      process.exitCode = result.state === 'store-newer' ? 0 : 1;
+      process.disconnect();
+    `;
+    const child = spawn(process.execPath, ['--input-type=module', '--eval', childSource, dir], { stdio: ['pipe', 'ignore', 'ignore', 'ipc'] });
+    const closed = once(child, 'close');
+    let childWasWaiting;
+    try {
+      const started = once(child, 'message');
+      child.stdin.end(NEW);
+      await Promise.race([started, closed.then(() => { throw new Error('Write-back process exited before its attempt.'); })]);
+      childWasWaiting = child.exitCode === null;
+    } finally {
+      releaseRefresh();
+    }
+    const [fresh, redundant, [childCode]] = await Promise.all([first, second, closed]);
+    expect(childWasWaiting).toBe(true);
+    expect(childCode).toBe(0);
+    expect(fresh).toMatchObject({ state: 'refreshed' });
+    expect(redundant).toMatchObject({ state: 'not-due' });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(JSON.parse((await loadSecrets(dir)).codex_auth_json).last_refresh).toBe('2026-11-29T00:00:00.000Z');
   });
 
   it('alerts once the stored login can no longer be refreshed, and keeps it', async () => {

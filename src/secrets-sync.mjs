@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
 import { getLeaderInfo, isLeader } from './leader-election.mjs';
 import { logger } from './logger.mjs';
 import { brainDir } from './config.mjs';
@@ -180,6 +182,14 @@ export async function projectLogins({ dir = brainDir, run = defaultRun, exec, en
 
 /* ---------- Codex ChatGPT login (codex_auth_json) ---------- */
 
+// The pinned SSSS file adapters share this implementation without a package export.
+const ssssRoot = path.dirname(createRequire(import.meta.url).resolve('@gregiteen/ssss-cli/package.json'));
+const { withFileLock } = await import(pathToFileURL(path.join(ssssRoot, 'src/file-lock.mjs')).href);
+
+function withCodexStoreLock(dir, callback) {
+  return withFileLock(`${resolveSecretsPath(dir)}.codex.lock`, callback, { createDir: true, timeoutMs: 55_000 });
+}
+
 /** Every Codex home this node keeps signed in: CODEX_HOME, then the registered extra homes. */
 export function codexHomes(secrets, env = process.env) {
   const extra = Array.isArray(secrets?.[META_KEY]?.codex_homes) ? secrets[META_KEY].codex_homes : [];
@@ -192,21 +202,26 @@ export async function setCodexHome({ dir = brainDir, home, remove = false } = {}
   if (!raw || !path.isAbsolute(raw)) throw new Error('Give the Codex home as an absolute path, for example /home/cloudroom-agent/.codex');
   const resolved = path.resolve(raw);
   if (!remove && !fs.existsSync(path.dirname(resolved))) throw new Error(`The directory above ${resolved} does not exist; nothing changed.`);
-  const secrets = ensureMeta(await loadSecrets(dir));
-  const current = Array.isArray(secrets[META_KEY].codex_homes) ? secrets[META_KEY].codex_homes : [];
-  const next = remove ? current.filter((h) => h !== resolved) : [...new Set([...current, resolved])];
-  secrets[META_KEY].codex_homes = next;
-  await saveSecrets(dir, secrets);
-  await appendAuditAsync(dir, { action: remove ? 'codex_home_removed' : 'codex_home_added', key: resolved, actor: 'cli' });
-  return { ok: true, homes: codexHomes(secrets) };
+  return withCodexStoreLock(dir, async () => {
+    const secrets = ensureMeta(await loadSecrets(dir));
+    const current = Array.isArray(secrets[META_KEY].codex_homes) ? secrets[META_KEY].codex_homes : [];
+    const next = remove ? current.filter((h) => h !== resolved) : [...new Set([...current, resolved])];
+    secrets[META_KEY].codex_homes = next;
+    await saveSecrets(dir, secrets);
+    await appendAuditAsync(dir, { action: remove ? 'codex_home_removed' : 'codex_home_added', key: resolved, actor: 'cli' });
+    return { ok: true, homes: codexHomes(secrets) };
+  });
 }
 
 /**
  * Leader side: take a Codex login into the store only when it is strictly newer for the same
- * account (or the store holds none, or `force`). This is the single point every write passes,
- * which serializes them: a stale copy can never replace a fresher refresh token.
+ * account (or the store holds none, or `force`). Compare and update under the same lock as refresh.
  */
 export async function acceptCodexLogin({ dir = brainDir, text, force = false, actor = 'codex-login-accept' } = {}) {
+  return withCodexStoreLock(dir, () => acceptCodexLoginLocked({ dir, text, force, actor }));
+}
+
+async function acceptCodexLoginLocked({ dir, text, force = false, actor }) {
   const incoming = parseCodexAuth(text);
   if (!incoming.ok || incoming.mode !== 'chatgpt' || !incoming.account) {
     return { ok: false, accepted: false, state: 'not-chatgpt', error: 'This is not a ChatGPT Codex login; nothing changed.' };
@@ -264,9 +279,11 @@ export async function sendCodexLoginToLeader({ dir = brainDir, text, force = fal
 }
 
 async function saveCodexRecords(dir, records) {
-  const secrets = ensureMeta(await loadSecrets(dir));
-  secrets[META_KEY].login_projections = { ...secrets[META_KEY].login_projections, codex: records };
-  await saveSecrets(dir, secrets);
+  return withCodexStoreLock(dir, async () => {
+    const secrets = ensureMeta(await loadSecrets(dir));
+    secrets[META_KEY].login_projections = { ...secrets[META_KEY].login_projections, codex: records };
+    await saveSecrets(dir, secrets);
+  });
 }
 
 /**
@@ -317,10 +334,16 @@ export async function projectCodexLogins({ dir = brainDir, run = defaultRun, exe
  */
 export async function refreshStoredCodexLogin({ dir = brainDir, force = false, fetchImpl = fetch, run = defaultRun, now = () => new Date(), leader } = {}) {
   if (!(leader ?? (await isLeader()))) return { ok: true, refreshed: false, state: 'not-leader' };
+  const expected = force ? (await loadSecrets(dir))[CODEX_AUTH_KEY] : undefined;
+  return withCodexStoreLock(dir, () => refreshCodexLoginLocked({ dir, force, expected, fetchImpl, run, now }));
+}
+
+async function refreshCodexLoginLocked({ dir, force, expected, fetchImpl, run, now }) {
   const value = (await loadSecrets(dir))[CODEX_AUTH_KEY];
   if (!value) return { ok: true, refreshed: false, state: 'no-login-stored' };
   const parsed = parseCodexAuth(value);
   const before = describeCodexAuth(parsed);
+  if (force && value !== expected) return { ok: true, refreshed: false, state: 'store-changed', store: before };
   if (!force && !leaderRefreshDue(parsed, now().getTime())) return { ok: true, refreshed: false, state: 'not-due', store: before };
   const result = await refreshCodexAuth(value, { fetchImpl, now });
   if (!result.ok) {
@@ -332,7 +355,7 @@ export async function refreshStoredCodexLogin({ dir = brainDir, force = false, f
     }
     return { ok: false, refreshed: false, state: result.permanent ? 'rejected' : 'unreachable', store: before, error: result.error };
   }
-  const accepted = await acceptCodexLogin({ dir, text: result.text, actor: 'codex-refresh' });
+  const accepted = await acceptCodexLoginLocked({ dir, text: result.text, actor: 'codex-refresh' });
   return { ok: accepted.accepted, refreshed: accepted.accepted, state: accepted.accepted ? 'refreshed' : accepted.state, before: result.before, after: result.after, ...(accepted.error ? { error: accepted.error } : {}) };
 }
 
