@@ -197,12 +197,7 @@ function refreshEndpoint(tokens, env) {
   return issuer ? `${String(issuer).replace(/\/+$/, '')}/oauth/token` : CODEX_REFRESH_URL;
 }
 
-/** Remove every token of `data` from a provider's message before it goes anywhere. */
-function redact(message, data) {
-  let out = String(message || '');
-  for (const token of [data.tokens?.access_token, data.tokens?.refresh_token, data.tokens?.id_token]) if (token) out = out.replaceAll(token, '***');
-  return out.slice(0, 300);
-}
+const PERMANENT_REFRESH_CODES = new Set(['refresh_token_expired', 'refresh_token_reused', 'refresh_token_invalidated']);
 
 /**
  * Run Codex's refresh grant for a stored login and return the new auth.json text, keeping every
@@ -228,16 +223,18 @@ export async function refreshCodexAuth(text, { fetchImpl = fetch, now = () => ne
       }),
       signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
     });
-  } catch (err) {
-    return { ok: false, permanent: false, error: `no answer from the token endpoint: ${err.cause?.code || err.name || 'network error'}` };
+  } catch {
+    return { ok: false, permanent: false, error: 'no answer from the token endpoint' };
   }
   let body = null;
   try { body = await response.json(); } catch { /* reported below */ }
   if (!response.ok) {
-    const code = typeof body?.error === 'string' ? body.error : body?.error?.code;
+    const providerCode = typeof body?.error === 'string' ? body.error : body?.error?.code;
+    const knownPermanentCode = PERMANENT_REFRESH_CODES.has(providerCode);
+    const code = knownPermanentCode || providerCode === 'invalid_grant' ? providerCode : null;
     // Codex treats these as permanent (manager.rs 1855–1862): retrying with this token cannot work.
-    const permanent = response.status === 401 || /^refresh_token_(expired|reused|invalidated)$/.test(code || '') || (response.status === 400 && code === 'invalid_grant');
-    return { ok: false, permanent, status: response.status, code: code || null, error: redact(`token endpoint returned ${response.status}${code ? ` (${code})` : ''}`, data) };
+    const permanent = response.status === 401 || knownPermanentCode || (response.status === 400 && code === 'invalid_grant');
+    return { ok: false, permanent, status: response.status, code, error: `token endpoint returned ${response.status}${code ? ` (${code})` : ''}` };
   }
   if (!body || typeof body !== 'object' || (!body.access_token && !body.refresh_token && !body.id_token)) {
     return { ok: false, permanent: false, status: response.status, error: 'token endpoint returned no tokens' };

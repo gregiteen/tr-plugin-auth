@@ -188,6 +188,15 @@ describe('refreshStoredCodexLogin (the leader keeps nodes away from Codex\'s own
     expect(alerts[0]).toContain('codex-login-refresh-failed-');
     expect((await loadSecrets(dir)).codex_auth_json).toBe(OLD);
   });
+
+  it('audits the refresh failure without a provider-supplied error code', async () => {
+    const fetchImpl = async () => ({ ok: false, status: 400, json: async () => ({ error: { code: 'rt-old-secret' } }) });
+    const result = await refreshStoredCodexLogin({ dir, leader: true, fetchImpl, now });
+    expect(result).toMatchObject({ ok: false, refreshed: false });
+    const rows = audit();
+    expect(rows).toContainEqual(expect.objectContaining({ action: 'login_refresh_failed', key: expect.stringMatching(/: 400\)$/) }));
+    expect(JSON.stringify([rows, result])).not.toContain('rt-old-secret');
+  });
 });
 
 describe('operator commands', () => {
@@ -225,8 +234,10 @@ describe('operator commands', () => {
   });
 
   it('sendCodexLoginToLeader reports a silent leader instead of claiming success', async () => {
-    const exec = async () => ({ success: false, stdout: '', stderr: 'ssh: connect timed out' });
-    expect(await sendCodexLoginToLeader({ dir, text: NEW, exec, leader: false })).toMatchObject({ ok: false, accepted: false, state: 'leader-failed' });
+    const exec = async () => ({ success: false, stdout: '', stderr: 'rt-new-secret' });
+    const result = await sendCodexLoginToLeader({ dir, text: NEW, exec, leader: false });
+    expect(result).toMatchObject({ ok: false, accepted: false, state: 'leader-failed' });
+    expect(JSON.stringify(result)).not.toContain('rt-new-secret');
   });
 
   it('home-add refuses a relative path or a missing parent', async () => {

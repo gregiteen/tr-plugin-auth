@@ -251,7 +251,7 @@ export async function sendCodexLoginToLeader({ dir = brainDir, text, force = fal
   const command = `total-recall auth secret codex-login accept --json${force ? ' --force' : ''}`;
   const sent = await runOnLeader(leaderInfo.ip, command, { input: text, timeoutMs: 60_000 });
   const answer = parseJsonOutput(sent.stdout);
-  if (!answer) return { ok: false, accepted: false, target: leaderInfo.ip, state: 'leader-failed', error: `The leader did not answer: ${String(sent.stderr || 'no detail').split('\n')[0].slice(0, 200)}` };
+  if (!answer) return { ok: false, accepted: false, target: leaderInfo.ip, state: 'leader-failed', error: 'The leader did not return a Codex login result.' };
   if (answer.accepted) {
     try { await syncGrantedSecrets(leaderInfo.ip, { dir, port: leaderInfo.port }); }
     catch (err) { return { ...answer, ok: false, target: leaderInfo.ip, synced: false, error: `The leader took the login, but this machine did not sync it back: ${err.message}` }; }

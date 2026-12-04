@@ -193,6 +193,7 @@ describe('refreshCodexAuth', () => {
     [401, { error: 'whatever' }, true],
     [400, { error: { code: 'refresh_token_reused' } }, true],
     [400, { error: 'invalid_grant' }, true],
+    [400, { error: { code: 'rt-stored' } }, false],
     [503, {}, false],
   ])('classifies a %i answer as permanent=%s, without echoing tokens', async (status, body, permanent) => {
     const fetchImpl = async () => ({ ok: false, status, json: async () => ({ ...body, echoed: 'rt-stored' }) });
@@ -202,7 +203,9 @@ describe('refreshCodexAuth', () => {
   });
 
   it('treats an unreachable endpoint as temporary', async () => {
-    const result = await refreshCodexAuth(STORED, { fetchImpl: async () => { throw Object.assign(new Error('x'), { cause: { code: 'ECONNREFUSED' } }); }, now, env: {} });
+    const fetchImpl = async () => { throw new Error('endpoint connection failed', { cause: { code: 'rt-stored' } }); };
+    const result = await refreshCodexAuth(STORED, { fetchImpl, now, env: {} });
     expect(result).toMatchObject({ ok: false, permanent: false });
+    expect(JSON.stringify(result)).not.toContain('rt-stored');
   });
 });

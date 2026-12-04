@@ -117,3 +117,5 @@ Remove the retired Auth files and manifest entry, bump the matching package and 
 4. CLI `auth secret codex-login …` and `auth agent codex-login …`; manifest/help text; version bump.
 5. Focused specs and `npm test` on the Mac mini in the background; read logs and exit status.
 6. Release and live steps (owned by the landing harness and the operator's release pass): install on every node, `daemon ensure --restart`, `codex-login adopt --yes` on the Mac mini, `mesh grants add` for every node, register `/home/cloudroom-agent/.codex` on the cloud node, verify with `codex-login status --nodes` and `codex login status` per account.
+
+Candidate follow-up before release: restrict public refresh diagnostics to fixed categories, prevent the audit from receiving arbitrary provider codes, and avoid forwarding raw transport stderr. Verify with isolated fixtures and the configured fast gate on the Mac mini. The leader concurrency finding remains open pending evidence of serialization across token use and storage.

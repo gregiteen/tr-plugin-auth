@@ -185,10 +185,16 @@ Goal: document the local workflow and capture evidence for the supported path.
 - [x] `secrets-sync.mjs`: projection in `projectLogins`, follower write-back through the leader's `codex-login accept`, leader `refreshStoredCodexLogin`, `syncCodexLogin`, status (`--nodes`), adopt, extra homes.
 - [x] CLI `auth secret codex-login …` and `auth agent codex-login …`. Manifest task `secret codex-login sync` every 30 minutes on each node, because core runs `syncLoop` only on followers. Version 1.3.11.
 - [x] Global memory decisions-0c992fb0 corrected through `total-recall edit --global`.
-- [ ] Focused specs and `npm test` on the Mac mini
+- [x] Verify that provider and transport failures cannot put credential-bearing error text in diagnostics or the audit ledger.
+- [ ] Prove cross-process serialization of leader refresh and store writes. The candidate's timestamp check is separate from the store write.
+- [x] Focused Auth projection and grant specs on the Mac mini
+- [ ] `npm test` and the configured fast gate on the Mac mini
 - [ ] Release 1.3.11 with Cloudroom as one release, then install on every node and run `daemon ensure --restart`
 - [ ] Live: `codex-login adopt --yes` on the Mac mini; `mesh grants add` codex_auth_json for every node; `codex-login home-add /home/cloudroom-agent/.codex` on the cloud node; `codex-login status --nodes`; `codex login status` as cloudroom-agent; the Mac mini's Codex still works
 
 | Timestamp (UTC) | Agent | Action | Result and evidence |
 | --- | --- | --- | --- |
 | 2026-12-04T21:45Z | Claude Code (Opus 5.5), Mac mini worktree `meta-harness/route-mx9i2af8-886a571d-1-claude` | AU-CODEX-01: docs, source, tests, memory correction | Tests are recorded below. This session was limited to the tr-plugin-auth checkout with no commit, so Cloudroom Part B, the release and the live mesh steps did not run here. |
+| 2026-12-04T21:45:49Z | Codex | Reviewed Auth candidate `fb47329` on the Mac mini and documented the credential diagnostics and serialization findings before source changes. | The assigned checkout contains Auth. Read back global memory `decisions-0c992fb0` through Total Recall and confirmed the correction is already present. The fast gate is plugin compliance. |
+| 2026-12-04T21:49:01Z | Codex | Hardened refresh and write-back diagnostics. Ran five focused specs on the Mac mini with isolated fixtures and checked the project audit. | The first run had 86 passes and one regression assertion that selected an older ledger entry. With that assertion corrected, all 87 tests passed, exit 0. Removed the run fixtures. `check-audit.mjs` accepted `AUTH_CARD` and exited 1 for pre-existing sections missing from `AUTH_PASSWORD_MIGRATION` and `AUTH_SIGN_IN_RUNBOOK`. The fast runner initially exited 3 because a live Core gate held the shared lock. |
+| 2026-12-04T21:50:52Z | Codex | Confirmed the refresh-trigger source lines at the pinned Codex revision, reran the fast gate, and checked the working diff. | `git diff --check` passed. The fast gate exited 3 again while Core's test process held the shared lock. The full suite, Cloudroom parity, joint release, and live mesh checks remain open. Changes remain in the assigned Auth checkout for the landing harness. |
