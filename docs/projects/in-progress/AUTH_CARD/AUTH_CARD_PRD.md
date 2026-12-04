@@ -115,3 +115,12 @@ C7 callers receive `req.auth.device_id` for a verified active device key. Client
 ## Research removal for Total Recall 3.52.21
 
 Remove the integration Research module and the legacy Research adapters from the Auth package for the 3.52.21 bundle. Keep credential and device operations available.
+
+## AU-CODEX-01 — Codex ChatGPT login from mesh Auth
+
+- The mesh leader's store holds the ChatGPT-mode Codex `auth.json` as one secret, `codex_auth_json`. Every node granted that key gets it in each Codex home Auth manages. That is `CODEX_HOME` (default `~/.codex`), plus any extra homes registered on the node, such as `/home/cloudroom-agent/.codex` on the cloud node.
+- Each sync writes the store's copy to a home (file storage, mode 0600, atomic replace) when the home holds no login, or when the store's `last_refresh` is later for the same `tokens.account_id`. A different account, an API-key login, a keyring-configured Codex or an unparseable file is left alone and reported.
+- When a home's copy is newer for the same account, because Codex refreshed there, the node sends it to the leader. The leader accepts only a strictly newer copy for the same account. The node then syncs again so every home converges.
+- The leader refreshes the stored login itself when the access token expires within 3 days, or when `last_refresh` is older than 5 days and `exp` cannot be read. It uses the same refresh grant as Codex. Nodes never reach Codex's 5-minute refresh window, so they never refresh concurrently from stale copies.
+- `auth secret codex-login status [--nodes]` shows this home, or every mesh node, by fingerprint, account fingerprint, `last_refresh` and expiry. `adopt [--yes]` saves this machine's login as the mesh copy (plan unless `--yes`). `accept` is the leader-side write. `refresh [--force]` runs the leader's refresh. `homes list|add|remove` manages the extra homes. `auth agent codex-login` is the same command under `auth agent`.
+- No token value is ever printed, logged or audited, only SHA-256 fingerprints.

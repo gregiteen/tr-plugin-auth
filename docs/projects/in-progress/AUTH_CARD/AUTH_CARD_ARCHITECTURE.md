@@ -117,3 +117,9 @@ Project the device ID from the current access-key record onto `req.auth` after c
 ## Research removal for Total Recall 3.52.21
 
 Auth no longer loads background Research from the Core host. Remove the manifest entry and the retired adapters at their source so the bundled projection omits them.
+
+## AU-CODEX-01 — Codex login projection
+
+`src/codex-login.mjs` (pure, injectable fs/fetch/clock) parses auth.json (`mode`, `account`, `last_refresh`, access-token `exp`), reads and atomically writes `<home>/auth.json` (0600, directory 0700, ownership copied from the home directory when Auth runs as root for another account), reads `cli_auth_credentials_store` from `<home>/config.toml`, decides per home (`projectCodexHome`: `written`/`current`/`node-newer`/`diverged`/`keyring`), compares two copies (`compareCodexLogins`), decides when the leader refreshes (`leaderRefreshDue`), and performs the refresh grant (`refreshCodexAuth`), keeping every other field of the file.
+
+`src/secrets-sync.mjs` wires it into `projectLogins` after `gh`: for each managed home, project; a `node-newer` home is written back through `sendCodexLoginToLeader` (leader: `acceptCodexLogin` in its own store; follower: `total-recall auth secret codex-login accept` on the leader over `execMeshCommand` with the file on stdin, then `syncGrantedSecrets`, then project again). The leader runs `refreshStoredCodexLogin` in `syncLoop` (cheap no-op unless due). Per-home state is kept as fingerprints in `meta.login_projections.codex[<home>]`; extra homes in `meta.codex_homes`. `src/cli-codex-login.mjs` renders the commands; `cli-secret.mjs` routes `codex-login`, and `cli.mjs` routes `auth agent codex-login` to it. Grants use the mesh plugin's `mesh grants add --node <n> codex_auth_json`.

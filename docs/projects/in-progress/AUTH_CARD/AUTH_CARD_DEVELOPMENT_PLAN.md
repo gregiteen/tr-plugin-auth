@@ -108,3 +108,12 @@ G2-A: Add method + disposable injected-store tests for valid/invalid bcrypt, wro
 ## Research removal for Total Recall 3.52.21
 
 Remove the retired Auth files and manifest entry, bump the matching package and manifest versions, run the configured Auth checks, and verify the exact Core projection and package inventory.
+
+## AU-CODEX-01 — Codex login projection
+
+1. Docs first (this entry, audit, PRD, architecture, tracker).
+2. `src/codex-login.mjs` + `test/codex-login.spec.mjs`: parse, compare, home projection decisions, atomic 0600 write, keyring refusal, leader refresh trigger, refresh grant with an injected fetch, no token text in any result or error.
+3. `secrets-sync.mjs`: codex projection in `projectLogins`, write-back, `acceptCodexLogin`, `adoptCodexLogin`, `refreshStoredCodexLogin`, `codexLoginStatus`, homes; `test/codex-login-sync.spec.mjs` against the real encrypted store.
+4. CLI `auth secret codex-login …` and `auth agent codex-login …`; manifest/help text; version bump.
+5. Focused specs and `npm test` on the Mac mini in the background; read logs and exit status.
+6. Release and live steps (owned by the landing harness and the operator's release pass): install on every node, `daemon ensure --restart`, `codex-login adopt --yes` on the Mac mini, `mesh grants add` for every node, register `/home/cloudroom-agent/.codex` on the cloud node, verify with `codex-login status --nodes` and `codex login status` per account.

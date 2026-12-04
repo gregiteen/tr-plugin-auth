@@ -170,3 +170,39 @@ Disposition: preserve the observed boundary and publish it alongside the runnabl
 ## Research removal for Total Recall 3.52.21
 
 The shipped Auth manifest declares `secret-integration-research`. Its queue and gate shims load paths that Core 3.52.21 removes. The operator's Research removal applies to this dormant feature in the package as well as to Core's public interfaces.
+
+## AU-CODEX-01 — Codex ChatGPT login is not owned by mesh Auth (2026-12-04)
+
+Greg, 2026-12-04: "Cloudroom must be identical to the Mac mini, and the mesh owns Auth and all secrets. Every mesh node gets every credential and the Codex ChatGPT login from mesh Auth", including the `cloudroom-agent` account on the cloud node 100.64.0.1. An agent, not Greg, wrote the claim that Cloudroom holds no credentials. That claim is wrong.
+
+Findings in this checkout (Auth 1.3.10, `1cdf022`):
+
+- Auth projects exactly one tool login: `gh` from `github_token` (`src/login-projections.mjs` `projectGithubLogin`, driven by `src/secrets-sync.mjs` `projectLogins` inside `syncLoop`). Nothing reads, stores or writes `CODEX_HOME/auth.json`. Each node's Codex login was made by hand, and a node without one cannot run Codex jobs.
+- On the Mac mini, `~/.codex/auth.json` has `auth_mode: chatgpt` and the fields `tokens.{id_token, access_token, refresh_token, account_id, login_owner_id, oauth_provenance.{issuer, client_id}}` and `last_refresh`. The access token's JWT lifetime is 10 days (`iat` 2026-11-26T07:52Z, `exp` 2026-12-06T07:52Z), and `last_refresh` matches `iat`. Only key names and timestamps were read, never values.
+- The `gh` model carries over: a store copy reaches each follower through the grant sync, and a follower that writes its own newer copy must send it to the leader, as `adoptGithubLogin` does, because the next sync overwrites a follower's own key (AU-B04).
+
+### Codex refresh behavior (verified against source, not only the docs)
+
+The brief quotes the docs as saying "refresh at about 8 days". The source is more specific. openai/codex `codex-rs/login/src/auth/manager.rs` at `0f5e7be1a72a27341597f4ddf71ed90983e11093` (2026-12-02; the brief's `core/src/auth.rs` path no longer exists):
+
+- Lines 245–246: `TOKEN_REFRESH_INTERVAL: i64 = 8` (days) and `CHATGPT_ACCESS_TOKEN_REFRESH_WINDOW_MINUTES: i64 = 5`.
+- Lines 3740–3758 (`proactive_refresh_reason`): when the access token's JWT `exp` parses, Codex refreshes only when `exp <= now + 5 minutes` (`ProactiveExpiry`). The 8-day `last_refresh` rule (`Scheduled`) applies only when `exp` cannot be parsed. With today's 10-day tokens, a node refreshes about 10 days after the last refresh, not 8.
+- Lines 3559–3605 (`refresh_token_with_reason`): before it refreshes, Codex re-reads storage and skips the refresh when the stored auth changed (`ReloadedChanged`). It refuses to refresh when the account ID differs. So a copy written to disk ahead of the threshold prevents a node refresh.
+- Lines 1773–1817 (`persist_tokens`): Codex writes under `lock_for_write`, requires that the on-disk refresh and access tokens still equal the ones it refreshed, sets `last_refresh = now`, and writes with `compare_and_save`.
+- Lines 1821–1900: the refresh is a JSON `refresh_token` grant with a 45 s timeout. `refresh_token_reused` → `Exhausted`, `refresh_token_expired` → `Expired`, `refresh_token_invalidated` → `Revoked`. A 401, any classified reason, or a 400 `invalid_grant` is permanent and is cached against that auth snapshot. A refresh from a stale copy therefore signs that node out ("refresh token was already used"). This matches the official guidance in learn.chatgpt.com docs/auth.md and docs/auth/ci-cd-auth.md: share auth.json only with serialized writes and written-back refreshes.
+
+Consequences for the design:
+
+1. The leader must refresh the stored login while the access token still has days to live (trigger: `exp` within 3 days, or `last_refresh` older than 5 days when `exp` is unreadable). Nodes then always hold a token that is far from Codex's 5-minute window and never refresh on their own.
+2. "Newer" means a later `last_refresh` for the same `tokens.account_id`. Equal `last_refresh` with different content is a divergence. A different account or an API-key login is never overwritten.
+3. A node whose Codex refreshed anyway (for example, a 401 recovery) holds the only live refresh token. It must be sent to the leader before the next sync, or the sync would bring back the used one. The leader accepts it only when it is newer for the same account, which serializes writes.
+4. Codex must use file storage (`cli_auth_credentials_store = "file"`, the default); a keyring-configured node is reported, not written.
+
+Refresh protocol at the same commit:
+
+- Endpoint (`refresh_token_endpoint`, `manager.rs` 1919–1925): `CODEX_REFRESH_TOKEN_URL_OVERRIDE`, if set. Otherwise `{tokens.oauth_provenance.issuer}/oauth/token`, falling back to `https://auth.openai.com/oauth/token` (254).
+- Client ID: `oauth_provenance.client_id`, otherwise `app_EMoamEEZ73f0CkXaXp7hrann` (1910).
+- Request body: JSON `{grant_type: "refresh_token", client_id, refresh_token, refresh_reason}` (`oauth/client.rs` 97–135), with a 45 s timeout.
+- Response: `RefreshResponse` has `id_token`, `access_token` and `refresh_token`, each optional (1902–1907). A missing field keeps its old value, and `last_refresh` is set to now. `id_token` stays a raw JWT string in the file.
+- Storage (`auth/storage.rs`): writes go to a `.auth-*` temp file (0600), then `sync_all`, then `rename`. Commits take the cross-process `auth.json.lock`/`auth.lock`. `compare_and_save` re-reads the file and fails with "Credentials changed before refresh commit" when the content moved. If Auth replaces the file while Codex is refreshing, Codex's commit fails and Auth's copy stays. Codex does not overwrite it. The storage mode is File by default. The other modes are Keyring, Auto and Ephemeral.
+- There is no `codex login` subcommand that forces a refresh. The app-server exposes one only as `GetAccountParams.refreshToken`. The leader therefore performs the same refresh grant itself and writes the result back with the same field rules.
