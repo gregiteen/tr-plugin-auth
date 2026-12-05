@@ -1,124 +1,44 @@
 ---
-type: Auth Plugin Architecture  
 title: Auth Plugin Architecture
-description: Overview of the authentication plugin architecture, including core components and workflows for handling authentication mechanisms like OAuth and WebAuthn.
-tags: [authentication, security, plugin]
-sources:
-  - id: openwiki-source-0990335ba4d04b0f27dc847b
-    resource: repo://src/agent-login.mjs
-  - id: openwiki-source-f25339a803fdc4e4056b5163
-    resource: repo://src/google-oauth.mjs
-  - id: openwiki-source-d20d5bea85ff53ccadbce1a5
-    resource: repo://src/server-auth.mjs
-generated: { by: "openwiki/0.7.3", at: "2026-11-10T20:01:08.239Z" }
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-12T21:41:09.185Z
+description: Components of the Auth & Secrets plugin (plugin id auth, version 1.3.11): encrypted store, Google OAuth, passkeys, agent login, access keys, devices and mesh sync.
+type: architecture
+tags: [authentication, security, plugin, secrets]
 ---
 
-## Overview
+# Auth Plugin Architecture
 
-The auth plugin provides authentication capabilities for the system, supporting mechanisms like Google OAuth and WebAuthn passkeys. It handles user authentication flows, token management, and secure credential storage.
+Auth & Secrets (`id: auth`, version 1.3.11 in [plugin.json](../../plugin.json)) owns encrypted credentials, repository bindings, dashboard sign-in and access across brains and machines. Its CLI is `total-recall auth <subcommand>` ([cli.mjs](../../cli.mjs)); subcommands declared in the manifest: `status`, `audit`, `rotate`, `passkey`, `google`, `probe`, `session`, `agent`, `secret` (host timeout 600000 ms), `password`, `key`.
 
-## Core Components
+## Encrypted store
 
-### Google OAuth
+Secrets live in one encrypted store per brain, using AES-256-GCM with a scrypt-derived key (`N=2^16, r=8, p=1`) and an in-process derived-key cache that `TR_SECRETS_KEY_CACHE=0` disables ([src/crypto.mjs](../../src/crypto.mjs)). A plaintext store is refused. The unlock order and typed failures are in [Store Unlock and Typed Failures](../concepts/store-unlock-and-failures.md). Metadata per key (provider, bindings, `bound_origin`, `key_last_valid_at`, rotation settings) is kept next to the values and never contains them ([src/secrets-store.mjs](../../src/secrets-store.mjs)). `bound_origin` must be an explicit http(s) origin without userinfo ([src/credential-origin.mjs](../../src/credential-origin.mjs)).
 
-The Google OAuth component handles authentication via Google accounts. Key functionality includes:
+Configuration values are stored secrets, not process environment variables. The manifest lists `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`, `COLLAB_SESSION_SECRET`, `GOOGLE_REDIRECT_URI` and `GOOGLE_ALLOWED_EMAILS` (all optional) in its `secrets` block.
 
-- Generating OAuth consent URLs and handling the callback flow  
-- Exchanging authorization codes for tokens  
-- Securely storing and managing refresh tokens  
-- Validating Google account emails against an allowlist
+## Google OAuth
 
-Evidence:  
-- [Google OAuth Implementation](repo://src/google-oauth.mjs)
+[src/google-oauth.mjs](../../src/google-oauth.mjs) reads its configuration from the store. It requires a non-empty client id and secret, a `GOOGLE_REDIRECT_URI` that is `https` (or `http` on `localhost`, `127.0.0.1`, `[::1]`) with no userinfo, query or fragment and the path `/auth/google/callback`, a non-empty `GOOGLE_ALLOWED_EMAILS` list of valid addresses, and scopes (`GOOGLE_SCOPES`, default `openid email profile`) that include `openid` and `email`. Account tokens are kept in the encrypted store under `google_oauth_accounts`; lifecycle metadata (status, expiry, scopes, `can_refresh`) goes to `config/google-oauth-metadata.json` with no secret values, and each commit is audited before and after. The sign-in runbook ([docs/AUTH_SIGN_IN_RUNBOOK.md](../../docs/AUTH_SIGN_IN_RUNBOOK.md)) documents the callback requirements: registered exact URI, one-use browser-bound state, S256 PKCE and a verified allowlisted email.
 
-### WebAuthn Passkeys 
+## Passkeys and dashboard sessions
 
-The WebAuthn component manages passkey-based authentication:
+WebAuthn passkeys are handled in [src/webauthn-store.mjs](../../src/webauthn-store.mjs); `total-recall auth passkey` manages them and `auth status` reports their count. Dashboard password and session signing use [src/session-credentials.mjs](../../src/session-credentials.mjs) and [src/server-auth.mjs](../../src/server-auth.mjs); `auth password set --stdin [--force-reset]` sets the dashboard password.
 
-- Registering new passkey credentials  
-- Authenticating using existing passkeys  
-- Storing credentials securely in the secrets vault
+## Agent login
 
-Example registration flow:
-```mermaid
-sequenceDiagram
-    participant User
-    participant Browser
-    participant AuthPlugin
-    participant Authenticator
-    
-    User->>Browser: Initiate passkey registration
-    Browser->>AuthPlugin: Request registration options
-    AuthPlugin->>Browser: Return registration options
-    Browser->>Authenticator: Create new credential
-    Authenticator->>Browser: New credential data
-    Browser->>AuthPlugin: Submit credential data  
-    AuthPlugin->>SecretsStore: Store new credential
-    AuthPlugin->>Browser: Confirm registration success
-```
+[src/agent-login.mjs](../../src/agent-login.mjs) declares one profile, `agy` (Antigravity; consent host `accounts.google.com`), driven through a pty helper (`scripts/agent-login-pty.py`), with a 900000 ms default timeout; it reports `ok` only after the CLI's own login probe passes. Usage: `total-recall auth agent list|login <agent> [--code <code>] [--code-file <path>] [--url-file <path>] [--json]`. Since 1.3.11, `auth agent codex-login …` is also accepted and runs the Codex mesh credential commands ([Codex ChatGPT Login Sync](../workflows/codex-login.md)).
 
-### Agent Login
+## Access keys and devices
 
-The agent login component handles authentication for agent CLIs. It supports:
+Scoped tokens (`tr_…`) are issued by `auth key` and [src/access-keys.mjs](../../src/access-keys.mjs). Paired devices get a key with a fixed scope set and an SSSS record; see [Paired Devices and Device Keys](devices.md).
 
-- Generating consent URLs for OAuth flows  
-- Relaying authorization codes back to the CLI  
-- Running login probes to verify session status
+## Mesh sync and scheduled work
 
-Evidence:  
-- [Agent Login Implementation](repo://src/agent-login.mjs)
+Followers pull granted secrets from the leader and project GitHub and Codex logins: [Secrets Sync Workflow](../workflows/secrets-sync.md), [Codex ChatGPT Login Sync](../workflows/codex-login.md). Nightly key checks, dead-key removal and auto-rotation run as manifest tasks: [Key Health and Scheduled Rotation](../workflows/key-health-and-rotation.md).
 
-## Key Workflows
+## Removed: background Research integration
 
-### OAuth Flow
+Auth no longer has a background Research integration. `src/secret-integration-research.mjs` and its test were deleted, its export `secret-integration-research` was dropped from the manifest, and the thin hooks in `src/fact-seeker.mjs`, `src/research-gate.mjs` and `src/research-queue.mjs` were removed (commit 94c2821).
 
-1. Generate consent URL with random state parameter
-2. Redirect user browser to Google login
-3. Handle OAuth callback with authorization code  
-4. Exchange code for access and refresh tokens
-5. Verify user identity from Google profile
-6. Store tokens securely in encrypted vault
+## Error handling
 
-### Credential Management
-
-All credentials (OAuth tokens, passkeys) are stored securely in the secrets vault:
-
-- Encrypted at rest using AES-256-GCM  
-- Access controlled by permissions policies
-- Lifecycle audited with metadata logging
-
-## Error Handling
-
-The plugin handles common authentication errors:
-
-- Invalid OAuth state parameters
-- Expired or revoked authorization 
-- Unauthorized account access attempts
-- Malformed credential data
-
-Failure modes trigger appropriate user-visible errors while maintaining security boundaries.
-
-## Configuration
-
-The plugin is configured via environment variables:
-
-- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: OAuth credentials  
-- `GOOGLE_REDIRECT_URI`: Callback URL  
-- `GOOGLE_ALLOWED_EMAILS`: List of authorized emails
-- `BRAIN_DIR`: Path to secrets vault directory
-
-Evidence:  
-- [Configuration Handling](repo://cli.mjs)
-
-## Security Considerations
-
-- All tokens and credentials are encrypted at rest
-- State parameters use cryptographically strong random values
-- HTTPS is required for OAuth callbacks
-- Email allowlisting prevents unauthorized account access
-- Fail-secure design defends against credential compromise
-
----
+Failure modes surface explicitly: invalid or missing OAuth configuration throws with the setting to fix; store failures are typed `AuthStoreError`s; device routes answer 4xx for caller errors and a generic 503 `Device operation could not be completed` otherwise, logging only the action name.

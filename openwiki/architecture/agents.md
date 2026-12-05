@@ -1,5 +1,5 @@
 ---
-type: agent-system  
+type: architecture
 title: Agents Architecture
 description: The design and architecture of the agents system that powers interactive capabilities.
 tags: [architecture, agents]
@@ -16,6 +16,8 @@ sources:
 ---
 
 ## Agents Architecture
+
+> Scope note: this page describes the skills library the wiki generator exposes to agents. What this repository's code does for agents is agent CLI sign-in: [src/agent-login.mjs](../../src/agent-login.mjs) (`total-recall auth agent list|login <agent>`, one profile, `agy`) and, since plugin 1.3.11, `total-recall auth agent codex-login …`, which shares the Codex ChatGPT login across the mesh. See [Auth Plugin Architecture](auth-plugin.md) and [Codex ChatGPT Login Sync](../workflows/codex-login.md).
 
 The agents system provides interactive capabilities by combining specialized components and domain knowledge. Key architectural elements include:
 

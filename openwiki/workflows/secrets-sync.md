@@ -1,45 +1,36 @@
 ---
-type: workflow
 title: Secrets Sync Workflow
-description: Detailed workflow for synchronizing secrets across systems, including error handling and recovery.
-tags: [secrets, synchronization, security]
-sources:
-  - id: openwiki-source-5f5b95b3d6a215fa02ceb945
-    resource: repo://.env.example
-  - id: openwiki-source-a7d8a093a1582fb9424aee28
-    resource: repo://src/secrets-sync.mjs
-generated: { by: "openwiki/0.7.3", at: "2026-11-07T06:30:41.267Z" }
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-10T20:31:28.724Z
+description: How mesh followers pull granted secrets from the leader's Auth store and project GitHub and Codex logins, as implemented in src/secrets-sync.mjs.
+type: guide
+tags: [secrets, synchronization, mesh, grants]
 ---
 
-## Overview
+# Secrets Sync Workflow
 
-The Secrets Sync Workflow is responsible for securely synchronizing secrets across various systems within the infrastructure. This ensures that sensitive information such as API keys, passwords, and certificates are consistently available and up-to-date across all necessary components.
+Source: [src/secrets-sync.mjs](../../src/secrets-sync.mjs), [src/mesh-secrets.mjs](../../src/mesh-secrets.mjs), tests [test/secrets-sync.spec.mjs](../../test/secrets-sync.spec.mjs) and [test/secrets-sync-grants.spec.mjs](../../test/secrets-sync-grants.spec.mjs).
 
-### Key Responsibilities
+## Mode
 
-- **Secret Distribution**: Ensuring secrets are propagated to all designated systems.
-- **Consistency Maintenance**: Keeping secrets consistent across all systems.
-- **Error Handling**: Managing and recovering from synchronization failures.
-- **Security**: Maintaining the confidentiality and integrity of secrets during transfer.
+`secretsSyncMode()` accepts only `mesh-identity`; any other `TR_SECRETS_SYNC_MODE` throws "Only explicit mesh identity grants are supported" (`src/secrets-sync.mjs:55`).
 
-## Workflow Steps
+## Grant-based pull (`syncGrantedSecrets`)
 
-1. **Secret Extraction**: Retrieve secrets from a central secrets manager.
-2. **Secret Transfer**: Securely transfer secrets to target systems.
-3. **Verification**: Confirm successful secret updates on each system.
-4. **Error Recovery**: Handle and resolve any synchronization errors.
-5. **Audit Logging**: Log all synchronization activities for audit purposes.
+1. The leader URL is built with `meshUrl`, which rejects any IP outside the Tailscale CGNAT range (`100.64.0.0/10`) and uses the leader's own port (fallback `TR_SERVER_PORT`, then `PORT`, then 3000). Route: `/api/secrets/mesh`.
+2. `GET <base>` lists the keys this machine may read (10 s timeout). An unreachable leader fails with the address and cause and changes nothing.
+3. Each granted key is fetched from `<base>/<key>`, 8 at a time (`FETCH_CONCURRENCY`).
+4. Values are merged into this node's own encrypted store; the node keeps its own master password. The store is never replaced wholesale.
+5. Revocation: only keys this sync created (tracked in the store metadata `mesh_synced`) are removed when no longer granted. A key the node held before it was granted is never deleted. Removal happens only after a successful list.
+6. The store records `mesh_granted` and `mesh_synced` and audits `mesh_grant_sync` (actor `mesh-sync`).
 
-## Related Pages
+## Login projection (`projectLogins`)
 
-<!-- openwiki: broken internal link [../architecture/secrets-management.md] file "../architecture/secrets-management.md" does not exist. Fix the href or restore the target, then delete this comment. -->
-- [Secrets Management](../architecture/secrets-management.md)
-- [Quickstart Guide](../quickstart.md)
+After each sync, `syncLoop()` calls `projectLogins()` even if the leader was unreachable, so the last synced token stays signed in. It does two things:
 
-## Source Files
+- **GitHub:** `projectGithubLogin` signs `gh` in from `github_token` (or `GITHUB_TOKEN`). The result is kept in store metadata `login_projections.gh`. When a rotated token replaces a machine's own `gh` login, or `gh` differs and the sync leaves it alone, Auth audits `login_projection` / `login_projection_kept` and sends one operator alert per token through `total-recall alerts send` (`--channels os --severity info --source auth`). Operator commands: `auth secret gh-login status|adopt|use-store` (see [src/cli-secret.mjs](../../src/cli-secret.mjs), [src/login-projections.mjs](../../src/login-projections.mjs)). `adopt` plans unless `--yes`, refuses a different GitHub account, and with `--revoke-old` ends the previous token only after the leader's `gh` uses the new one.
+- **Codex:** `projectCodexLogins` writes `codex_auth_json` into each Codex home; a failure is logged and returned as `{ error }` without stopping GitHub projection. See [Codex ChatGPT Login Sync](codex-login.md).
 
-- [Secrets Sync Implementation](../../src/secrets-sync.mjs)
-- [Secrets Sync Tests](../../test/secrets-sync.spec.mjs)
+## Leader-only helpers
+
+`getSecretsChecksum()` hashes the encrypted store file (null if missing). Writes that must reach other nodes go to the leader: a follower cannot keep its own copy because the next grant sync would overwrite it.
+
+Related: [Key Health and Scheduled Rotation](key-health-and-rotation.md), [Auth Plugin Architecture](../architecture/auth-plugin.md).
