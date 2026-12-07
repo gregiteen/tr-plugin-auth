@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseDocument } from '@gregiteen/ssss-cli/frontmatter';
+import cookieParser from 'cookie-parser';
 import express from 'express';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import request from 'supertest';
@@ -16,6 +17,7 @@ const device = { name: 'Office phone', kind: 'phone', platform: 'iOS' };
 let client;
 let cookie;
 let keys;
+let signDashboardSession;
 
 beforeAll(async () => {
   vi.stubEnv('TR_SECRETS_PASSWORD', randomBytes(32).toString('hex'));
@@ -23,8 +25,10 @@ beforeAll(async () => {
   saveSecretsSync(brainDir, { SESSION_SECRET: randomBytes(32).toString('hex') });
   const { createMemoryApp } = await import('total-recall-brain/src/server/memory-app.mjs');
   const { requireAuth, signSessionToken } = await import('total-recall-brain/src/server/auth.mjs');
-  const app = express();
+  signDashboardSession = signSessionToken;
+  const app = express().use(cookieParser());
   app.get('/fixture/device-identity', requireAuth, (req, res) => res.json({ device_id: req.auth.device_id }));
+  app.get('/fixture/profile-identity', requireAuth, (req, res) => res.json({ principal: req.auth.profile_principal }));
   app.use(createMemoryApp());
   client = request(app);
   cookie = 'session=' + signSessionToken({ user: 'fixture' }, { ttlSeconds: 3_600 });
@@ -39,6 +43,27 @@ const claim = (code, label = device) => client.post('/api/devices/pair/claim').s
 const bearer = key => 'Bearer ' + key;
 const deviceFile = id => path.join(brainDir, 'memory-vault', 'system', 'devices', id + '.md');
 const readDevice = id => parseDocument(fs.readFileSync(deviceFile(id), 'utf8')).data;
+
+it('binds a new pairing to its verified account and ignores the claimant’s account fields', async () => {
+  const session = claims => 'session=' + signDashboardSession(claims, { ttlSeconds: 3_600 });
+  const local = session({ user: 'admin' });
+  const google = session({ user: 'admin', auth_type: 'google_oauth2', google_sub: 'test-provider-subject' });
+  const identity = '/fixture/profile-identity';
+  await client.get(identity).set('Cookie', local).expect(200, { principal: 'local:dashboard' });
+  const remote = await client.get(identity).set('Cookie', google).expect(200);
+  expect(remote.body.principal).toMatch(/^google:[a-f0-9]{64}$/);
+  const started = await client.post('/api/devices/pair/start').set('Cookie', local).expect(200);
+  const enrolled = await client.post('/api/devices/pair/claim').send({
+    code: started.body.code, device, profile_principal: remote.body.principal,
+  }).expect(201);
+  expect(enrolled.body.scopes).toContain('home-layout:write');
+  expect(enrolled.body.scopes).not.toContain('config:write');
+  await client.get(identity).set('Authorization', bearer(enrolled.body.key)).expect(200, { principal: 'local:dashboard' });
+  const unrelatedKey = keys.issueKey('Unbound profile scope', { scopes: ['home-layout:write'] });
+  await client.get(identity).set('Authorization', bearer(unrelatedKey.token)).expect(200, {});
+  const revoked = readDevice(enrolled.body.device_id);
+  expect(revoked.profile_principal).toBe('local:dashboard');
+}, 45_000);
 
 async function pair(label = device) {
   const started = await start();

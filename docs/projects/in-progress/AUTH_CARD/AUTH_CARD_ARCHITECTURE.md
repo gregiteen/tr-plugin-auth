@@ -117,3 +117,8 @@ Project the device ID from the current access-key record onto `req.auth` after c
 ## Research removal for Total Recall 3.52.21
 
 Auth no longer loads background Research from the Core host. Remove the manifest entry and the retired adapters at their source so the bundled projection omits them.
+
+
+## Mesh Home profile layout
+
+Derive a namespaced principal only from verified dashboard session claims. Persist it in the protected device pairing and record paths. Grant a profile-only layout scope to new device credentials. Leave legacy devices without a principal until authenticated pairing establishes one.

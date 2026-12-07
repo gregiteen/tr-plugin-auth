@@ -1,45 +1,23 @@
 ---
-type: workflow
-title: Secrets Sync Workflow
-description: Detailed workflow for synchronizing secrets across systems, including error handling and recovery.
-tags: [secrets, synchronization, security]
-sources:
-  - id: openwiki-source-5f5b95b3d6a215fa02ceb945
-    resource: repo://.env.example
-  - id: openwiki-source-a7d8a093a1582fb9424aee28
-    resource: repo://src/secrets-sync.mjs
-generated: { by: "openwiki/0.7.3", at: "2026-11-07T06:30:41.267Z" }
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-10T20:31:28.724Z
+title: Secrets sync
+description: Explain how Auth distributes individual secrets by mesh grant and projects tool logins on each node.
+type: guide
+tags: [auth, secrets, mesh, synchronization]
 ---
 
-## Overview
+# Secrets sync
 
-The Secrets Sync Workflow is responsible for securely synchronizing secrets across various systems within the infrastructure. This ensures that sensitive information such as API keys, passwords, and certificates are consistently available and up-to-date across all necessary components.
+`TR_SECRETS_SYNC_MODE` accepts `mesh-identity`, which is also the default. A follower uses the leader's reported port when available. The fallback is `TR_SERVER_PORT`, `PORT` or `3000`, and the sync checks that the leader address is in the Tailscale CGNAT range. The leader authorizes the peer from the transport's mesh identity. Membership alone does not grant secret access. [Sync implementation](../../src/secrets-sync.mjs) · [Identity middleware](../../src/mesh-secrets.mjs) · [Routes](../../src/routes/secrets.mjs)
 
-### Key Responsibilities
+1. `GET /api/secrets/mesh` returns only names the peer may read. A `repo:<name>` grant expands to credentials whose metadata lists that repository in `repos`.
+2. `GET /api/secrets/mesh/:key` checks the grant again and returns that key's value as JSON. Sync uses HTTP over the mesh, an individual request timeout of 10 seconds and up to eight simultaneous value requests.
+3. After the list and every read succeed, the follower merges values into its encrypted store using its own master password. An unavailable leader or failed value fetch leaves the store in place.
+4. A successful sync removes missing grants only for keys tracked in `mesh_synced` because sync created them. Pre-existing local keys are not deleted when a grant disappears. `mesh_granted` records the keys in the successful fetch.
 
-- **Secret Distribution**: Ensuring secrets are propagated to all designated systems.
-- **Consistency Maintenance**: Keeping secrets consistent across all systems.
-- **Error Handling**: Managing and recovering from synchronization failures.
-- **Security**: Maintaining the confidentiality and integrity of secrets during transfer.
+[Grant handlers](../../src/mesh-secrets.mjs) · [Sync and audit](../../src/secrets-sync.mjs) · [Grant regressions](../../test/secrets-sync-grants.spec.mjs)
 
-## Workflow Steps
+## Local login projection
 
-1. **Secret Extraction**: Retrieve secrets from a central secrets manager.
-2. **Secret Transfer**: Securely transfer secrets to target systems.
-3. **Verification**: Confirm successful secret updates on each system.
-4. **Error Recovery**: Handle and resolve any synchronization errors.
-5. **Audit Logging**: Log all synchronization activities for audit purposes.
+The sync loop runs tool projection after the follower's grant sync attempt, including when the leader cannot be reached. The GitHub projection uses `github_token` or `GITHUB_TOKEN`, compares the stored and native login, and can preserve a different local login. Use `total-recall auth secret gh-login status` for comparison. Codex uses `codex_auth_json` and a separate [login workflow](codex-login.md) for comparing and refreshing ChatGPT logins. [Projection and sync loop](../../src/secrets-sync.mjs) · [GitHub projection](../../src/login-projections.mjs) · [Secrets CLI](../../src/cli-secret.mjs)
 
-## Related Pages
-
-<!-- openwiki: broken internal link [../architecture/secrets-management.md] file "../architecture/secrets-management.md" does not exist. Fix the href or restore the target, then delete this comment. -->
-- [Secrets Management](../architecture/secrets-management.md)
-- [Quickstart Guide](../quickstart.md)
-
-## Source Files
-
-- [Secrets Sync Implementation](../../src/secrets-sync.mjs)
-- [Secrets Sync Tests](../../test/secrets-sync.spec.mjs)
+See [encrypted credential storage](../architecture/secrets-management.md) for the local store and [provider key health](key-health.md) for maintenance of leader-owned and follower-owned keys.

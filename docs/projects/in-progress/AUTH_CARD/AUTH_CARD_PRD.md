@@ -115,3 +115,8 @@ C7 callers receive `req.auth.device_id` for a verified active device key. Client
 ## Research removal for Total Recall 3.52.21
 
 Remove the integration Research module and the legacy Research adapters from the Auth package for the 3.52.21 bundle. Keep credential and device operations available.
+
+
+## Mesh Home profile layout
+
+MH-PROFILE. Expose a verified account principal for profile preferences. Preserve existing sessions and devices. Bind new pairings to their verified account through the existing pairing authorization.

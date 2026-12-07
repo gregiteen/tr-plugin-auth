@@ -80,6 +80,10 @@ Goal: document the local workflow and capture evidence for the supported path.
 
 - 2026-11-21 — `total-recall auth --help`. Installed command help only; exit 0.
 
+### Mesh Home profile layout
+
+- [ ] MH-PROFILE. Verify revisioned Edit, Save and Cancel with local-account profile isolation and a reload of the real Home.
+
 ## Action Log
 
 | Timestamp | Actor | Action | Outcome | Evidence |
@@ -177,3 +181,4 @@ Goal: document the local workflow and capture evidence for the supported path.
 | 2026-12-02T01:14Z | Codex | Joined the final `npm test` process in the Mac mini checkout and checked the branch for handoff. | Exit 0. Node passed 43 tests. Vitest passed 354 tests across 41 files, including 8 device regressions. Source and documentation are ready for the Metaharness commit on `meta-harness/route-mx5ev1fr-1-codex`. |
 | 2026-12-03T22:24Z | Codex | Audited the published surfaces before removing the Auth Research compatibility module. | Core no longer has the queue modules that the Auth shims import. Remove the module and shims at the source, then test and publish the matching release. | Auth owner `4dd5c0e`, staged Core `f0e9493b`, `plugin.json` and the npm pack list. |
 - 2026-12-04T05:20Z — Claude (Fable 5.2), Mac mini, direct at Greg's instruction ("auth should never be unavailable either"). AU-CARRIER-LOAD. Finding: Metaharness orchestrate jobs failed with "Decision selection request failed (auth_unavailable)" about 18 seconds after start while the mini ran at load 75 to 95 after a reboot. `secretsPassword()` read the Keychain through `/usr/bin/security` (10 s timeout) and the LaunchAgent through `/usr/bin/plutil` (5 s timeout); a helper that timed out read as "no password", the store reported "Unlock auth", and Decision reported `auth_unavailable`. The same lookups succeed in 0.6 s on an idle shell. Fix: `readTrLaunchAgentPassword` reads an XML plist in process (`xmlLaunchAgentPassword`, EnvironmentVariables dict only) and retries `plutil` only when it never answered; `readKeychainPassword` retries a helper that never answered and treats a real answer as final; `secretsPassword` asks the Keychain again with longer waits only when no file carrier answered. Carrier order and the owner-only checks are unchanged. Verification: `npx vitest run` on secrets-password, secrets-keychain, secrets-carriers, secrets-rekey-keychain, secrets-store: 48 of 48 passed. Not done: full `npm test`; release and install on the other machines. Open: `tr-plugin-decision` still hides the underlying cause behind the `auth_unavailable` code.
+| 2026-12-04T08:02:50Z | Codex via Metaharness | Recorded the profile layout baseline and implementation plan. | Candidate verification, review and authorized activation pending. | MH-PROFILE |

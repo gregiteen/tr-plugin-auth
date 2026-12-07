@@ -1,4 +1,12 @@
-# Files
+---
+title: Auth architecture
+description: Find the Auth plugin's sign-in boundaries, agent integration, and store contracts.
+type: overview
+tags: [auth, architecture]
+---
 
-- [Agents Architecture](agents.md) - The design and architecture of the agents system that powers interactive capabilities.
-- [Auth Plugin Architecture](auth-plugin.md) - Overview of the authentication plugin architecture, including core components and workflows for handling authentication mechanisms like OAuth and WebAuthn.
+# Auth architecture
+
+- [Auth plugin](auth-plugin.md) — Host entry points, dashboard sessions, Google OAuth and WebAuthn.
+- [Agent sign-in](agents.md) — Native agent CLI bridge and login projection.
+- [Encrypted credential store](secrets-management.md) — Store selection, password carriers and typed failures.

@@ -170,3 +170,8 @@ Disposition: preserve the observed boundary and publish it alongside the runnabl
 ## Research removal for Total Recall 3.52.21
 
 The shipped Auth manifest declares `secret-integration-research`. Its queue and gate shims load paths that Core 3.52.21 removes. The operator's Research removal applies to this dormant feature in the package as well as to Core's public interfaces.
+
+
+## Mesh Home profile layout
+
+Dashboard verification discards signed local account and Google subject claims. The device pairing code currently carries no verified owner identity. Existing paired records cannot prove which account created them.

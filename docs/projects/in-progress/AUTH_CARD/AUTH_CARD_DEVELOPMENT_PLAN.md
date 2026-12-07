@@ -108,3 +108,8 @@ G2-A: Add method + disposable injected-store tests for valid/invalid bcrypt, wro
 ## Research removal for Total Recall 3.52.21
 
 Remove the retired Auth files and manifest entry, bump the matching package and manifest versions, run the configured Auth checks, and verify the exact Core projection and package inventory.
+
+
+## Mesh Home profile layout
+
+Exercise local and Google dashboard sessions and paired token provenance. Verify legacy devices and standard access tokens retain their existing authorization. Leave activation pending.
