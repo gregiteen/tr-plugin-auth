@@ -244,7 +244,8 @@
       "runtime-credentials": "src/runtime-credentials.mjs",
       "keys-router": "src/routes/keys.mjs",
       "devices-router": "src/routes/devices.mjs",
-      "google-oauth": "src/google-oauth.mjs"
+      "google-oauth": "src/google-oauth.mjs",
+      "profile-grants": "src/profile-grants.mjs"
     },
     "routers": [
       "src/routes/secrets-runtime.mjs"
