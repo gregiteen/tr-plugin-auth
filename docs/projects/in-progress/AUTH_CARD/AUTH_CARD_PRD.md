@@ -120,3 +120,15 @@ Remove the integration Research module and the legacy Research adapters from the
 ## Mesh Home profile layout
 
 MH-PROFILE. Expose a verified account principal for profile preferences. Preserve existing sessions and devices. Bind new pairings to their verified account through the existing pairing authorization.
+
+## Link Agent Wallet integration — 2026-12-12
+
+Auth owns the Link connection lifecycle: least-privilege enrollment, grant visibility without secrets, protected credential storage, refresh, revocation and explicit reauthorization. Payment approval remains separate and Stripe-owned. No financial-insight permissions by default.
+
+## December 12 — Payments owner implementation and verified Link approval boundary
+
+Architecture decision approved by operator: the new dedicated Payments plugin (tr-plugin-payments / PAYMENTS_PLUGIN) owns provider-independent purchase requests, policy, approval orchestration and operational settlement state. Stripe remains provider-specific Link execution owner, Auth retains grants, Accounting retains evidence/books, AI Models requests replenishment, Automations schedules only explicitly approved policy. This supersedes earlier Stripe-owned orchestration language. Link native authorization is verified on Mac mini. Payments request/quote and provider approval foundation implemented; no merchant checkout execution, live charge, accounting posting or automatic recharge completed.
+
+## December 12 — Auth-owned Link lifecycle and operator-reviewed Accounting evidence
+
+Auth now owns link-status, link-connect and link-disconnect. The native CLI preserves a connected or pending session, requests payment-only enrollment, projects only safe status and validates pairing URL before returning it. Disconnect verifies local session clearing only; remote revocation requires Link Connections. Stripe delegates grant status to Auth. No native token export, duplicate store, or production logout. Focused 4/4 Link tests passed.

@@ -122,3 +122,15 @@ Auth no longer loads background Research from the Core host. Remove the manifest
 ## Mesh Home profile layout
 
 Derive a namespaced principal only from verified dashboard session claims. Persist it in the protected device pairing and record paths. Grant a profile-only layout scope to new device credentials. Leave legacy devices without a principal until authenticated pairing establishes one.
+
+## Link Agent Wallet integration — 2026-12-12
+
+Production Link adapter must obtain only an authorized customer grant through Auth, not a merchant Stripe key. Native CLI-managed storage is the interim onboarding proof; integration must define secure storage, local executor boundary, refresh, expiry and revocation. Never sync plaintext tokens or card credentials across the mesh.
+
+## December 12 — Payments owner implementation and verified Link approval boundary
+
+Architecture decision approved by operator: the new dedicated Payments plugin (tr-plugin-payments / PAYMENTS_PLUGIN) owns provider-independent purchase requests, policy, approval orchestration and operational settlement state. Stripe remains provider-specific Link execution owner, Auth retains grants, Accounting retains evidence/books, AI Models requests replenishment, Automations schedules only explicitly approved policy. This supersedes earlier Stripe-owned orchestration language. Link native authorization is verified on Mac mini. Payments request/quote and provider approval foundation implemented; no merchant checkout execution, live charge, accounting posting or automatic recharge completed.
+
+## December 12 — Auth-owned Link lifecycle and operator-reviewed Accounting evidence
+
+Auth now owns link-status, link-connect and link-disconnect. The native CLI preserves a connected or pending session, requests payment-only enrollment, projects only safe status and validates pairing URL before returning it. Disconnect verifies local session clearing only; remote revocation requires Link Connections. Stripe delegates grant status to Auth. No native token export, duplicate store, or production logout. Focused 4/4 Link tests passed.

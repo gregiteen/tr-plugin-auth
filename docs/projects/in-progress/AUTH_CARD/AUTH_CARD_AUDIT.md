@@ -175,3 +175,15 @@ The shipped Auth manifest declares `secret-integration-research`. Its queue and 
 ## Mesh Home profile layout
 
 Dashboard verification discards signed local account and Google subject claims. The device pairing code currently carries no verified owner identity. Existing paired records cannot prove which account created them.
+
+## Link Agent Wallet integration — 2026-12-12
+
+Link Agent Wallet uses separate user OAuth authorization at Link; existing Stripe merchant secret keys cannot authenticate it. Official native CLI v1.7.1 is installed on Mac mini and payment-only enrollment has been initiated, but authentication is not yet verified. No credentials or verification codes belong in project documentation. Official references: [Link CLI setup](https://link.com/skill.md), [Link Agent Wallet](https://docs.stripe.com/agentic-commerce/agents/link-agent-wallet), [spend requests](https://docs.stripe.com/agentic-commerce/agents/link-agent-wallet/use-link-wallet-pay-online.md), [OpenRouter support](https://openrouter.ai/support/), [credits API](https://openrouter.ai/docs/api/api-reference/credits/get-credits).
+
+## December 12 — Payments owner implementation and verified Link approval boundary
+
+Architecture decision approved by operator: the new dedicated Payments plugin (tr-plugin-payments / PAYMENTS_PLUGIN) owns provider-independent purchase requests, policy, approval orchestration and operational settlement state. Stripe remains provider-specific Link execution owner, Auth retains grants, Accounting retains evidence/books, AI Models requests replenishment, Automations schedules only explicitly approved policy. This supersedes earlier Stripe-owned orchestration language. Link native authorization is verified on Mac mini. Payments request/quote and provider approval foundation implemented; no merchant checkout execution, live charge, accounting posting or automatic recharge completed.
+
+## December 12 — Auth-owned Link lifecycle and operator-reviewed Accounting evidence
+
+Auth now owns link-status, link-connect and link-disconnect. The native CLI preserves a connected or pending session, requests payment-only enrollment, projects only safe status and validates pairing URL before returning it. Disconnect verifies local session clearing only; remote revocation requires Link Connections. Stripe delegates grant status to Auth. No native token export, duplicate store, or production logout. Focused 4/4 Link tests passed.

@@ -113,3 +113,15 @@ Remove the retired Auth files and manifest entry, bump the matching package and 
 ## Mesh Home profile layout
 
 Exercise local and Google dashboard sessions and paired token provenance. Verify legacy devices and standard access tokens retain their existing authorization. Leave activation pending.
+
+## Link Agent Wallet integration — 2026-12-12
+
+Coordinate Stripe owner adapter; verify current Link auth and required scopes, test grant denial/expiry/revocation/upgrade and secure token handling; enforce redaction, no duplicate enrollment, and no unnecessary data scope. Document migration from CLI-native storage before production enablement.
+
+## December 12 — Payments owner implementation and verified Link approval boundary
+
+Architecture decision approved by operator: the new dedicated Payments plugin (tr-plugin-payments / PAYMENTS_PLUGIN) owns provider-independent purchase requests, policy, approval orchestration and operational settlement state. Stripe remains provider-specific Link execution owner, Auth retains grants, Accounting retains evidence/books, AI Models requests replenishment, Automations schedules only explicitly approved policy. This supersedes earlier Stripe-owned orchestration language. Link native authorization is verified on Mac mini. Payments request/quote and provider approval foundation implemented; no merchant checkout execution, live charge, accounting posting or automatic recharge completed.
+
+## December 12 — Auth-owned Link lifecycle and operator-reviewed Accounting evidence
+
+Auth now owns link-status, link-connect and link-disconnect. The native CLI preserves a connected or pending session, requests payment-only enrollment, projects only safe status and validates pairing URL before returning it. Disconnect verifies local session clearing only; remote revocation requires Link Connections. Stripe delegates grant status to Auth. No native token export, duplicate store, or production logout. Focused 4/4 Link tests passed.
