@@ -196,3 +196,17 @@ Architecture decision approved by operator: the new dedicated Payments plugin (t
 ## December 12 — Auth-owned Link lifecycle and operator-reviewed Accounting evidence
 
 Auth now owns link-status, link-connect and link-disconnect. The native CLI preserves a connected or pending session, requests payment-only enrollment, projects only safe status and validates pairing URL before returning it. Disconnect verifies local session clearing only; remote revocation requires Link Connections. Stripe delegates grant status to Auth. No native token export, duplicate store, or production logout. Focused 4/4 Link tests passed.
+
+
+## Consolidated Open Tasks (Merged 2026-12-13)
+
+> Merged from archived sibling folders in `docs/projects/archived/consolidated-2026-12-13/` to enforce one active project per repository without losing open tasks.
+
+### From `AUTH_PASSWORD_MIGRATION` (2 open)
+- [ ] M-002/M-003. Establish browser-held custody and a supported scoped action contract.
+- [ ] M-004. Verify recovery and request authorization for one low-impact pilot once ready.
+
+### From `AUTH_SIGN_IN_RUNBOOK` (1 open)
+- [ ] Live identity, ACL, credential and service changes require a separately approved target and plan.
+
+| 2026-12-14T04:51:58.779Z | Antigravity | Thoughtfully merged 3 open task(s) from archived sibling project folders into AUTH_CARD | Verified zero open tasks lost during one-project-per-repo consolidation |
