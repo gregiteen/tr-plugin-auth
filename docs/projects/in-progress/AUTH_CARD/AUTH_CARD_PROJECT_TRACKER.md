@@ -210,3 +210,4 @@ Auth now owns link-status, link-connect and link-disconnect. The native CLI pres
 - [ ] Live identity, ACL, credential and service changes require a separately approved target and plan.
 
 | 2026-12-14T04:51:58.779Z | Antigravity | Thoughtfully merged 3 open task(s) from archived sibling project folders into AUTH_CARD | Verified zero open tasks lost during one-project-per-repo consolidation |
+| 2026-12-14T21:14:30Z | Antigravity | Removed `--remove-dead` from the scheduled `secret account-sync` task in `plugin.json` (and updated its intent) so nightly key health checks live-test and alert without auto-deleting stored credentials like `npm_token`. | Verified via `tr-plugin-auth` test suite. |
