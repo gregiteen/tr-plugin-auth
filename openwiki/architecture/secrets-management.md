@@ -30,3 +30,11 @@ The asynchronous native `loadSecrets`, `listSecretsMeta` and `getSecret` calls s
 | `credential_audit` | `auth_audit_busy`, `auth_audit_unavailable` | The audited value read could not acquire the state guard or otherwise could not record the audit |
 
 The code and stage are accompanied by fixed messages suitable for propagation across plugin boundaries. Default reads preserve the empty-store behavior when the encrypted file is absent. [Failure definitions](../../src/store-failure.mjs) · [Gateway](../../src/secrets-gateway.mjs) · [Store API](../../src/secrets-store.mjs)
+
+## Link Agent Wallet integration — 2026-12-12
+
+Planned Link OAuth grant lifecycle: separate from Stripe merchant keys, payment-only by default, protected storage and refresh, revocation and redaction. The native CLI proof is not a completed Auth adapter; do not propagate plaintext Link tokens or card data.
+
+## December 12 — Auth-owned Link lifecycle and operator-reviewed Accounting evidence
+
+Native Link session remains in the official CLI protected store; Auth owns the redacted lifecycle. Commands: total-recall auth link-status --json, total-recall auth link-connect --json, total-recall auth link-disconnect --json. No remote revocation claim; use https://app.link.com/connections for grant management. Do not export payment credentials.
