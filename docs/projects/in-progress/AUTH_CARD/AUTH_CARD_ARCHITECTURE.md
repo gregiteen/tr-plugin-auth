@@ -134,3 +134,11 @@ Architecture decision approved by operator: the new dedicated Payments plugin (t
 ## December 12 — Auth-owned Link lifecycle and operator-reviewed Accounting evidence
 
 Auth now owns link-status, link-connect and link-disconnect. The native CLI preserves a connected or pending session, requests payment-only enrollment, projects only safe status and validates pairing URL before returning it. Disconnect verifies local session clearing only; remote revocation requires Link Connections. Stripe delegates grant status to Auth. No native token export, duplicate store, or production logout. Focused 4/4 Link tests passed.
+
+## FC-02 — external post-quantum event signer prototype (2026-12-15)
+
+Auth-owned runtime module ssss-event-signer exposes an experimental trusted-host factory with publicKey/keyId/signBytes only. It opens Auth encrypted custody internally and appends a digest-only issuance record using the separate audit key directly in a strict SSSS store, rather than generic getSecret audit. Capability marker externalEventSigningVersion=1 prevents downgrade. Explicit workspace scope and caller authorization are mandatory. This is not a sandbox, network service, or a replacement for Auth generic audit; owner-only file access is assumed.
+
+### FC-02 — signer audit witness contract
+
+Required witness.read() -> checkpoint or explicit null genesis; witness.advance({previous,next}) -> true only after durable atomic CAS. Separate local issuance.lock spans verification, append and witness acknowledgement. No local witness fallback; no distributed lock or production service implemented. Key rotation must coordinate with issuance transaction.

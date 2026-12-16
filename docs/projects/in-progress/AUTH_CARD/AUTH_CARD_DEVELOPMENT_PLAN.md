@@ -125,3 +125,11 @@ Architecture decision approved by operator: the new dedicated Payments plugin (t
 ## December 12 — Auth-owned Link lifecycle and operator-reviewed Accounting evidence
 
 Auth now owns link-status, link-connect and link-disconnect. The native CLI preserves a connected or pending session, requests payment-only enrollment, projects only safe status and validates pairing URL before returning it. Disconnect verifies local session clearing only; remote revocation requires Link Connections. Stripe delegates grant status to Auth. No native token export, duplicate store, or production logout. Focused 4/4 Link tests passed.
+
+## FC-02 — external post-quantum event signer prototype (2026-12-15)
+
+Prototype implemented and exercised on synthetic candidate source. Retain permanent tests with compatible dependency; older installed runtime tests refusal. Next: independent checkpoint and rollback detection, cross-process audit serialization and bounded authenticated worker IPC; separate event authorization from signing service, integrate Total Recall consumers, rotate keys and validate recovery before live enablement. No production credentials or release changes.
+
+### FC-02 — signer audit witness contract
+
+Complete durable independent witness, authenticated worker IPC, restart/partition/crash tests, operator-reviewed suffix recovery and key lifecycle. Candidate test retained and older installed runtime refusal verified. Publish compatible SSSS dependency first; keep production strict activation separate.

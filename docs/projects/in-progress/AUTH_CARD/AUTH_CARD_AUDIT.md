@@ -187,3 +187,11 @@ Architecture decision approved by operator: the new dedicated Payments plugin (t
 ## December 12 — Auth-owned Link lifecycle and operator-reviewed Accounting evidence
 
 Auth now owns link-status, link-connect and link-disconnect. The native CLI preserves a connected or pending session, requests payment-only enrollment, projects only safe status and validates pairing URL before returning it. Disconnect verifies local session clearing only; remote revocation requires Link Connections. Stripe delegates grant status to Auth. No native token export, duplicate store, or production logout. Focused 4/4 Link tests passed.
+
+## FC-02 — external post-quantum event signer prototype (2026-12-15)
+
+Generic audited getSecret invokes native plugin metadata storage, causing recursion if those writes require the same signer. Prototype src/ssss-event-signer.mjs avoids that loop with two distinct pinned Auth-held ML-DSA-87 keys and a dedicated owner-only SSSS audit chain; signBytes returns only after signed audit append. Candidate tests exercised actual encrypted disposable secrets, signature verification, authorization/workspace denial, missing audit key and corrupted audit history. Installed package refuses unsupported capability. Limitations: trusted same-process caller, no IPC isolation, no external checkpoint or cross-process audit transaction, no key rotation or worker integration; initial public-key derivation reads Auth internally, not an external key export. Audit records prove signature issuance, not target commit. Existing generic Auth metadata paths remain unchanged.
+
+### FC-02 — signer audit witness contract
+
+A valid signed prefix alone is insufficient against rollback. createSsssEventSigner now requires a trusted witness with read and advance CAS methods and the SSSS host transaction lock capability. Disposable candidate tests: two instances, valid-prefix truncation, failed witness update, unacknowledged suffix and corrupt audit fail closed. Witness fixture is memory-only. Installed package capability refusal verified; independent durable authority and cross-process failure testing remain open.
