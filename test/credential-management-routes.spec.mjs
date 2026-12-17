@@ -33,6 +33,20 @@ it('edits, replaces, and removes a credential through the scoped encrypted store
     const endpoint = '/api/plugins/auth/secrets/' + key;
     const writerHeader = 'Bearer ' + writer.token;
     const readerHeader = 'Bearer ' + reader.token;
+    const createKey = 'TEST_CREDENTIAL_CREATE';
+    const createBody = { key: createKey, value: initial, repos: ['fixture-project'], create_only: true };
+    const createEndpoint = '/api/plugins/auth/secrets';
+    expect((await request(app).post(createEndpoint).set('Authorization', readerHeader).send(createBody)).status).toBe(403);
+    const competing = await Promise.all([initial, replacement].map(value =>
+      request(app).post(createEndpoint).set('Authorization', writerHeader).send({ ...createBody, value })));
+    expect(competing.map(response => response.status).sort()).toEqual([201, 409]);
+    const created = competing.find(response => response.status === 201);
+    expect(created.body).toMatchObject({ key: createKey, repos: ['fixture-project'] });
+    expect(JSON.stringify(created.body).includes(initial)).toBe(false);
+    expect(JSON.stringify(created.body).includes(replacement)).toBe(false);
+    const winningValue = competing[0].status === 201 ? initial : replacement;
+    expect((await getSecret(brain, createKey)).value === winningValue).toBe(true);
+    expect((await request(app).delete(createEndpoint + '/' + createKey).set('Authorization', writerHeader)).status).toBe(200);
     expect((await request(app).delete(endpoint).set('Authorization', readerHeader)).status).toBe(403);
     const edited = await request(app).patch(endpoint).set('Authorization', writerHeader)
       .send({ label: 'Credential under review', repos: ['other-fixture-project'] });

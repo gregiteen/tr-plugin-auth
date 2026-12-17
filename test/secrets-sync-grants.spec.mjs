@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { describe, expect, it, beforeEach, afterAll, vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -26,8 +26,11 @@ function leader(grants) {
 
 describe('grant-based node sync', () => {
   beforeEach(async () => {
+    // Each case initializes an isolated store; unversioned overwrites are refused.
+    fs.rmSync(dir, { recursive: true, force: true });
     await saveSecrets(dir, { LOCAL_ONLY: 'mine' });
   });
+  afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
   it('merges granted keys and leaves the node\'s own secrets alone', async () => {
     const result = await syncGrantedSecrets('100.64.0.1', { dir, fetchImpl: leader({ A: '1', B: '2' }) });
@@ -46,7 +49,7 @@ describe('grant-based node sync', () => {
   });
 
   it('never deletes a key the node already held when its grant is revoked', async () => {
-    await saveSecrets(dir, { LOCAL_ONLY: 'mine', OWNED: 'own-value' });
+    await saveSecrets(dir, { ...await loadSecrets(dir), OWNED: 'own-value' });
     await syncGrantedSecrets('100.64.0.1', { dir, fetchImpl: leader({ OWNED: 'leader-value', FETCHED: 'x' }) });
     const result = await syncGrantedSecrets('100.64.0.1', { dir, fetchImpl: leader({}) });
     expect(result.removed).toBe(1);

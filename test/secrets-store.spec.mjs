@@ -62,6 +62,39 @@ describe('secrets-store', () => {
     expect(got.value).toBe('sk-test-secret-value-12345');
   });
 
+  it('atomically refuses competing create-only requests and preserves independent additions', async () => {
+    const competing = await Promise.allSettled([
+      setSecret(brain, 'CONCURRENT_KEY', 'fixture-first', { createOnly: true }),
+      setSecret(brain, 'CONCURRENT_KEY', 'fixture-second', { createOnly: true }),
+      setSecret(brain, 'OTHER_KEY', 'fixture-other', { createOnly: true }),
+    ]);
+    expect(competing[2].status).toBe('fulfilled');
+    expect(competing.slice(0, 2).filter(row => row.status === 'fulfilled')).toHaveLength(1);
+    expect(competing.slice(0, 2).find(row => row.status === 'rejected')?.reason.code).toBe('SECRET_EXISTS');
+    const current = await loadSecrets(brain);
+    expect(current.CONCURRENT_KEY).toBe(competing[0].status === 'fulfilled' ? 'fixture-first' : 'fixture-second');
+    expect(current.OTHER_KEY).toBe('fixture-other');
+  }, 20000);
+
+  it('rejects stale synchronous and asynchronous snapshots instead of discarding newer data', async () => {
+    const { loadSecretsSync, saveSecretsSync, saveSecrets } = await import('../src/secrets-gateway.mjs');
+    await setSecret(brain, 'EXISTING_KEY', 'fixture-existing');
+    const staleSync = loadSecretsSync(brain);
+    const staleAsync = await loadSecrets(brain);
+    await setSecret(brain, 'NEW_KEY', 'fixture-new', { createOnly: true });
+    staleSync.EXISTING_KEY = 'stale-sync';
+    staleAsync.EXISTING_KEY = 'stale-async';
+    expect(() => saveSecretsSync(brain, staleSync)).toThrow(/store changed/);
+    await expect(saveSecrets(brain, staleAsync)).rejects.toMatchObject({ code: 'SECRET_STORE_CONFLICT' });
+    await expect(saveSecrets(brain, { UNTRACKED_KEY: 'fixture-untracked' })).rejects.toMatchObject({ code: 'SECRET_STORE_CONFLICT' });
+    const current = await loadSecrets(brain);
+    expect(current.EXISTING_KEY).toBe('fixture-existing');
+    expect(current.NEW_KEY).toBe('fixture-new');
+    const fresh = loadSecretsSync(brain);
+    saveSecretsSync(brain, { ...fresh, SYNC_KEY: 'fixture-sync' });
+    expect((await loadSecrets(brain)).SYNC_KEY).toBe('fixture-sync');
+  }, 20000);
+
   it('rotates and deletes', async () => {
     await setSecret(brain, 'token_a', 'old-value-long-enough');
     await rotateSecret(brain, 'token_a', 'new-value-long-enough');

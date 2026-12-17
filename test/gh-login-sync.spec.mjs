@@ -62,7 +62,9 @@ describe('the sync and a changed gh login', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     leader.isLeader = false;
-    await saveSecrets(dir, ensureMeta({ github_token: STORED, OTHER: 'keep-me' }));
+    const previous = await loadSecrets(dir);
+    for (const key of Object.keys(previous)) delete previous[key];
+    await saveSecrets(dir, ensureMeta(Object.assign(previous, { github_token: STORED, OTHER: 'keep-me' })));
     auditStart = audit().length;
   });
 
@@ -143,7 +145,9 @@ describe('the sync and a changed gh login', () => {
 describe('auth secret gh-login', () => {
   beforeEach(async () => {
     leader.isLeader = false;
-    await saveSecrets(dir, ensureMeta({ github_token: STORED }));
+    const previous = await loadSecrets(dir);
+    for (const key of Object.keys(previous)) delete previous[key];
+    await saveSecrets(dir, ensureMeta(Object.assign(previous, { github_token: STORED })));
   });
 
   it('status changes nothing', async () => {

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
-import {saveSecrets} from '../src/secrets-gateway.mjs';
+import {saveSecrets,loadSecrets} from '../src/secrets-gateway.mjs';
 import {createSsssEventSigner} from '../src/ssss-event-signer.mjs';
 import * as events from '@gregiteen/ssss-cli/events';
 it('refuses unsupported installed SSSS runtime before opening Auth',async()=>{
@@ -32,10 +32,10 @@ it.skipIf(events.externalEventSigningVersion!==1)('external signer commits indep
   const denied=await createSsssEventSigner({...policy,authorize:async()=>false});
   await expect(new events.MemoryEventStore({signing:denied,requirePostQuantum:true}).append(event('denied'))).rejects.toThrow('denied');
   await expect(createSsssEventSigner({...policy,auditKeyRef:'event'})).rejects.toThrow('Invalid');
-  await saveSecrets(root,{event:secrets.event});
+  const missingAudit=await loadSecrets(root);delete missingAudit.audit;await saveSecrets(root,missingAudit);
   await expect(store.append(event('missing-audit'))).rejects.toThrow('audit unavailable');
   expect(await store.size()).toBe(1);
-  await saveSecrets(root,secrets);
+  await saveSecrets(root,{...await loadSecrets(root),...secrets});
   const second=await createSsssEventSigner(policy);
   const other=new events.MemoryEventStore({signing:second,requirePostQuantum:true});
   await Promise.all([store.append(event('concurrent-a')),other.append(event('concurrent-b'))]);

@@ -69,7 +69,9 @@ beforeEach(async () => {
   leader.isLeader = false;
   home = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-codex-home-'));
   extra = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tr-codex-agent-')), '.codex');
-  await saveSecrets(dir, ensureMeta({ codex_auth_json: OLD, OTHER: 'keep-me' }));
+  const previous = await loadSecrets(dir);
+  for (const key of Object.keys(previous)) delete previous[key];
+  await saveSecrets(dir, ensureMeta(Object.assign(previous, { codex_auth_json: OLD, OTHER: 'keep-me' })));
 });
 
 describe('Codex login projection in the sync', () => {
@@ -156,7 +158,9 @@ describe('acceptCodexLogin (the leader-side write)', () => {
   });
 
   it('creates the key when the store holds none', async () => {
-    await saveSecrets(dir, ensureMeta({ OTHER: 'keep-me' }));
+    const previous = await loadSecrets(dir);
+    for (const key of Object.keys(previous)) delete previous[key];
+    await saveSecrets(dir, ensureMeta(Object.assign(previous, { OTHER: 'keep-me' })));
     expect(await acceptCodexLogin({ dir, text: NEW })).toMatchObject({ accepted: true, state: 'first' });
     expect(await loadSecrets(dir)).toMatchObject({ codex_auth_json: NEW, OTHER: 'keep-me' });
   });
