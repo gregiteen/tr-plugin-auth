@@ -175,3 +175,7 @@ c0ac874 extracts Auth's common SSSS-backed store commit lock. Canonical paths ar
 
 ### Delegated household voice — 2026-12-17
 Expose a separate delegated voice grant ledger via existing profile-grants runtime module. SHA-256 identity binds canonical HTTPS issuer, tenant, subject; fixed voice scopes, separate SSSS state; no generic authority method or public grant route.
+
+
+### Checkpoint witness signing custody — 2026-12-17
+Auth-owned checkpoint-witness.enc is a purpose-specific encrypted signing compartment alongside the ordinary secrets.enc, using the same AES-256-GCM/scrypt primitives, private file modes and native ordered store locks. It is not a second generic secret inventory. The trusted host runtime exports explicit enrollment and receipt signing, not the raw key. Both main store and compartment participate in a transactional rekey; initial provisioning holds both locks and rekey refuses a concurrently appeared compartment. This protects ordinary projection paths, not a compromised host administrator or whole-filesystem backups.

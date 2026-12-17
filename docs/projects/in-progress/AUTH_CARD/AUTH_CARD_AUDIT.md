@@ -231,3 +231,7 @@ Rekey verification: c0ac874. Reproduced competing rekeys both reporting success 
 
 ### Delegated household voice — 2026-12-17
 Cloud Auth reports Google OAuth not configured and zero connected accounts; Family Hub uses its own verified magic-link sessions. A Google-only identity mapping cannot establish a real household voice grant. Separate delegated grants must never become dashboard or PAT authority.
+
+
+### Checkpoint witness signing custody — 2026-12-17
+The generic Auth store supports environment and Mesh projections; storing a witness private key there would put independent custody at risk. The new dedicated Auth signing compartment is not visible to generic list/get or projection, even an explicitly granted Mesh key. Targeted signer and released SSSS integration tests passed (2/2); Mesh, environment-export and rekey regression suites passed (47/47). No permanent production key or independent administrator enrolled.

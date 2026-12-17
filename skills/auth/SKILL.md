@@ -70,3 +70,7 @@ Auth now owns link-status, link-connect and link-disconnect. The native CLI pres
 ## Delegated household voice grants
 
 The native `profile-grants` module exports `createDelegatedVoiceGrants` for trusted in-process application owners. Explicit expiring grants bind an exact HTTPS issuer, tenant and household subject to literal voice scopes; the separate ledger never supplies dashboard, PAT, payment or credential authority. The consuming host must verify its own session, match the issuer to its configured origin, recheck scope and revocation, and never implicitly issue grants. No public grant API is provided.
+
+## Checkpoint witness custody
+
+Trusted native hosts may use the `checkpoint-witness-signer` runtime module. `provisionCheckpointWitnessKey` requires an explicit authorized node/workspace binding, creates a locally held ML-DSA-87 key once and returns only public key and pin. `createCheckpointWitnessSigner` verifies domain-separated receipt shape, current durable head, exact workspace, pin and live custody authorization. The purpose-specific encrypted compartment is excluded from the ordinary Auth inventory, Mesh grants and environment export; normal master-password rotation includes it. Do not copy the compartment across nodes or claim protection against root. Production provisioning requires independent administrative custody and an authorized host lifecycle. No agent-facing private-key export or generic sign endpoint.

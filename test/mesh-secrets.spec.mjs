@@ -72,6 +72,27 @@ describe('leader side', () => {
     expect(JSON.stringify(res.body)).not.toContain('x"');
   });
 
+  it('cannot list or fetch a witness custody key even with wildcard authorization', async () => {
+    const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tr-mesh-witness-'));
+    vi.stubEnv('TR_SECRETS_BRAIN',dir);
+    vi.stubEnv('TR_SECRETS_PASSWORD','disposable-mesh-witness-test-only');
+    vi.stubEnv('TR_SECRETS_NO_KEYCHAIN','1');
+    try {
+      const {saveSecrets}=await import('../src/secrets-gateway.mjs');
+      const {listSecretsMeta}=await import('../src/secrets-store.mjs');
+      const {provisionCheckpointWitnessKey}=await import('../src/checkpoint-witness-signer.mjs');
+      await saveSecrets(dir,{ordinary:'fixture'});
+      await provisionCheckpointWitnessKey({keyRef:'witness',workspaceId:'media-player',authorizeCustody:()=>true});
+      const listed=fakeRes();
+      await createMeshListHandler({brainDir:dir,policyFor:async()=>({}),keysFor:async()=>(await listSecretsMeta(dir)).map(e=>e.key),filter:async(_id,keys)=>keys})({meshIdentity:beta},listed);
+      expect(listed.body.keys).toEqual(['ordinary']);
+      const requested=fakeRes();
+      await createMeshSecretHandler({brainDir:dir,policyFor:async()=>({}),allowed:async()=>true})({params:{key:'witness'},meshIdentity:beta},requested);
+      expect(requested.statusCode).toBe(404);
+      expect(requested.body.value).toBeUndefined();
+    } finally {vi.unstubAllEnvs();fs.rmSync(dir,{recursive:true,force:true});}
+  });
+
   it('returns 404 for a granted key that does not exist', async () => {
     const handler = createMeshSecretHandler({ brainDir: os.tmpdir(), policyFor: async () => ({}), allowed: async () => true, read: async () => ({ found: false }) });
     const res = fakeRes();

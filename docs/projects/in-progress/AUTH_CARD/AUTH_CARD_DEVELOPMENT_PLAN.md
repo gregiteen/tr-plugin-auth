@@ -168,3 +168,7 @@ Full owner gate completed (462/462 tests); immutable owner source still needs re
 
 ### Delegated household voice — 2026-12-17
 Implement isolated delegated voice grant ledger and test scope isolation, expiry, revocation, cross-issuer/tenant denial and dashboard/PAT rejection. Eddie consumes only verified household sessions with configured issuer; production grants remain explicitly reviewed.
+
+
+### Checkpoint witness signing custody — 2026-12-17
+Isolated signing custody implementation and 49 targeted tests passed with plugin compliance. Qualify the Auth release, integrate the production owner with explicit independent host administration and narrowly authorized enrollment, pin the generated public key, then mount the SSSS service. No private material has been generated on production. Review protected filesystem backup policy and operational recovery before enrollment.

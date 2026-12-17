@@ -275,7 +275,8 @@
       "keys-router": "src/routes/keys.mjs",
       "devices-router": "src/routes/devices.mjs",
       "google-oauth": "src/google-oauth.mjs",
-      "profile-grants": "src/profile-grants.mjs"
+      "profile-grants": "src/profile-grants.mjs",
+      "checkpoint-witness-signer": "src/checkpoint-witness-signer.mjs"
     },
     "routers": [
       "src/routes/secrets-runtime.mjs"
