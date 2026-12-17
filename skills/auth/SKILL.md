@@ -1,7 +1,7 @@
 ---
 name: auth
 description: "Encrypted credentials, repository bindings, dashboard sign-in and access across brains and machines."
-version: 1.3.19
+version: 1.3.20
 repo_scoped: false
 ---
 
@@ -75,3 +75,7 @@ The native `profile-grants` module exports `createDelegatedVoiceGrants` for trus
 ## Checkpoint witness custody
 
 Trusted native hosts may use the `checkpoint-witness-signer` runtime module. `provisionCheckpointWitnessKey` requires an explicit authorized node/workspace binding, creates a locally held ML-DSA-87 key once and returns only public key and pin. `createCheckpointWitnessSigner` verifies domain-separated receipt shape, current durable head, exact workspace, pin and live custody authorization. The purpose-specific encrypted compartment is excluded from the ordinary Auth inventory, Mesh grants and environment export; normal master-password rotation includes it. Do not copy the compartment across nodes or claim protection against root. Production provisioning requires independent administrative custody and an authorized host lifecycle. No agent-facing private-key export or generic sign endpoint.
+
+## Service credential custody
+
+The `service-credential-custody` runtime module provides a reviewed exact-scope plan and a native owner capability for verified administrative hosts. The key is initially revoked/pending, the named encrypted project-bound credential is created without replacement, and only matching readback and current issuer authority permit activation. No credential value is returned. A rejected or interrupted attempt remains revoked; a leftover encrypted reference must be reviewed before recovery. This is not an unattended CLI, browser, or agent issuance endpoint. The host must supply independently verified operator approval tied to the exact plan digest.

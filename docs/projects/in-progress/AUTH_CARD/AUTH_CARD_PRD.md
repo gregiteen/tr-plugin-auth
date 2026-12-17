@@ -180,3 +180,7 @@ Trusted application issuers may bind exact household tenant and subject identiti
 
 ### Checkpoint witness signing custody — 2026-12-17
 Witness private keys must be generated on the independently administered owner node, never returned or put into ordinary Auth secrets, environment projections or Mesh grants. Enrollment is explicit, workspace-bound and refuses implicit replacement. The public key and pin are the only enrollment outputs. Existing Auth master-password rotation must preserve enrolled keys.
+
+## Service credential custody — 2026-12-17
+
+Require verified administrative authority for a reviewed, expiring service-credential plan; never allow wildcard scopes, arbitrary privilege expansion, silent replacement, or credential values in responses. Preserve existing secrets on conflict.

@@ -239,3 +239,7 @@ Cloud Auth reports Google OAuth not configured and zero connected accounts; Fami
 
 ### Checkpoint witness signing custody — 2026-12-17
 The generic Auth store supports environment and Mesh projections; storing a witness private key there would put independent custody at risk. The new dedicated Auth signing compartment is not visible to generic list/get or projection, even an explicitly granted Mesh key. Targeted signer and released SSSS integration tests passed (2/2); Mesh, environment-export and rekey regression suites passed (47/47). No permanent production key or independent administrator enrolled.
+
+## Service credential custody — 2026-12-17
+
+Service integration identified a custody gap: the existing issue command returns a one-time credential, while the encrypted store is a separate operation. Auth needs a native, independently authorized operation with no plaintext output, exact reviewed scope, create-only storage and fail-closed recovery.

@@ -176,3 +176,7 @@ Implement isolated delegated voice grant ledger and test scope isolation, expiry
 
 ### Checkpoint witness signing custody — 2026-12-17
 Isolated signing custody implementation and 49 targeted tests passed with plugin compliance. Qualify the Auth release, integrate the production owner with explicit independent host administration and narrowly authorized enrollment, pin the generated public key, then mount the SSSS service. No private material has been generated on production. Review protected filesystem backup policy and operational recovery before enrollment.
+
+## Service credential custody — 2026-12-17
+
+Implement the internal owner capability and synthetic tests for scope review, redacted success, conflicts, verification failure and rollback. Live provisioning remains subject to the independent administrative control.
