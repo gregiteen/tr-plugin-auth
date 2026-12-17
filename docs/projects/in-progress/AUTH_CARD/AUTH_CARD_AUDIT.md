@@ -1,5 +1,12 @@
 # AUTH_CARD — Audit
 
+## Cross-owner AI control integration — 2026-12-17 (IC-v2)
+
+**Proposed interfaces:** IC-01/03/04/09/10. Shared research design: `tr-plugin-ai-safety:research/ai-control-integration-20261217.md` (SHA-256 `f4eb1188083a6fad1fa4992cba21f0324352a68176a0368a95728a4e4e49bf98`).
+
+Existing signer/witness and rekey owner tests are scoped; latest recorded 462/462 gate dirty source, not independent deployed witness acceptance.
+
+
 > **Project Prefix**: `AUTH_CARD`
 > **Kanban State**: 🏗️ In Progress
 > **Author**: Antigravity
@@ -195,3 +202,32 @@ Generic audited getSecret invokes native plugin metadata storage, causing recurs
 ### FC-02 — signer audit witness contract
 
 A valid signed prefix alone is insufficient against rollback. createSsssEventSigner now requires a trusted witness with read and advance CAS methods and the SSSS host transaction lock capability. Disposable candidate tests: two instances, valid-prefix truncation, failed witness update, unacknowledged suffix and corrupt audit fail closed. Witness fixture is memory-only. Installed package capability refusal verified; independent durable authority and cross-process failure testing remain open.
+
+Three targeted signer tests passed; actual cross-owner Auth to EDDIE to AI Models ML-DSA-87 signature verification passed. Full Auth suite not run. No real credential access, provision, grant or deployment.
+
+Full npm test exit 0: 51 Node tests and 403 Vitest tests across 45 files, no failures. Native EDDIE owner integration passed twice. No production credential or grant changes in this acceptance pass.
+
+Found generic projection included unbound or explicitly selected private key references. Added dedicated exclusion and tested direct selector cases plus existing export/custody suite (37/37). No production key was created or exposed.
+
+
+Phone authorization: Auth now owns a dedicated in-process ML-DSA-87 signer with exact workspace/principal/agent approval fields, key pinning and explicit owner authorization. Fixture tests exercise denied signing and exclusion from generic environment projection. No production key or grant provisioned.
+
+
+## AU-B08 concurrent credential creation — 2026-12-17 UTC
+Source inspection: create-only duplicate check occurs before async encryption and whole-store write, so concurrent requests can both accept a name or discard unrelated writes. Sync session/OAuth writes and async metadata/sync writes share the gateway. Acceptance must prove duplicate refusal and no stale snapshot overwrite on synthetic data. Explicit rekey is a separate multi-carrier transaction; do not claim its concurrency qualified without a dedicated test.
+
+
+AU-B08 result: committed bcd4aa8. Baseline synthetic concurrent create-only regression failed (both accepted). Corrected gateway serializes ciphertext compare-and-commit using SSSS native file lock in a private worker; sync and async saves share the boundary. Four focused suites 32 pass; mesh sync mock suite 2 pass; grant suite 11 pass after fixing unversioned test reset; login sync and signer 40 pass; merge and single-store node tests 14 pass. Total 99 distinct focused tests pass. Concurrent HTTP 201/409 and stale sync/async refusal verified. No live secret changed. Rekey and old/noncooperating writers not qualified by this evidence.
+
+
+Rekey review: the previous transaction reads and stages ciphertext asynchronously before replacing the store without participating in the ordinary commit lock. A concurrent rekey or credential commit could overwrite the newer state. Test competing rekeys and stale normal writes with isolated synthetic stores.
+
+
+Rekey verification: c0ac874. Reproduced competing rekeys both reporting success before correction. Final five suites 44/44 exit 0, 28.65s. Verified one winning rekey, overlapping ordinary write conflict, wrong-carrier snapshot refusal, old-key restore denial, fresh post-rekey write, existing Keychain rollback, session and OAuth compatibility. Synthetic stores and mocked Keychain only. Crash recovery during multi-carrier rotation and legacy noncooperating processes are not qualified.
+
+
+2026-12-17 full owner qualification: receipt 706db504-9102-4b07-b3fd-3e06e5575147 at c0ac8740, exit 0, both configured gates ran with zero findings; Node tests 54/54, Vitest 408/408 across 45 files. Report clean and fresh for tracked files, but cleanSource:false due concurrent uncommitted owner work. npm pack dry-run exit 0, 99 entries including both commit lock and worker plus rekey/gateway; no secret store, env or test paths in inventory scan. Core Auth scoped synchronization passed zero drift; no actual rekey or deployment.
+
+
+### Delegated household voice — 2026-12-17
+Cloud Auth reports Google OAuth not configured and zero connected accounts; Family Hub uses its own verified magic-link sessions. A Google-only identity mapping cannot establish a real household voice grant. Separate delegated grants must never become dashboard or PAT authority.

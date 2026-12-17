@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createDelegatedVoiceGrants,createProfileGrants} from '../src/profile-grants.mjs';
+test('delegated voice grants bind exact issuer tenant subject; no dashboard authority',async t=>{
+ const brainDir=await mkdtemp(join(tmpdir(),'auth-voice-grants-'));t.after(()=>rm(brainDir,{recursive:true,force:true}));
+ let at=Date.now();const now=()=>new Date(at),g=createDelegatedVoiceGrants({brainDir,now});
+ const identity={issuer:'https://household.example.invalid',tenantRef:'tenant',subject:'member'};
+ assert.deepEqual(g.list(identity),[]);
+ const expiresAt=new Date(at+1000).toISOString();
+ for(const scope of ['config:write','payments:approve','voice:*'])assert.throws(()=>g.change({identity,scope,action:'grant',expiresAt}));
+ const row=g.change({identity,scope:'voice:listen',action:'grant',expiresAt});
+ assert.equal(g.list(identity).length,1);
+ for(const other of [{issuer:'https://other.example.invalid'},{tenantRef:'another'},{subject:'other'}])assert.deepEqual(g.list({...identity,...other}),[]);
+ for(const invalid of [{issuer:'http://household.example.invalid'},{issuer:'https://household.example.invalid/path'},{subject:'both'}])assert.throws(()=>g.list({...identity,...invalid}));
+ const ordinary=createProfileGrants({brainDir,now});
+ assert.throws(()=>ordinary.authority({type:'dashboard_session',profile_principal:row.profile}));
+ assert.throws(()=>ordinary.authority({type:'pat',profile_principal:row.profile,device_id:'fixture',id:'fixture'}));
+ assert.equal(g.authority,undefined);
+ g.change({identity,scope:'voice:listen',action:'revoke'});assert.deepEqual(g.list(identity),[]);
+ g.change({identity,scope:'voice:listen',action:'grant',expiresAt});at+=1001;assert.deepEqual(g.list(identity),[]);
+});

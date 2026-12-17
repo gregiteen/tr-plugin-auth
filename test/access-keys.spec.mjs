@@ -46,6 +46,31 @@ describe('PAT key store', () => {
     expect(stored.expires_at).toBeNull();
   });
 
+  it('retries a rejected usage compare-and-swap without losing another update', async () => {
+    const store = await loadKeysModule();
+    const { PluginStateStore } = await import('../src/ssss-store.mjs');
+    const { authState } = await import('../src/metadata-state.mjs');
+    const issued = store.issueKey('concurrent', { scopes: ['jobs:read'] });
+    const write = PluginStateStore.prototype.write;
+    let injected = false;
+    const spy = vi.spyOn(PluginStateStore.prototype, 'write').mockImplementation(function (rows) {
+      if (!injected && Array.isArray(rows) && rows.some(row => row.id === issued.id)) {
+        injected = true;
+        const other = authState(path.join(agentDir, 'skills', 'total-recall', 'config', 'keys.jsonl'));
+        const current = other.read([]);
+        current[0].hit_count = 3;
+        write.call(other, current);
+      }
+      return write.call(this, rows);
+    });
+    try {
+      expect(store.recordKeyUsage(issued.token)).toBe(true);
+      expect(injected).toBe(true);
+      expect(store.loadKeys()[0].hit_count).toBe(4);
+      expect(store.listKeyUsage(issued.id)).toHaveLength(1);
+    } finally { spy.mockRestore(); }
+  });
+
   it('stores scoped keys and evaluates exact and wildcard scopes', async () => {
     const { issueKey, findValidKeyByToken, keyHasScope, keyHasAnyScope } = await loadKeysModule();
 

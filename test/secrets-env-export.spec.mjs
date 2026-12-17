@@ -252,3 +252,15 @@ describe('exportEnvToProject', () => {
     });
   });
 });
+
+describe('Auth-only media signing key projection', () => {
+  it('denies global, repo-bound, wildcard and explicitly selected signer private keys', () => {
+    const key = 'MEDIA_SPEECH_EDDIE_PRIVATE_KEY';
+    for (const row of [{key,scope:'global',repos:[]},{key,scope:'project',repos:['eddie-os']},{key,scope:'global',repos:['*']}]) {
+      for (const target of [{includeGlobal:true},{projectSlug:'eddie-os'},{keys:[key],rename:{[key]:'OTHER_KEY'}}]) {
+        expect(secretMatchesTarget(row,target)).toBe(false);
+      }
+    }
+    expect(secretMatchesTarget({key:'ELEVENLABS_API_KEY',repos:['eddie-os']},{projectSlug:'eddie-os'})).toBe(true);
+  });
+});

@@ -1,5 +1,12 @@
 # AUTH_CARD — Development Plan
 
+## Cross-owner AI control integration — 2026-12-17 (IC-v2)
+
+**Proposed interfaces:** IC-01/03/04/09/10. Shared research design: `tr-plugin-ai-safety:research/ai-control-integration-20261217.md` (SHA-256 `f4eb1188083a6fad1fa4992cba21f0324352a68176a0368a95728a4e4e49bf98`).
+
+AU-B01 and signer/recovery G2: exact grant/checkpoint readback, concurrent revocation/restart/partition/rollback checks, explicit trust custody. No live key issuance/rotation.
+
+
 > **Project Prefix**: `AUTH_CARD`
 > **Kanban State**: 🏗️ In Progress
 > **Author**: Antigravity
@@ -133,3 +140,31 @@ Prototype implemented and exercised on synthetic candidate source. Retain perman
 ### FC-02 — signer audit witness contract
 
 Complete durable independent witness, authenticated worker IPC, restart/partition/crash tests, operator-reviewed suffix recovery and key lifecycle. Candidate test retained and older installed runtime refusal verified. Publish compatible SSSS dependency first; keep production strict activation separate.
+
+Speech signer implemented and tested with ephemeral keys. Next qualify full Auth release and explicitly bind approved production key/pin; no automatic initialization.
+
+Full Auth regression gate completed: 454/454 (51 Node and 403 Vitest). Production issuer key and policy are not provisioned.
+
+Targeted env-export and deployment custody regression 37/37. Full Auth suite baseline 454/454 precedes this change. Review remaining credential export/replication paths before provisioning production media signing key.
+
+
+Phone authorization progress: dedicated signer module and fixture tests implemented. Next compose with Phone owner confirmation resolution, provision a pinned Auth key through the approved custody path, and verify real host integration without a carrier call. Production activation remains a separate gate.
+
+
+AU-B08 concurrency repair: first reproduce simultaneous synthetic create-only and different-key writes. Implement shared encrypted commit revision fencing, retry only safe local set operations on stale revision, then verify same-process and independent-process writes, stale sync/async refusal, and HTTP 409. Test existing Auth routes and session/OAuth compatibility before bundling; no live secret mutations.
+
+
+AU-B08 source and targeted verification complete (99 tests across disjoint passing subsets, bcd4aa8). Remaining: full owner suite and package projection qualification, explicit rekey concurrency and older host compatibility, then Core gates on frozen source. Keep other concurrent Auth signing, grants and UI edits intact. No deploy or publication.
+
+
+Reproduce simultaneous rekey race, implement shared store locks, prove concurrent rekey and ordinary commit behavior and run existing rekey/Keychain tests. No real password rotation or carrier changes.
+
+
+Rekey concurrency focused qualification passed 44/44; commit c0ac874. Next full Auth owner suite and package qualification, synchronize verified Auth projection into Core and qualify immutable Core candidate. Explicit maintenance must avoid older noncooperating writers. No actual credential rotation, publication or deployment.
+
+
+Full owner gate completed (462/462 tests); immutable owner source still needs reconciliation because cleanSource:false. Preserve concurrent approval signers, manifest and UI edits. Core projection includes rekey repair; no publication under an unqualified owner version.
+
+
+### Delegated household voice — 2026-12-17
+Implement isolated delegated voice grant ledger and test scope isolation, expiry, revocation, cross-issuer/tenant denial and dashboard/PAT rejection. Eddie consumes only verified household sessions with configured issuer; production grants remain explicitly reviewed.

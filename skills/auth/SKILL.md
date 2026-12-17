@@ -1,7 +1,7 @@
 ---
 name: auth
 description: "Encrypted credentials, repository bindings, dashboard sign-in and access across brains and machines."
-version: 1.3.16
+version: 1.3.17
 repo_scoped: false
 ---
 
@@ -66,3 +66,7 @@ Architecture decision approved by operator: the new dedicated Payments plugin (t
 ## December 12 — Auth-owned Link lifecycle and operator-reviewed Accounting evidence
 
 Auth now owns link-status, link-connect and link-disconnect. The native CLI preserves a connected or pending session, requests payment-only enrollment, projects only safe status and validates pairing URL before returning it. Disconnect verifies local session clearing only; remote revocation requires Link Connections. Stripe delegates grant status to Auth. No native token export, duplicate store, or production logout. Focused 4/4 Link tests passed.
+
+## Delegated household voice grants
+
+The native `profile-grants` module exports `createDelegatedVoiceGrants` for trusted in-process application owners. Explicit expiring grants bind an exact HTTPS issuer, tenant and household subject to literal voice scopes; the separate ledger never supplies dashboard, PAT, payment or credential authority. The consuming host must verify its own session, match the issuer to its configured origin, recheck scope and revocation, and never implicitly issue grants. No public grant API is provided.

@@ -1,5 +1,12 @@
 # AUTH_CARD — Product Requirements Document
 
+## Cross-owner AI control integration — 2026-12-17 (IC-v2)
+
+**Proposed interfaces:** IC-01/03/04/09/10. Shared research design: `tr-plugin-ai-safety:research/ai-control-integration-20261217.md` (SHA-256 `f4eb1188083a6fad1fa4992cba21f0324352a68176a0368a95728a4e4e49bf98`).
+
+Exact principal/audience/operation scope, no ambient credential to agent, current expiry/revocation, independent approver and monotonic witness. Restore/rekey must not resurrect authority.
+
+
 > **Project Prefix**: `AUTH_CARD`
 > **Kanban State**: 🏗️ In Progress
 > **Author**: Antigravity
@@ -140,3 +147,28 @@ Require independently trusted key pins, distinct event and audit keys, bounded i
 ### FC-02 — signer audit witness contract
 
 Require exact independently trusted audit head or explicit genesis, signed audit append and one-step CAS acknowledgement/readback before signature release. Deny missing, stale, malformed or unavailable witness and unanchored suffix; no silent recovery. Verify independent witness durability and access control before rollout.
+
+Auth owns a narrow trusted-host speech approval signing interface; no generic signing endpoint or key export. New speech issuer uses pinned ML-DSA-87 and current explicit host policy.
+
+Speech approval signing remains subject to the standard Auth regression and cross-owner acceptance requirements.
+
+Dedicated media speech signing private keys must not be projected to application dotenv files or remote deployment payloads, even if explicitly selected.
+
+
+AU-PHONE-1: Phone approval signing requires a pinned post-quantum key in Auth, exact request digest, verified principal with literal phone:approve scope, short expiry and independent owner authorization. Private signing keys must not be exported through general environment projection.
+
+
+AU-B08 concurrency: create-only requests for the same credential may commit at most once; independent additions must survive, stale snapshots must fail explicitly, and normal credential writes must publish complete encrypted bytes with mode 0600. Preserve current synchronous API compatibility and avoid exposing passwords or credential values in logs, arguments or metadata.
+
+
+AU-B08 result: ordinary gateway writes must carry the revision read from the selected store; unversioned snapshots may initialize only. A stale commit fails explicitly. Create-only retries on a fresh snapshot before audit; duplicate remains HTTP 409. No live credentials used in acceptance tests.
+
+
+Rekey must serialize against normal gateway commits and competing rekeys, preserve committed credentials, and refuse stale writers. Acquire all store locks before taking snapshots; retain locks through verification or rollback.
+
+
+Rekey acceptance: normal writers and rekey share a canonical lock. A snapshot can be saved only under its original carrier password and unchanged encrypted revision; restoring a buffer requires the live and incoming ciphertext to validate under the same password. No automatic restoration using retired credentials.
+
+
+### Delegated household voice — 2026-12-17
+Trusted application issuers may bind exact household tenant and subject identities to separately approved, expiring literal voice scopes. No email-derived Google impersonation, implicit grants, or general dashboard authorization.

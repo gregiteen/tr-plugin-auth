@@ -1,5 +1,12 @@
 # AUTH_CARD — Technical Architecture
 
+## Cross-owner AI control integration — 2026-12-17 (IC-v2)
+
+**Proposed interfaces:** IC-01/03/04/09/10. Shared research design: `tr-plugin-ai-safety:research/ai-control-integration-20261217.md` (SHA-256 `f4eb1188083a6fad1fa4992cba21f0324352a68176a0368a95728a4e4e49bf98`).
+
+Auth owns identity, credential/key custody, issuer and witness integration; SSSS wire/journal; Core policy; owner effects. Separate machine grants from human consent.
+
+
 > **Project Prefix**: `AUTH_CARD`
 > **Kanban State**: 🏗️ In Progress
 > **Author**: Antigravity
@@ -142,3 +149,29 @@ Auth-owned runtime module ssss-event-signer exposes an experimental trusted-host
 ### FC-02 — signer audit witness contract
 
 Required witness.read() -> checkpoint or explicit null genesis; witness.advance({previous,next}) -> true only after durable atomic CAS. Separate local issuance.lock spans verification, append and witness acknowledgement. No local witness fallback; no distributed lock or production service implemented. Key rotation must coordinate with issuance transaction.
+
+Registered speech-approval-signer runtime module. Reads only explicit MEDIA_SPEECH_*_PRIVATE_KEY reference through audited requireReady Auth secret store, validates public-key pin and ML-DSA-87, exact bounded approval fields and current actor/policy authorization. No implicit key provisioning or permission changes. Existing SSSS event signer remains separate.
+
+Actual installed Auth session, grants and speech signer modules successfully exercised through the EDDIE production host using ephemeral test credentials and provider doubles.
+
+secretMatchesTarget now denies MEDIA_SPEECH_*_PRIVATE_KEY for global, repository, wildcard and explicit key projection; deployment custody shares this predicate. Other credential matching unchanged. Further review of key custody, direct retrieval and mesh replication remains necessary before production issuer provisioning.
+
+
+### Phone approval signing
+The runtime module phone-approval-signer exports createPhoneApprovalSigner. Auth reads the dedicated key reference via its host secrets store, validates ML-DSA-87 and the pinned public key, checks exact approval fields and scoped actor authority, and delegates confirmation policy to the trusted host. It returns only the public key and signature operation. No generic signing endpoint or fallback to classical signatures.
+
+
+AU-B08: use the pinned SSSS native cross-process file lock and ciphertext revision compare-and-commit at the Auth gateway. Carry an in-memory revision from load to save; a stale write fails rather than overwriting newer ciphertext. Both sync and async gateway commits must share the lock; only encrypted bytes cross the private child input channel. No new credential store. Explicit rekey and noncooperating legacy writers remain separately gated.
+
+
+Commit bcd4aa8: `secrets-commit-worker.mjs` accepts encrypted bytes through stdin, shares the pinned SSSS file lock and performs revision compare plus atomic mode-0600 publication. Snapshot metadata follows in-memory object spreads but never serializes into credentials. A synchronous caller invokes a separate worker so it does not block a same-process async lock holder. Existing multi-carrier rekey is a separate maintenance transaction and has not been qualified against concurrent gateway writers.
+
+
+Reuse a single Auth-owned path normalization and native SSSS lock helper in both ciphertext publication and multi-store rekey. Acquire canonical store paths in sorted order to prevent deadlock. No alternate encrypted store or scheduler.
+
+
+c0ac874 extracts Auth's common SSSS-backed store commit lock. Canonical paths are deduplicated and sorted before acquisition; rekey holds all selected store locks across staging, commit, verification and rollback. Ordinary snapshot carrier proof is process-local and private; only ciphertext is transmitted to the commit worker. This is cooperative local serialization, not a distributed rekey protocol or crash-safe multi-carrier journal.
+
+
+### Delegated household voice — 2026-12-17
+Expose a separate delegated voice grant ledger via existing profile-grants runtime module. SHA-256 identity binds canonical HTTPS issuer, tenant, subject; fixed voice scopes, separate SSSS state; no generic authority method or public grant route.
