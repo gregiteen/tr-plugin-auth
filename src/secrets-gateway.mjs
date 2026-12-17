@@ -23,12 +23,24 @@ export const META_KEY = '__tr_secrets_meta';
 const SNAPSHOT = Symbol('auth encrypted store snapshot');
 const worker = fileURLToPath(new URL('./secrets-commit-worker.mjs', import.meta.url));
 const digest = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
-function snapshot(values, file, revision) {
-  Object.defineProperty(values, SNAPSHOT, { value: { file: path.resolve(file), revision }, enumerable: true, configurable: true });
+// A snapshot may only be saved under the same carrier password that opened it.
+const proofKey = crypto.randomBytes(32);
+const passwordProofs = new WeakMap();
+const proof = password => crypto.createHmac('sha256', proofKey).update(password).digest('hex');
+function snapshot(values, file, revision, password) {
+  const state = Object.freeze({ file: path.resolve(file), revision });
+  if (revision !== null && password) passwordProofs.set(state, proof(password));
+  Object.defineProperty(values, SNAPSHOT, { value: state, enumerable: true, configurable: true });
   return values;
 }
-function currentRevision(file) {
-  try { return digest(fs.readFileSync(file)); }
+function assertSnapshotPassword(values, password) {
+  const state = values[SNAPSHOT];
+  if (state?.revision != null && passwordProofs.get(state) !== proof(password)) {
+    throw Object.assign(new Error('Encrypted store password changed; retry with a fresh snapshot'), { code: 'SECRET_STORE_CONFLICT' });
+  }
+}
+function readCiphertextIfPresent(file) {
+  try { return fs.readFileSync(file); }
   catch (error) { if (error.code === 'ENOENT') return null; throw error; }
 }
 function expectedRevision(values, file) {
@@ -242,7 +254,7 @@ export function loadSecretsSync(brainDir) {
 
   if (!password) throw new Error('Unlock auth to read the encrypted credential store');
   if (isPlainJsonStore(buf)) throw new Error('Plaintext credential store refused; encrypted native auth store required');
-  return snapshot(decryptSecretsSync(buf, password), filePath, digest(buf));
+  return snapshot(decryptSecretsSync(buf, password), filePath, digest(buf), password);
 }
 
 /**
@@ -253,9 +265,10 @@ export function saveSecretsSync(brainDir, obj) {
   const expected = expectedRevision(obj, filePath);
   const password = secretsPassword();
   if (!password) throw new Error('TR_SECRETS_PASSWORD or TR_MASTER_PASSWORD is required to write secrets');
+  assertSnapshotPassword(obj, password);
   const buf = encryptSecretsSync(obj, password);
   const revision = commitSync(filePath, expected, buf);
-  if (obj[SNAPSHOT]) snapshot(obj, filePath, revision);
+  if (obj[SNAPSHOT]) snapshot(obj, filePath, revision, password);
 }
 
 /**
@@ -276,8 +289,8 @@ export async function loadSecrets(brainDir, { requireReady = false } = {}) {
 
   if (!password) throw new AuthStoreError(carrierUnavailable ? 'auth_carrier_unavailable' : 'auth_store_locked');
   if (isPlainJsonStore(buf)) throw new AuthStoreError('auth_store_format_refused');
-  if (!requireReady) return snapshot(await decryptSecrets(buf, password), filePath, digest(buf));
-  try { return snapshot(await decryptSecrets(buf, password), filePath, digest(buf)); }
+  if (!requireReady) return snapshot(await decryptSecrets(buf, password), filePath, digest(buf), password);
+  try { return snapshot(await decryptSecrets(buf, password), filePath, digest(buf), password); }
   catch { throw new AuthStoreError('auth_store_decrypt_failed'); }
 }
 
@@ -292,15 +305,20 @@ export async function saveSecrets(brainDir, secrets, { onlyIfMissing = false } =
   const password = secretsPassword();
 
   if (!password) throw new Error('TR_SECRETS_PASSWORD or TR_MASTER_PASSWORD is required to write secrets');
+  assertSnapshotPassword(secrets, password);
   const buf = await encryptSecrets(secrets, password);
   const revision = await commitAsync(filePath, expected, buf, onlyIfMissing);
-  if (secrets[SNAPSHOT]) snapshot(secrets, filePath, revision);
+  if (secrets[SNAPSHOT]) snapshot(secrets, filePath, revision, password);
 }
 
 export async function validateSecretsBuffer(buffer) {
-  const buf = Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer);
   const password = secretsPassword();
   if (!password) throw new Error('Unlock auth to validate encrypted credentials');
+  return validateWithPassword(buffer, password);
+}
+
+async function validateWithPassword(buffer, password) {
+  const buf = Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer);
   if (isPlainJsonStore(buf)) throw new Error('Plaintext credential import refused; encrypted native auth store required');
   const parsed = await decryptSecrets(buf, password);
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid encrypted credential payload');
@@ -310,9 +328,15 @@ export async function validateSecretsBuffer(buffer) {
 /** Validate then atomically replace the encrypted secrets store. */
 export async function replaceSecretsBufferAtomic(brainDir, buffer, { actor = 'mesh-sync', action = 'mesh_sync_replace', onlyIfMissing = false } = {}) {
   const filePath = resolveSecretsPath(brainDir);
-  const expected = onlyIfMissing ? null : currentRevision(filePath);
+  const current = onlyIfMissing ? null : readCiphertextIfPresent(filePath);
+  const expected = current ? digest(current) : null;
   const bytes = Buffer.from(buffer);
-  await validateSecretsBuffer(bytes);
+  const password = secretsPassword();
+  if (!password) throw new Error('Unlock auth to validate encrypted credentials');
+  // Incoming bytes and the expected live revision must open with the same
+  // password. Never restore old-key ciphertext into a newly rekeyed store.
+  if (current) await validateWithPassword(current, password);
+  await validateWithPassword(bytes, password);
   await commitAsync(filePath, expected, bytes, onlyIfMissing);
   await appendAuditAsync(brainDir, { action, key: '(encrypted-store)', actor });
   return { success: true, path: filePath };

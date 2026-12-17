@@ -6,11 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { createRequire } from 'node:module';
-import { pathToFileURL } from 'node:url';
-
-const ssssRoot = path.dirname(createRequire(import.meta.url).resolve('@gregiteen/ssss-cli/package.json'));
-const { withFileLock } = await import(pathToFileURL(path.join(ssssRoot, 'src/file-lock.mjs')).href);
+import { withStoreCommitLocks } from './secrets-commit-lock.mjs';
 
 function revision(file) {
   try { return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'); }
@@ -22,8 +18,7 @@ async function commit({ file, expected, bytes, onlyIfMissing }) {
       (expected !== null && !/^[a-f0-9]{64}$/.test(expected)) ||
       typeof bytes !== 'string' || !bytes.length) throw new Error('Invalid commit request');
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-  const target = path.join(fs.realpathSync(path.dirname(file)), path.basename(file));
-  return withFileLock(target + '.commit.lock', () => {
+  return withStoreCommitLocks([file], ([target]) => {
     const stat = fs.lstatSync(target, { throwIfNoEntry: false });
     if (stat && !stat.isFile()) throw new Error('Unsafe encrypted store target');
     if (onlyIfMissing && stat) throw Object.assign(new Error('Store already exists'), { code: 'EEXIST' });
@@ -37,7 +32,7 @@ async function commit({ file, expected, bytes, onlyIfMissing }) {
       else fs.renameSync(temporary, target);
     } finally { try { fs.unlinkSync(temporary); } catch (error) { if (error.code !== 'ENOENT') throw error; } }
     return { ok: true, revision: revision(target) };
-  }, { createDir: true });
+  });
 }
 
 try {

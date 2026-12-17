@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { loadSecrets, saveSecrets, resolveSecretsPath, replaceSecretsBufferAtomic } from '../src/secrets-gateway.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -69,6 +70,52 @@ describe('secrets rekey', () => {
     expect(readMasterPasswordFromCarrier({ path: envPath, type: 'env' })).toBe(newPassword);
     expect(fs.readdirSync(root).some((name) => name.includes('.backup') || name.endsWith('.tmp'))).toBe(false);
     expect(fs.statSync(encryptedStore).mode & 0o777).toBe(0o600);
+  }, 20000);
+
+  it('allows exactly one competing rekey from the same old password', async () => {
+    const root = temporaryRoot();
+    const store = path.join(root, 'secrets.enc');
+    const oldPassword = 'fixture-old-master-password-00000000';
+    const candidates = ['fixture-new-master-password-11111111', 'fixture-new-master-password-22222222'];
+    const payload = { TOKEN: 'fixture-preserved-value' };
+    fs.writeFileSync(store, await encryptSecrets(payload, oldPassword), { mode: 0o600 });
+    const results = await Promise.allSettled(candidates.map(newPassword => rekeySecretsTransaction({
+      storePaths: [store], oldPassword, newPassword, allowStoreOnly: true,
+    })));
+    expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    const winning = candidates[results.findIndex(result => result.status === 'fulfilled')];
+    expect(await decryptSecrets(fs.readFileSync(store), winning)).toEqual(payload);
+  }, 20000);
+
+  it('fences a normal writer racing rekey and refuses old-key restore afterward', async () => {
+    const root = temporaryRoot();
+    const store = resolveSecretsPath(root);
+    const oldPassword = 'fixture-old-master-password-00000000';
+    const newPassword = 'fixture-new-master-password-11111111';
+    vi.stubEnv('TR_SECRETS_PASSWORD', oldPassword);
+    try {
+      await saveSecrets(root, { TOKEN: 'fixture-original' });
+      const stale = await loadSecrets(root);
+      const oldBytes = fs.readFileSync(store);
+      vi.stubEnv('TR_SECRETS_PASSWORD', newPassword);
+      await expect(saveSecrets(root, stale)).rejects.toMatchObject({ code: 'SECRET_STORE_CONFLICT' });
+      expect(fs.readFileSync(store)).toEqual(oldBytes);
+      vi.stubEnv('TR_SECRETS_PASSWORD', oldPassword);
+      const rekey = rekeySecretsTransaction({ storePaths: [store], oldPassword, newPassword, allowStoreOnly: true });
+      const competing = saveSecrets(root, { ...stale, OTHER: 'fixture-concurrent' });
+      const results = await Promise.allSettled([rekey, competing]);
+      expect(results[0].status).toBe('fulfilled');
+      expect(results[1]).toMatchObject({ status: 'rejected', reason: { code: 'SECRET_STORE_CONFLICT' } });
+      const current = fs.readFileSync(store);
+      await expect(replaceSecretsBufferAtomic(root, oldBytes)).rejects.toThrow();
+      expect(fs.readFileSync(store)).toEqual(current);
+      vi.stubEnv('TR_SECRETS_PASSWORD', newPassword);
+      expect(await loadSecrets(root)).toMatchObject({ TOKEN: 'fixture-original' });
+      await expect(saveSecrets(root, stale)).rejects.toMatchObject({ code: 'SECRET_STORE_CONFLICT' });
+      const fresh = await loadSecrets(root);
+      await saveSecrets(root, { ...fresh, OTHER: 'fixture-new-write' });
+      expect(await loadSecrets(root)).toMatchObject({ TOKEN: 'fixture-original', OTHER: 'fixture-new-write' });
+    } finally { vi.unstubAllEnvs(); }
   }, 20000);
 
   it('validates every carrier before mutating any target', async () => {
