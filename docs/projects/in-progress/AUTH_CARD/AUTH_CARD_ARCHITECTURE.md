@@ -1,5 +1,9 @@
 # AUTH_CARD — Technical Architecture
 
+## AU-B09 — grant synchronization boundary
+
+Reuse syncGrantedSecrets and Mesh leader election. An explicit follower-only CLI uses the resolved leader IP and port and existing encrypted transactional store; the HTTP trigger delegates to the same helper. The leader is never overwritten by its own pull.
+
 ## Cross-owner AI control integration — 2026-12-17 (IC-v2)
 
 **Proposed interfaces:** IC-01/03/04/09/10. Shared research design: `tr-plugin-ai-safety:research/ai-control-integration-20261217.md` (SHA-256 `f4eb1188083a6fad1fa4992cba21f0324352a68176a0368a95728a4e4e49bf98`).

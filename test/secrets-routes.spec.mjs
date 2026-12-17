@@ -15,7 +15,7 @@ vi.mock('../src/secrets-store.mjs', () => ({
 
 vi.mock('../src/secrets-sync.mjs', () => ({
   getSecretsChecksum: vi.fn(),
-  syncGrantedSecrets: vi.fn(),
+  syncFromLeader: vi.fn(),
 }));
 
 vi.mock('../src/mesh.mjs', () => ({
@@ -107,9 +107,7 @@ describe('Secrets Routing API', () => {
   });
 
   it('POST /api/secrets/sync/trigger-pull handles pull trigger on followers', async () => {
-    vi.mocked(leaderElection.isLeader).mockResolvedValue(false);
-    vi.mocked(leaderElection.getLeaderInfo).mockResolvedValue({ hostname: 'leader.mesh', ip: '100.64.0.1' });
-    vi.mocked(secretsSync.syncGrantedSecrets).mockResolvedValue({ granted: 1, updated: 1, removed: 0 });
+    vi.mocked(secretsSync.syncFromLeader).mockResolvedValue({ ok: true, granted: 1, updated: 1, removed: 0 });
 
     const res = await request(app)
       .post('/api/secrets/sync/trigger-pull')
@@ -117,6 +115,13 @@ describe('Secrets Routing API', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(secretsSync.syncGrantedSecrets).toHaveBeenCalledWith('100.64.0.1');
+    expect(secretsSync.syncFromLeader).toHaveBeenCalledWith({ dir: process.env.TR_SECRETS_BRAIN });
+  });
+
+  it('returns a controlled error when the leader is unavailable', async () => {
+    vi.mocked(secretsSync.syncFromLeader).mockResolvedValue({ ok: false, error: 'Pinned Mesh leader address or port unavailable' });
+    const res = await request(app).post('/api/secrets/sync/trigger-pull');
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/leader address or port/);
   });
 });

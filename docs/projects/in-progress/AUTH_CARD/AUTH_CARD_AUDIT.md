@@ -1,5 +1,9 @@
 # AUTH_CARD — Audit
 
+## AU-B09 — daemon-independent grant sync
+
+Cloud Auth 1.3.18 router installed after the server loaded; the Core router guard returned HTTP 503. Targeted server restart restored the running service. MacBook 1.3.15 has its daemon intentionally disabled, so its new grants do not populate its store. The existing trigger-pull route also discards the pinned leader port.
+
 ## Cross-owner AI control integration — 2026-12-17 (IC-v2)
 
 **Proposed interfaces:** IC-01/03/04/09/10. Shared research design: `tr-plugin-ai-safety:research/ai-control-integration-20261217.md` (SHA-256 `f4eb1188083a6fad1fa4992cba21f0324352a68176a0368a95728a4e4e49bf98`).

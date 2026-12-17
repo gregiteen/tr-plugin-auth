@@ -1,5 +1,9 @@
 # AUTH_CARD — Development Plan
 
+## AU-B09 — remediation
+
+Add a shared follower sync entrypoint, CLI dispatch and HTTP route port regression. Test leader skip, unavailable leader, port forwarding, and preserved local keys. Qualify owner release, deploy to MacBook and verify both Cloudroom status and workspace-check without a local daemon.
+
 ## Cross-owner AI control integration — 2026-12-17 (IC-v2)
 
 **Proposed interfaces:** IC-01/03/04/09/10. Shared research design: `tr-plugin-ai-safety:research/ai-control-integration-20261217.md` (SHA-256 `f4eb1188083a6fad1fa4992cba21f0324352a68176a0368a95728a4e4e49bf98`).

@@ -1,7 +1,7 @@
 ---
 name: auth
 description: "Encrypted credentials, repository bindings, dashboard sign-in and access across brains and machines."
-version: 1.3.18
+version: 1.3.19
 repo_scoped: false
 ---
 
@@ -26,6 +26,7 @@ total-recall auth probe  # Run HTTP 200 health verification probe
 total-recall auth session  # Inspect active session tokens
 total-recall auth agent  # Sign in an agent CLI that authenticates on its own terminal
 total-recall auth secret  # Manage and inspect auth secrets in the Total Recall store
+total-recall auth secret sync-grants --json  # Pull only leader-authorized grants into this node's encrypted store; no daemon or login projection
 total-recall auth password  # Set dashboard password through encrypted auth store: set --stdin [--force-reset]
 total-recall auth key  # Issue, list, revoke and audit scoped tokens; inspect and update role policy
 ```

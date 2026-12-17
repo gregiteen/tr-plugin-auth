@@ -12,7 +12,7 @@ vi.mock('../src/config.mjs', () => ({ brainDir: dir }));
 vi.mock('../src/throttled-fetch.mjs', () => ({ throttledFetch: async () => ({ ok: false, status: 500 }) }));
 
 process.env.TR_SECRETS_PASSWORD = 'test-master-password';
-const { syncGrantedSecrets, secretsSyncMode } = await import('../src/secrets-sync.mjs');
+const { syncGrantedSecrets, secretsSyncMode, syncFromLeader } = await import('../src/secrets-sync.mjs');
 const { loadSecrets, saveSecrets } = await import('../src/secrets-store.mjs');
 
 function leader(grants) {
@@ -71,6 +71,25 @@ describe('grant-based node sync', () => {
     const fetchImpl = async (url) => { seen.push(String(url)); return leader({})(url); };
     await syncGrantedSecrets('100.64.0.1', { dir, fetchImpl, port: 3900 });
     expect(seen[0]).toBe('http://100.64.0.1:3900/api/secrets/mesh');
+  });
+
+  it('explicit follower sync uses the leader port and keeps local keys', async () => {
+    const seen = [];
+    const fetchImpl = async (url) => { seen.push(String(url)); return leader({ A: '1' })(url); };
+    const result = await syncFromLeader({ dir, leaderCheck: async () => false,
+      resolveLeader: async () => ({ ip: '100.64.0.1', port: 3900 }),
+      sync: (ip, options) => syncGrantedSecrets(ip, { ...options, fetchImpl }) });
+    expect(result).toEqual({ ok: true, granted: 1, updated: 1, removed: 0 });
+    expect(seen[0]).toBe('http://100.64.0.1:3900/api/secrets/mesh');
+    expect(await loadSecrets(dir)).toMatchObject({ A: '1', LOCAL_ONLY: 'mine' });
+  });
+
+  it('explicit sync never pulls on the leader or guesses an unresolved port', async () => {
+    const sync = vi.fn();
+    expect(await syncFromLeader({ dir, leaderCheck: async () => true, sync })).toEqual({ ok: true, skipped: 'leader' });
+    expect(await syncFromLeader({ dir, leaderCheck: async () => false,
+      resolveLeader: async () => ({ ip: '100.64.0.1' }), sync })).toMatchObject({ ok: false });
+    expect(sync).not.toHaveBeenCalled();
   });
 
   it('names the address when the leader does not answer', async () => {

@@ -1,5 +1,9 @@
 # AUTH_CARD — Product Requirements Document
 
+## AU-R9 — explicit grant synchronization
+
+Provide a redacted, daemon-independent Auth CLI sync of the pinned leader's authorized grants. Refuse missing/invalid leader identity; no raw credential output, new store, unrelated login projection or automatic daemon activation. The manual HTTP pull must honor the same leader port.
+
 ## Cross-owner AI control integration — 2026-12-17 (IC-v2)
 
 **Proposed interfaces:** IC-01/03/04/09/10. Shared research design: `tr-plugin-ai-safety:research/ai-control-integration-20261217.md` (SHA-256 `f4eb1188083a6fad1fa4992cba21f0324352a68176a0368a95728a4e4e49bf98`).
