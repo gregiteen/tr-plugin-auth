@@ -1131,6 +1131,7 @@ function raceWithTimeout(promise, ms, onTimeout) {
   let timer;
   const timeout = new Promise((resolve) => {
     timer = setTimeout(() => resolve(onTimeout()), ms);
+    timer.unref?.();
   });
   return Promise.race([
     Promise.resolve(promise).finally(() => clearTimeout(timer)),
