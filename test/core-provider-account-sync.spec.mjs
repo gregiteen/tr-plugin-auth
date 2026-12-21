@@ -140,4 +140,33 @@ describe('provider-account-sync', () => {
     expect(report.healthy).toBe(false);
     expect(report.errors).toBeGreaterThanOrEqual(1);
   });
+
+  it('syncAllSecretAccounts isolates concurrent probe statuses and enforces keyTimeoutMs', async () => {
+    await setSecret(brain, 'OPENROUTER_API_KEY', 'sk-or-v1-a', {
+      provider: 'openrouter',
+      skip_integration_research: true,
+    });
+    await setSecret(brain, 'ELEVENLABS_API_KEY', 'el-b', {
+      provider: 'elevenlabs',
+      skip_integration_research: true,
+    });
+    vi.mocked(throttledFetch).mockImplementation(async (url) => {
+      if (String(url).includes('openrouter')) {
+        await new Promise((r) => setTimeout(r, 15));
+        return jsonResponse(401, { error: 'unauthorized' });
+      }
+      await new Promise((r) => setTimeout(r, 3000));
+      return jsonResponse(200, { tier: 'starter' });
+    });
+    const report = await syncAllSecretAccounts(brain, {
+      strict: true,
+      concurrency: 2,
+      keyTimeoutMs: 1800,
+      timeoutMs: 4000,
+    });
+    expect(report.timed_out).toBe(true);
+    expect(report.timed_out_keys.some((t) => t.key === 'ELEVENLABS_API_KEY')).toBe(true);
+    const orRes = report.results.find((r) => r.key === 'OPENROUTER_API_KEY');
+    expect(orRes).toMatchObject({ rejected: true, http_statuses: [401] });
+  });
 });
