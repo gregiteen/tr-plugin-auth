@@ -42,7 +42,7 @@
   },
   "devDependencies": {
     "supertest": "^7.3.1",
-    "total-recall-brain": "3.52.28",
+    "total-recall-brain": "3.52.41",
     "vitest": "^4.1.12"
   },
   "overrides": {
