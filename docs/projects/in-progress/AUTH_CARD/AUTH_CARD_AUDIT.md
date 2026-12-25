@@ -243,3 +243,8 @@ The generic Auth store supports environment and Mesh projections; storing a witn
 ## Service credential custody — 2026-12-17
 
 Service integration identified a custody gap: the existing issue command returns a one-time credential, while the encrypted store is a separate operation. Auth needs a native, independently authorized operation with no plaintext output, exact reviewed scope, create-only storage and fail-closed recovery.
+
+## Mesh Auto-Authentication & Passwordless Recovery Audit · 2026-12-24
+
+- **AU-MESH-01 (Mesh Browser Lockout):** `src/server-auth.mjs` already trusts direct unproxied WireGuard/Headscale mesh sockets (`isMeshIp(req.socket?.remoteAddress) && forwardedClientIps(req).length === 0`) inside `requireHttps` and `requireAuthOrLocal`, yet `requireAuth` rejects browser requests without a `session` cookie with HTTP 401. Enrolled mesh machines opening the dashboard in a browser are forced onto a password prompt with no recovery path.
+- **AU-PWDLESS-01 (Missing Passwordless Email/Phone Codes, Magic Links & Password Reset):** `src/routes/auth.mjs` offers only bcrypt password login, WebAuthn passkeys (blocked by browsers on non-HTTPS mesh origins), and Google OAuth, with zero "Forgot password" recovery, zero 6-digit email/SMS verification codes, and zero magic-link sign-in.

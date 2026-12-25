@@ -184,3 +184,8 @@ Witness private keys must be generated on the independently administered owner n
 ## Service credential custody — 2026-12-17
 
 Require verified administrative authority for a reviewed, expiring service-credential plan; never allow wildcard scopes, arbitrary privilege expansion, silent replacement, or credential values in responses. Preserve existing secrets on conflict.
+
+## Mesh Auto-Login, Email/SMS Verification Codes, Magic Links & Recovery · 2026-12-24
+
+1. **Zero-Friction Mesh Auto-Authentication (`AU-MESH-01`):** Direct unproxied WireGuard/Headscale mesh browser requests (`isMeshIp` on `req.socket.remoteAddress` with zero `X-Forwarded-For` / `Forwarded` headers, when `network.mesh_auto_auth !== false`) authenticate automatically into a `dashboard_session` and receive a signed session cookie without a password prompt. Explicit `POST /auth/logout` sets an `HttpOnly` pause cookie (`tr_mesh_logged_out=1`) so operators and tests can still exercise logged-out state, clearable via `POST /auth/mesh-login` or any sign-in method. Scoped `Authorization: Bearer` tokens remain strictly bound to their declared PAT scopes.
+2. **Passwordless Email & SMS 6-Digit Codes + Magic Links + Password Reset (`AU-PWDLESS-01`):** Operators can request a 10-minute, single-use 6-digit code and magic link delivered via Auth-configured transactional email (SMTP2GO) or SMS (Telnyx; zero Twilio), verify the code to sign in immediately, and optionally set or reset the dashboard password in the same step.

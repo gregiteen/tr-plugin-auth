@@ -180,3 +180,9 @@ Isolated signing custody implementation and 49 targeted tests passed with plugin
 ## Service credential custody — 2026-12-17
 
 Implement the internal owner capability and synthetic tests for scope review, redacted success, conflicts, verification failure and rollback. Live provisioning remains subject to the independent administrative control.
+
+## Mesh Auto-Login & Passwordless Sign-In Rollout (`AU-MESH-01` / `AU-PWDLESS-01`) · 2026-12-24
+
+1. **AU-MESH-01:** Add `isDirectMeshPeer` auto-session issuance, logout pause cookie handling, and `POST /auth/mesh-login` to `src/server-auth.mjs` and `src/routes/auth.mjs`.
+2. **AU-PWDLESS-01:** Implement `src/passwordless-auth.mjs` (SMTP2GO email + Telnyx SMS 6-digit code & magic link + password reset), register in `plugin.json`, and add unit/route regressions in `test/mesh-and-passwordless-auth.spec.mjs`.
+3. **AU-REL-22:** Run Mac mini test gates, bump `tr-plugin-auth` to `1.3.22`, publish to Total Recall Plugin Store, and install on Cloud leader and MacBook Pro.

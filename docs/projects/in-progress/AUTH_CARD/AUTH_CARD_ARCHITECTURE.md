@@ -187,3 +187,8 @@ Auth-owned checkpoint-witness.enc is a purpose-specific encrypted signing compar
 ## Service credential custody — 2026-12-17
 
 An internal Auth owner module will compose existing key issuance and encrypted storage, with a verified operator-approval port and revocation compensation on failure. Cross-store writes are not a single database transaction; never report success without readback. No unattended public route or agent-facing issuance path.
+
+## Direct-Mesh Session Trust & Passwordless Challenge Architecture · 2026-12-24
+
+- **`isDirectMeshPeer(req)` (`src/server-auth.mjs`):** Evaluates `isMeshIp(req.socket?.remoteAddress) && forwardedClientIps(req).length === 0 && req.cookies?.tr_mesh_logged_out !== '1'`. Evaluated in `requireAuth` only *after* `Authorization: Bearer` and existing `session` cookie checks so scoped PATs never escalate privileges and loopback (`127.0.0.1`/`::1`) tests remain unaffected.
+- **`createPasswordlessAuth` (`src/passwordless-auth.mjs`):** Resolves operator email and E.164 phone destinations plus SMTP2GO and Telnyx credentials dynamically from `security.yml` and the encrypted host secrets store (`hostSecretsBrainDir()`), with zero hardcoded personal identifiers. Stores only SHA-256 hashes of 6-digit numeric codes and 256-bit magic tokens in bounded memory (`TTL = 10m`, max 5 verification attempts), exposing `POST /auth/recovery/send`, `POST /auth/recovery/verify`, `GET /auth/magic`, and `POST /auth/mesh-login`.
