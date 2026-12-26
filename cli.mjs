@@ -537,12 +537,30 @@ export async function run(argv = []) {
       if (rest.includes('--help') || rest.includes('-h') || rest[0] === 'help') {
         console.log('Usage: total-recall auth agent list [--json]');
         console.log('       total-recall auth agent login <agent> [--code <code>] [--code-file <path>] [--url-file <path>] [--json]');
+        console.log('       total-recall auth agent verify-continuity [--harness <id>] [--json]');
+        console.log('       total-recall auth agent fleet-sync [--json]');
         console.log('       total-recall auth agent codex-login <status [--nodes]|adopt [--yes]|sync|refresh|homes|home-add <dir>|home-remove <dir>> [--json]');
         break;
       }
       // The Codex ChatGPT login is a mesh credential (codex_auth_json); one implementation under both names.
       if (rest[0] === 'codex-login') {
         await handleSecret(rest, isJson);
+        break;
+      }
+      if (rest[0] === 'fleet-sync') {
+        const { fleetSyncAuth } = await import('./src/secrets-sync.mjs');
+        const result = await fleetSyncAuth({ dir: resolveBrainDir() });
+        console.log(JSON.stringify(result, null, 2));
+        if (!result.ok) process.exitCode = 1;
+        break;
+      }
+      if (rest[0] === 'verify-continuity') {
+        const { verifyHarnessContinuity } = await import('./src/agent-login.mjs');
+        const hIdx = rest.indexOf('--harness');
+        const harness = (hIdx >= 0 && rest[hIdx + 1]) ? rest[hIdx + 1] : (rest[1] && !rest[1].startsWith('--') ? rest[1] : 'agy');
+        const result = await verifyHarnessContinuity({ harness, brainDir: resolveBrainDir() });
+        console.log(JSON.stringify(result, null, 2));
+        if (!result.ok) process.exitCode = 1;
         break;
       }
       const { loginAgent, AGENT_LOGIN_PROFILES } = await import('./src/agent-login.mjs');

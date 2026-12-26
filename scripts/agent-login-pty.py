@@ -67,8 +67,9 @@ def main():
     parser.add_argument('--code-file', default='')
     parser.add_argument('--url-file', default='')
     parser.add_argument('--timeout', type=int, default=900)
-    parser.add_argument('--probe-args', default='models')
-    parser.add_argument('--signed-out-pattern', default=r'please sign in')
+    parser.add_argument('--probe-args', default='login --status')
+    parser.add_argument('--login-args', default='')
+    parser.add_argument('--signed-out-pattern', default=r'not signed in|please sign in')
     parser.add_argument('--consent-host', default='accounts.google.com')
     args = parser.parse_args()
 
@@ -83,7 +84,8 @@ def main():
     pid, fd = pty.fork()
     if pid == 0:
         os.environ['PATH'] = os.path.dirname(binary) + os.pathsep + os.environ.get('PATH', '')
-        os.execv(binary, [args.binary])
+        login_argv = [args.binary] + (args.login_args.split() if args.login_args.strip() else [])
+        os.execv(binary, login_argv)
 
     time.sleep(2)
     os.write(fd, b'\r')

@@ -39,3 +39,5 @@ coverage
 # Hermes reads memories only from ~/.hermes/memories (its own notes store);
 # it gets Total Recall rules from AGENTS.md. Nothing here is read.
 .hermes/memories/
+
+docs/projects

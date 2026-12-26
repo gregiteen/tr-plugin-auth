@@ -16,6 +16,7 @@ vi.mock('../src/throttled-fetch.mjs', () => ({
 import { throttledFetch } from '../src/throttled-fetch.mjs';
 const {
   resolveProbeName,
+  sanitizeProbeError,
   syncSecretAccount,
   getTrackingHealth,
   syncAllSecretAccounts,
@@ -168,5 +169,46 @@ describe('provider-account-sync', () => {
     expect(report.timed_out_keys.some((t) => t.key === 'ELEVENLABS_API_KEY')).toBe(true);
     const orRes = report.results.find((r) => r.key === 'OPENROUTER_API_KEY');
     expect(orRes).toMatchObject({ rejected: true, http_statuses: [401] });
+  });
+
+  it('codex_auth_json is treated as non-billable internal credential without HTTP probing', async () => {
+    const authJson = JSON.stringify({
+      auth_mode: 'chatgpt',
+      tokens: {
+        access_token: 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEyMzQ1Njc4OTAifQ.signature12345',
+        refresh_token: 'rt.1.secretRefreshTokenValue999',
+      },
+    }, null, 2);
+    await setSecret(brain, 'codex_auth_json', authJson, {
+      provider: 'openai',
+      skip_integration_research: true,
+    });
+    const r = await syncSecretAccount(brain, 'codex_auth_json');
+    expect(r.tracking_status).toBe('ok');
+    expect(r.probe).toBe('internal-password');
+    expect(throttledFetch).not.toHaveBeenCalled();
+  });
+
+  it('refuses multiline secrets in HTTP header probes and scrubs error text', async () => {
+    const secret = 'sk-proj-line1\nrefresh=rt.1.leakedRefresh123\neyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJhYmNkZWZnaGkifQ.sig987654';
+    await setSecret(brain, 'OPENAI_API_KEY', secret, {
+      provider: 'openai',
+      skip_integration_research: true,
+    });
+    const r = await syncSecretAccount(brain, 'OPENAI_API_KEY');
+    expect(r.tracking_status).toBe('error');
+    expect(r.error).toBe('Credential is not a single-line API key');
+    expect(r.probe).toBe('skipped-multiline');
+    expect(throttledFetch).not.toHaveBeenCalled();
+
+    const scrubbed = sanitizeProbeError(
+      `Invalid header: "Bearer ${secret}" rt.1.otherToken eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ4eXl5enp6eiJ9.sig111111`,
+      secret,
+    );
+    expect(scrubbed).not.toContain('sk-proj-line1');
+    expect(scrubbed).not.toContain('rt.1.leakedRefresh123');
+    expect(scrubbed).not.toContain('rt.1.otherToken');
+    expect(scrubbed).not.toContain('eyJhbGciOiJSUzI1NiJ9');
+    expect(scrubbed).toContain('[REDACTED]');
   });
 });

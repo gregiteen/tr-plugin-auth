@@ -343,6 +343,13 @@
       "placement": "per-node"
     },
     {
+      "intent": "Cloud leader refreshes single-use codex_auth_json once and pushes grant sync and Codex home projections to thin-client Mesh peers so no thin client drifts or reuses a stale refresh token",
+      "schedule": "*/30 * * * *",
+      "command": "agent fleet-sync",
+      "timeout_ms": 180000,
+      "placement": "selected-node"
+    },
+    {
       "intent": "Rotate overdue keys marked --auto-rotate whose class needs no person; report the rest",
       "schedule": "10 3 * * *",
       "command": "secret rotate-auto --due",

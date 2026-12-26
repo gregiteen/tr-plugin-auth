@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -202,10 +203,14 @@ function withCodexStoreLock(dir, callback) {
   return withFileLock(`${resolveSecretsPath(dir)}.codex.lock`, callback, { createDir: true, timeoutMs: 55_000 });
 }
 
-/** Every Codex home this node keeps signed in: CODEX_HOME, then the registered extra homes. */
+/** Every Codex home this node keeps signed in: CODEX_HOME, Metaharness managed home (if present), then registered extra homes. */
 export function codexHomes(secrets, env = process.env) {
   const extra = Array.isArray(secrets?.[META_KEY]?.codex_homes) ? secrets[META_KEY].codex_homes : [];
-  return [...new Set([codexHome(env), ...extra])];
+  const homes = [codexHome(env)];
+  const managedCodexHome = path.join(os.homedir(), '.agent', 'skills', 'total-recall', 'meta-harness', 'codex-home');
+  if (fs.existsSync(managedCodexHome)) homes.push(path.resolve(managedCodexHome));
+  homes.push(...extra);
+  return [...new Set(homes)];
 }
 
 /** Register or forget an extra Codex home (for example another account's on this machine). */
@@ -404,13 +409,44 @@ export async function codexLoginStatus({ dir = brainDir, env = process.env } = {
   };
 }
 
-/** Status of every reachable mesh node, through each node's own Auth. */
-export async function codexLoginStatusAllNodes({ exec, listNodes } = {}) {
+function localInterfaceIps() {
+  const ips = new Set();
+  try {
+    for (const addrs of Object.values(os.networkInterfaces() || {})) {
+      for (const addr of addrs || []) {
+        if (addr?.address) ips.add(addr.address);
+      }
+    }
+  } catch { /* ignore */ }
+  return ips;
+}
+
+/** Status of every reachable mesh node, through each node's own Auth. Runs in-process for self. */
+export async function codexLoginStatusAllNodes({ exec, listNodes, localIp, localStatus } = {}) {
   const mesh = (exec && listNodes) ? null : await import('./mesh.mjs');
   const nodes = await (listNodes || mesh.listEnrichedMeshNodes)();
   const runOn = exec || mesh.execMeshCommand;
+  const selfIps = localIp ? new Set([localIp]) : localInterfaceIps();
+  if (!localIp && mesh?.getMeshIp) {
+    try {
+      const ip = await mesh.getMeshIp();
+      if (typeof ip === 'string' && ip) selfIps.add(ip);
+    } catch { /* fallback to interface/hostname check */ }
+  }
+  const selfHost = os.hostname().toLowerCase().replace(/\.local$/, '');
+  const getLocal = localStatus || (() => codexLoginStatus());
   return Promise.all((nodes || []).filter((n) => n.ip).map(async (node) => {
     const name = node.name || node.hostname || node.ip;
+    const nodeHost = String(node.hostname || node.name || '').toLowerCase().split('.')[0];
+    const isSelf = Boolean(selfIps.has(node.ip) || (nodeHost && nodeHost === selfHost));
+    if (isSelf) {
+      try {
+        const status = await getLocal();
+        return { node: name, ip: node.ip, ...status };
+      } catch (err) {
+        return { node: name, ip: node.ip, ok: false, error: err.message };
+      }
+    }
     try {
       const res = await runOn(node.ip, 'total-recall auth secret codex-login status --json', { timeoutMs: 60_000 });
       const status = parseJsonOutput(res.stdout);
@@ -419,6 +455,58 @@ export async function codexLoginStatusAllNodes({ exec, listNodes } = {}) {
       return { node: name, ip: node.ip, ok: false, error: err.message };
     }
   }));
+}
+
+/**
+ * Cloud leader fleet-sync: refresh single-use codex_auth_json once on the leader, project local
+ * homes, then push grant sync + codex-login projection to every reachable thin-client peer over Mesh.
+ */
+export async function fleetSyncAuth({ dir = brainDir, run = defaultRun, exec, listNodes, fetchImpl = fetch, env = process.env, localIp, leader, leaderSyncFn } = {}) {
+  const amLeader = leader ?? (await isLeader());
+  if (!amLeader) {
+    return { ok: false, error: 'fleet-sync must run on the Mesh leader node' };
+  }
+  const leaderSync = await (leaderSyncFn ? leaderSyncFn() : syncCodexLogin({ dir, run, exec, fetchImpl, env }));
+  const mesh = (exec && listNodes) ? null : await import('./mesh.mjs');
+  const nodes = await (listNodes || mesh.listEnrichedMeshNodes)();
+  const runOn = exec || mesh.execMeshCommand;
+  const selfIps = localIp ? new Set([localIp]) : localInterfaceIps();
+  if (!localIp && mesh?.getMeshIp) {
+    try {
+      const ip = await mesh.getMeshIp();
+      if (typeof ip === 'string' && ip) selfIps.add(ip);
+    } catch { /* fallback to interface/hostname */ }
+  }
+  const selfHost = os.hostname().toLowerCase().replace(/\.local$/, '');
+  const peers = [];
+  for (const node of (nodes || []).filter((n) => n.ip)) {
+    const name = node.name || node.hostname || node.ip;
+    const nodeHost = String(node.hostname || node.name || '').toLowerCase().split('.')[0];
+    if (selfIps.has(node.ip) || (nodeHost && nodeHost === selfHost)) continue;
+    if (node.online === false) {
+      peers.push({ node: name, ip: node.ip, ok: true, skipped: 'offline' });
+      continue;
+    }
+    try {
+      const grantsRes = await runOn(node.ip, 'total-recall auth secret sync-grants --json', { timeoutMs: 90_000 });
+      const grants = parseJsonOutput(grantsRes.stdout);
+      const codexRes = await runOn(node.ip, 'total-recall auth secret codex-login sync --json', { timeoutMs: 90_000 });
+      const codex = parseJsonOutput(codexRes.stdout);
+      const ok = Boolean(grantsRes.success !== false && grants?.ok !== false && codexRes.success !== false && codex?.ok !== false);
+      peers.push({
+        node: name,
+        ip: node.ip,
+        ok,
+        grants: grants ? { granted: grants.granted, updated: grants.updated, removed: grants.removed } : null,
+        codex_sync: codex ? { ok: codex.ok, homes: (codex.homes || []).map((h) => ({ home: h.home, status: h.status, reason: h.reason || null })) } : null,
+        ...(ok ? {} : { error: String(codexRes.stderr || grantsRes.stderr || 'peer sync failed').split('\n')[0].slice(0, 200) }),
+      });
+    } catch (err) {
+      peers.push({ node: name, ip: node.ip, ok: false, error: err.message });
+    }
+  }
+  const peersOk = peers.every((p) => p.ok);
+  return { ok: leaderSync.ok !== false && peersOk, leader_sync: leaderSync, peers };
 }
 
 /**

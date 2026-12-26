@@ -69,15 +69,38 @@ const SELF_HOSTED_OR_FREE = new Set([
   'asterisk',
 ]);
 
-/** Key-name patterns that are internal passwords / config, not billable vendor API credentials. */
+/**
+ * Scrub credential material from probe error text before persisting to metadata or emitting logs.
+ */
+export function sanitizeProbeError(message, secretValue = '') {
+  let text = String(message || '');
+  const raw = String(secretValue || '');
+  if (raw) {
+    text = text.split(raw).join('[REDACTED]');
+    const trimmed = raw.trim();
+    if (trimmed) text = text.split(trimmed).join('[REDACTED]');
+    const collapsed = trimmed.replace(/\s+/g, ' ');
+    if (collapsed && collapsed.length >= 8) text = text.split(collapsed).join('[REDACTED]');
+  }
+  text = text
+    .replace(/Bearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, 'Bearer [REDACTED]')
+    .replace(/rt\.1\.[A-Za-z0-9._-]+/g, 'rt.1.[REDACTED]')
+    .replace(/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g, '[REDACTED_JWT]');
+  return text.length > 300 ? `${text.slice(0, 297)}...` : text;
+}
+
+/** Key-name patterns that are internal passwords / config / session JSON, not billable vendor API credentials. */
 function looksLikeInternalPassword(key) {
   const k = String(key || '').toUpperCase();
+  if (k === 'CODEX_AUTH_JSON') return true;
   if (/^(TR_|TOTAL_RECALL_)/.test(k) && /PASSWORD|SECRET|TOKEN/.test(k)) return true;
   if (/_PASSWORD$|_SIP_SECRET$|_ARI_PASSWORD$|_MASTER_PASSWORD$|_DOVECOT_/.test(k)) return true;
   if (/^(ADMIN_API_SECRET|ADMIN_API_TOKEN|JWT_SECRET|SESSION_SECRET|ENCRYPTION_KEY|BETTER_AUTH_SECRET)$/.test(k)) {
     return true;
   }
-  if (/SSH_KEY|SSH_PRIVATE|PRIVATE_KEY$|_CLIENT_SECRET$|APP_PRIVATE_KEY/.test(k)) return true;
+  if (/SSH_KEY|SSH_PRIVATE|PRIVATE_KEY$|_CLIENT_SECRET$|_CLIENT_ID$|_REDIRECT_URI$|_ALLOWED_EMAILS$|APP_PRIVATE_KEY/.test(k)) return true;
+  if (/^DOMAINS_(INBOUND|MAILBOX)_/.test(k)) return true;
+  if (k === 'EDDIE_FAMILY_SERVICE_KEY') return true;
   if (/^(DEPLOY_ENV|DB_PATH|SOURCE_DB_PATH|DEST_DATABASE_URL|MAILCOW_HOST|SEARXNG_URL|CLOUDROOM_URL|CLOUDROOM_TOKEN|DEPLOY_MESH_.*)$/.test(k)) return true;
   if (/^GRO_TEST_.*(_SESSION|_EMAIL|_PASSWORD)$|_ADMIN_SESSION$/.test(k)) return true;
   if (/_WEBHOOK_SECRET$|_SIGNING_SECRET$|COOKIE_SECRET|NEXTAUTH_SECRET/.test(k)) return true;
@@ -1016,6 +1039,15 @@ export async function syncSecretAccount(brainDir, key, opts = {}) {
     return err;
   }
 
+  if (/\r|\n/.test(String(got.value || ''))) {
+    const nonHeader = baseResult(key, providerGuess);
+    nonHeader.tracking_status = 'error';
+    nonHeader.error = 'Credential is not a single-line API key';
+    nonHeader.probe = 'skipped-multiline';
+    await persistTracking(brainDir, key, nonHeader, meta, got.value);
+    return nonHeader;
+  }
+
   let result;
   try {
     result = await runProbe(PROBES[probeName], got.value);
@@ -1049,11 +1081,12 @@ export async function syncSecretAccount(brainDir, key, opts = {}) {
     }
   } catch (e) {
     result = baseResult(key, probeName);
-    result.error = e.message;
+    result.error = sanitizeProbeError(e.message, got.value);
     result.tracking_status = 'error';
   }
   result.key = key;
   result.provider = result.provider || probeName;
+  if (result.error) result.error = sanitizeProbeError(result.error, got.value);
 
   // Strict: valid key but no full $ / subscription API still ERROR
   if (result.tracking_status === 'partial' && strict) {
@@ -1069,7 +1102,7 @@ export async function syncSecretAccount(brainDir, key, opts = {}) {
     api_docs_url: result.docs_url || meta.api_docs_url,
     console_url: result.console_url || meta.console_url,
     pricing_url: result.pricing_url || meta.pricing_url,
-  });
+  }, got.value);
 
   // Mirror numeric credit spend into usage ledger when present
   if (result.usage?.credits_used_daily != null || result.usage?.character_count != null) {
@@ -1091,14 +1124,15 @@ export async function syncSecretAccount(brainDir, key, opts = {}) {
   return result;
 }
 
-async function persistTracking(brainDir, key, result, meta = {}) {
+async function persistTracking(brainDir, key, result, meta = {}, secretValue = '') {
+  const safeError = result.error ? sanitizeProbeError(result.error, secretValue) : null;
   const patch = {
     provider: result.provider || meta.provider || null,
     api_docs_url: result.docs_url || meta.api_docs_url || null,
     console_url: result.console_url || meta.console_url || null,
     pricing_url: result.pricing_url || meta.pricing_url || null,
     tracking_status: result.tracking_status,
-    tracking_error: result.error || null,
+    tracking_error: safeError,
     tracking_synced_at: result.synced_at,
     tracking_probe: result.probe || null,
     tracking_account: result.account || null,
